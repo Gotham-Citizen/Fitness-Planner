@@ -37,6 +37,8 @@ CREATE TABLE users (
   language TEXT NOT NULL DEFAULT 'en' CHECK (language IN ('en', 'zh', 'es')),
   bodyweight REAL CHECK (bodyweight IS NULL OR bodyweight >= 0),
   bodyweight_unit TEXT NOT NULL DEFAULT 'kg' CHECK (bodyweight_unit IN ('kg', 'lbs')),
+  -- Increment on logout to invalidate every JWT issued before the bump.
+  token_version INTEGER NOT NULL DEFAULT 0,
   unit TEXT NOT NULL DEFAULT 'kg' CHECK (unit IN ('kg', 'lbs')),
   target_weight REAL CHECK (target_weight IS NULL OR target_weight >= 0),
   effort_scale TEXT NOT NULL DEFAULT 'rir' CHECK (effort_scale IN ('rir', 'rpe')),
@@ -44,6 +46,8 @@ CREATE TABLE users (
   timer_sound_on INTEGER NOT NULL DEFAULT 1 CHECK (timer_sound_on IN (0, 1)),
   timer_vibrate INTEGER NOT NULL DEFAULT 1 CHECK (timer_vibrate IN (0, 1)),
   timer_flash INTEGER NOT NULL DEFAULT 0 CHECK (timer_flash IN (0, 1)),
+  show_muscle_bubbles INTEGER NOT NULL DEFAULT 1 CHECK (show_muscle_bubbles IN (0, 1)),
+  meme_mode TEXT NOT NULL DEFAULT 'off' CHECK (meme_mode IN ('off', 'cat', 'dog', 'both')),
   questionnaire TEXT,
   questionnaire_updated_at TEXT,
   -- Plan & schedule: { mode: 'fixed'|'rotation', weekStartsOn: 0-6,

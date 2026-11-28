@@ -6,10 +6,12 @@
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
-	"assets": {
-		"directory": "../dist",
-		"binding": "ASSETS",
-		"not_found_handling": "single-page-application"
+	// GitHub Pages is the only frontend. Cross-site fetch needs an exact CORS
+	// allowlist and a None cookie so the HttpOnly session is replayed.
+	"vars": {
+		"CORS_ORIGIN": "https://gotham-citizen.github.io",
+		"SESSION_SAME_SITE": "None",
+		"PUBLIC_API_ORIGIN": "https://fitness-planner.myenglishnameisbennie.workers.dev"
 	},
 	"d1_databases": [
 		{
@@ -19,7 +21,7 @@
 			"remote": false
 		}
 	],
-	// Weekly demo reset: delete all registered users, Mondays 03:00 UTC.
+	// Weekly demo reset: delete all users except the permanent QA account, Mondays 03:00 UTC.
 	"triggers": {
 		"crons": ["0 3 * * 1"]
 	}
