@@ -40,11 +40,11 @@
 }
 
 .danger-text {
-  color: var(--danger, #e5534b);
+  color: var(--danger);
 }
 
 .danger-text:hover {
-  color: var(--danger, #e5534b);
+  color: var(--danger);
 }
 
 
@@ -121,6 +121,8 @@
   font-size: 15px;
   width: 32px;
   height: 32px;
+  min-width: 44px;
+  min-height: 44px;
   border-radius: var(--r-sm);
   display: inline-flex;
   align-items: center;

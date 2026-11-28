@@ -2,6 +2,9 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../atoms/index.js"
+import { ConfirmDialog, SetTags } from "../../molecules/index.js"
+
 import { resolveShowEffort } from "../../../lib/effort.js"
 import { buildExerciseMeta, keyVariants, lookupExercise } from "../../../lib/exerciseIds.js"
 import { exerciseName, mediaUrl } from "../../../lib/muscles.js"
@@ -9,9 +12,6 @@ import { formatDateTime as formatDate } from "../../../utils/format.js"
 import { localeFromI18n, normalizeLang } from "../../../utils/locale.js"
 
 import "./WorkoutHistoryView.css"
-
-import { Button } from "../../atoms/index.js"
-import { ConfirmDialog, SetTags } from "../../molecules/index.js"
 
 // 只输出时分，避免与标题区的日期重复。
 const formatTime = (iso, locale) => {

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
 
 import "../../components/organisms/PersonalRecordsCard/PersonalRecordsCard.css"
+import "../../components/organisms/WorkoutSummaryView/WorkoutSummaryView.css"
 import { Button } from "../../components/atoms/index.js"
 
 import { exerciseName } from "../../lib/muscles.js"
@@ -38,9 +39,6 @@ export const PersonalRecordsPage = ({
   const inLbs = weightUnit === "lbs"
   const toDisplay = (kg) => (inLbs ? kg * KG_TO_LBS : kg)
 
-  const genderArg = gender === "male" ? "male" : "female"
-  const canRank = gender === "male" || gender === "female"
-
   const hasAny = records.length > 0
   const sessionById = new Map((sessions || []).map((s) => [s.id, s]))
 
@@ -70,9 +68,10 @@ export const PersonalRecordsPage = ({
       ) : (
         <ul className="journal-pr-list">
           {records.map((rec) => {
-            const rank = canRank && rec.meta
-              ? rankForWeight(rec.maxWeightKg, rec.meta, genderArg)
-              : null
+            // Rank tables exist for catalog exercises; custom exercises fall
+            // back to name matching (unknown names use the curl table). Gender
+            // 'other'/unset uses the female table, same as every other view.
+            const rank = rankForWeight(rec.maxWeightKg, rec.meta || { name: rec.name }, gender)
             const session = rec.maxWeightSessionId
               ? sessionById.get(rec.maxWeightSessionId)
               : null

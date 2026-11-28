@@ -2,16 +2,16 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, TextInput } from "../../atoms/index.js"
+import { GifPicker } from "../GifPicker/GifPicker.jsx"
+import { ModalShell } from "../ModalShell/ModalShell.jsx"
+import { OptionPickerSheet } from "../OptionPickerSheet/OptionPickerSheet.jsx"
+
 import { uploadExerciseGif } from "../../../lib/api.js"
 import { localizedCategory, localizedEquipment, localizedTarget } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./CustomExerciseForm.css"
-
-import { Button, TextInput } from "../../atoms/index.js"
-import { GifPicker } from "../GifPicker/GifPicker.jsx"
-import { ModalShell } from "../ModalShell/ModalShell.jsx"
-import { OptionPickerSheet } from "../OptionPickerSheet/OptionPickerSheet.jsx"
 
 // Which picker sheet is open, if any.
 const PICKERS = {

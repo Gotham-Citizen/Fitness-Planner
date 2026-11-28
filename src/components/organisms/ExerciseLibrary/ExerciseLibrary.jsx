@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 
 import { useTranslation } from "react-i18next"
 
 import { usePanelDrawer } from "../../../hooks/index.js"
+
+import { ExerciseBrowser } from "../../molecules/index.js"
 
 import { alphaCompare, localizedCategory, localizedTarget, mediaUrl } from "../../../lib/muscles.js"
 import { formatLastTrained } from "../../../lib/recovery.js"
@@ -10,14 +13,26 @@ import { normalizeLang } from "../../../utils/locale.js"
 
 import "./ExerciseLibrary.css"
 
-import { ExerciseBrowser } from "../../molecules/index.js"
-
 const TABS = [
   { id: "parts", key: "library.tabParts" },
   { id: "equipment", key: "library.tabEquipment" },
   { id: "recent", key: "library.tabRecent" },
 ]
 const TAB_KEY = "exercise-library-tab"
+
+const FORGOTTEN_DAYS = 14
+const FORGOTTEN_MS = FORGOTTEN_DAYS * 24 * 60 * 60 * 1000
+const BUBBLE_VISIBLE_MS = 4000
+
+const getForgottenCandidates = (parts, lastTrainedByPart, nowMs) =>
+  (parts || [])
+    .filter((part) => {
+      const lastTrained = lastTrainedByPart.get(part.name)
+      return !lastTrained || nowMs - new Date(lastTrained).getTime() > FORGOTTEN_MS
+    })
+    .map((part) => part.name)
+
+const randomPick = (list) => (list.length ? list[Math.floor(Math.random() * list.length)] : null)
 
 const loadTab = () => {
   try {
@@ -48,12 +63,21 @@ export const ExerciseLibrary = ({
   onRequestRecent,
   sortByAlpha,
   sortByDifficulty,
+  showMuscleBubbles = 1,
 }) => {
   const { t, i18n } = useTranslation()
   const lang = normalizeLang(i18n.language)
+  const bubblesEnabled = Boolean(showMuscleBubbles)
   const [tab, setTab] = useState(loadTab)
   const panelRef = useRef(null)
   const requestedRef = useRef(false)
+  const bubbleCardRef = useRef(null)
+  const partGridRef = useRef(null)
+  const [bubblesVisible, setBubblesVisible] = useState(true)
+  const [bubbleStartMs, setBubbleStartMs] = useState(() => new Date().getTime())
+  const [bubbleEpoch, setBubbleEpoch] = useState(0)
+  const [bubblePos, setBubblePos] = useState(null)
+  const [bubblePick, setBubblePick] = useState(null)
 
   // Library visibility: folded (closed) by default on all viewports,
   // just like on mobile — the FAB opens it on demand.
@@ -92,6 +116,82 @@ export const ExerciseLibrary = ({
     image: part.targets?.[0]?.exercises?.[0]?.image || null,
   })), [hierarchy])
 
+  // Most recent training date per body part, from the recent rows.
+  const partLastTrained = useMemo(() => {
+    const byPart = new Map()
+    for (const row of recentTouched || []) {
+      if (!row?.lastTrainedAt) continue
+      const prev = byPart.get(row.category)
+      if (!prev || row.lastTrainedAt > prev) byPart.set(row.category, row.lastTrainedAt)
+    }
+    return byPart
+  }, [recentTouched])
+
+  const resetBubble = () => {
+    if (!bubblesEnabled) {
+      setBubblesVisible(false)
+      setBubblePos(null)
+      setBubblePick(null)
+      return
+    }
+    const now = new Date().getTime()
+    const candidates = getForgottenCandidates(partCards, partLastTrained, now)
+    setBubblesVisible(true)
+    setBubbleStartMs(now)
+    setBubblePick(randomPick(candidates))
+    setBubbleEpoch((n) => n + 1)
+  }
+
+  // Only one bubble per open: randomly picked from the forgotten candidates.
+  const forgottenCandidates = useMemo(
+    () => (bubblesEnabled ? getForgottenCandidates(partCards, partLastTrained, bubbleStartMs) : []),
+    [bubblesEnabled, partCards, partLastTrained, bubbleStartMs],
+  )
+
+  const forgottenPartName = useMemo(() => {
+    if (!bubblesEnabled) return null
+    if (bubblePick && forgottenCandidates.includes(bubblePick)) return bubblePick
+    return forgottenCandidates[0] ?? null
+  }, [bubblesEnabled, bubblePick, forgottenCandidates])
+
+  const bubbleText = useMemo(() => {
+    if (!forgottenPartName) return ""
+    const lastTrained = partLastTrained.get(forgottenPartName)
+    return t(lastTrained ? "library.forgotStale" : "library.forgotNever")
+  }, [forgottenPartName, partLastTrained, t])
+
+  const measureBubble = useCallback(() => {
+    const card = bubbleCardRef.current
+    if (!card || typeof window === "undefined") return
+    const rect = card.getBoundingClientRect()
+    const next = {
+      top: rect.top + 12,
+      left: rect.left + rect.width * 0.3,
+      right: window.innerWidth - rect.right,
+    }
+    setBubblePos((prev) => {
+      if (prev && prev.top === next.top && prev.left === next.left && prev.right === next.right) return prev
+      return next
+    })
+  }, [])
+
+  useLayoutEffect(() => {
+    if (!bubblesEnabled || !bubblesVisible || !forgottenPartName) return undefined
+    measureBubble()
+    const grid = partGridRef.current
+    const panel = panelRef.current
+    grid?.addEventListener("scroll", measureBubble, { passive: true })
+    panel?.addEventListener("transitionend", measureBubble)
+    window.addEventListener("resize", measureBubble)
+    window.addEventListener("scroll", measureBubble, true)
+    return () => {
+      grid?.removeEventListener("scroll", measureBubble)
+      panel?.removeEventListener("transitionend", measureBubble)
+      window.removeEventListener("resize", measureBubble)
+      window.removeEventListener("scroll", measureBubble, true)
+    }
+  }, [bubblesEnabled, bubblesVisible, forgottenPartName, measureBubble, libraryOpen, drawerOpen, tab, i18n.language])
+
   // Part card: hand the scope to the main page and close the drawer;
   // clicking the active part again clears the selection.
   const handleSelectCategory = (name) => {
@@ -112,27 +212,40 @@ export const ExerciseLibrary = ({
     close()
   }
 
-  const requestRecent = (t) => {
-    if (t === "recent" && !requestedRef.current) {
-      requestedRef.current = true
-      onRequestRecent?.()
-    }
+  // Forgotten-part bubbles hide themselves shortly after the parts tab opens.
+  useEffect(() => {
+    if (!bubblesEnabled || tab !== "parts") return undefined
+    const timer = setTimeout(() => setBubblesVisible(false), BUBBLE_VISIBLE_MS)
+    return () => clearTimeout(timer)
+  }, [bubblesEnabled, tab, bubbleEpoch])
+
+  const requestRecent = () => {
+    if (requestedRef.current) return
+    requestedRef.current = true
+    onRequestRecent?.()
   }
 
-  // If the persisted tab is Recent, kick off the sessions fetch on mount.
+  const openLibrary = () => {
+    requestRecent()
+    resetBubble()
+    open()
+  }
+
+  // Kick off the sessions fetch on mount so the part bubble has training dates.
   useEffect(() => {
-    requestRecent(tab)
+    requestRecent()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const selectTab = (id) => {
     setTab(id)
+    if (id === "parts") resetBubble()
     try {
       localStorage.setItem(TAB_KEY, id)
     } catch {
       // ignore
     }
-    requestRecent(id)
+    requestRecent()
   }
 
   const subtitle =
@@ -154,14 +267,14 @@ export const ExerciseLibrary = ({
         <button
           type="button"
           className="panel-fab"
-          onClick={open}
+          onClick={openLibrary}
           aria-expanded={libraryOpen}
           aria-controls="exercise-library-drawer"
           aria-label={t("library.openMenu")}
           title={t("library.title")}
         >
           <span aria-hidden="true" className="panel-fab-icon">☰</span>
-          <span className="panel-fab-label">{t("library.title")}</span>
+          <span className="panel-fab-label">{t("library.fabLabel")}</span>
         </button>
       )}
       {libraryOpen && (
@@ -212,11 +325,12 @@ export const ExerciseLibrary = ({
 
         {tab === "parts" && (
           <div role="tabpanel" aria-label={t("library.panelParts")} className="parts-tabpanel">
-            <ul className="part-grid">
+            <ul className="part-grid" ref={partGridRef}>
               {partCards.map((part) => (
                 <li key={part.name}>
                   <button
                     type="button"
+                    ref={part.name === forgottenPartName ? bubbleCardRef : null}
                     className={`part-card ${part.name === selectedCategory ? "is-active" : ""}`}
                     onClick={() => handleSelectCategory(part.name)}
                     aria-label={t("library.partPickAria", { name: part.label, n: part.count })}
@@ -313,6 +427,18 @@ export const ExerciseLibrary = ({
           </div>
         )}
       </aside>
+      {bubblesEnabled && bubblesVisible && forgottenPartName && bubblePos && typeof document !== "undefined"
+        ? createPortal(
+            <span
+              className="part-card-bubble part-card-bubble--portal"
+              style={bubblePos}
+              aria-hidden="true"
+            >
+              {bubbleText}
+            </span>,
+            document.body,
+          )
+        : null}
     </>
   )
 }

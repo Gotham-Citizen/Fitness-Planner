@@ -2,12 +2,12 @@ import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, GifFrame, TextInput } from "../../atoms/index.js"
+
 import { exerciseName, mediaUrl } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./WorkoutListsView.css"
-
-import { Button, GifFrame, TextInput } from "../../atoms/index.js"
 
 
 export const WorkoutListsView = ({ workoutLists, onRemoveList, onOpenExercise, onCreateList, onRenameList, onEditWorkout, onAddExercises, onStartSession, onHistory, startingSession, showGoalsPrompt, onOpenQuestionnaire, onOpenPresets }) => {

@@ -3,6 +3,8 @@ import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { pinyin } from "pinyin-pro"
 
+import { PresetCard, SearchBar } from "../../molecules/index.js"
+
 import {
   bodyPartName,
   equipmentName,
@@ -21,8 +23,6 @@ import {
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./ProgramsView.css"
-
-import { PresetCard, SearchBar } from "../../molecules/index.js"
 
 /**
  * Programs tab of the planner (organism): the preset-workout library moved
@@ -73,11 +73,24 @@ const programHaystack = (preset, lang) => [
   ...(preset.focus || []).map((f) => focusLabel(f, lang)),
 ].join(" ").toLowerCase()
 
-export const ProgramsView = ({ exercises, questionnaire, onAddPreset, onOpenExercise }) => {
+export const ProgramsView = ({ exercises, questionnaire, workoutLists = [], onAddPreset, onOpenExercise }) => {
   const { t, i18n } = useTranslation()
   const lang = normalizeLang(i18n.language)
   const [query, setQuery] = useState("")
   const [addingId, setAddingId] = useState(null)
+
+  // List names are stored in the language active at add time, so match any
+  // localized preset name to keep the "✓ Added" state after remounts.
+  const addedNames = useMemo(
+    () => new Set(
+      (workoutLists || [])
+        .map((list) => String(list?.name ?? "").trim().toLowerCase())
+        .filter(Boolean),
+    ),
+    [workoutLists],
+  )
+  const isPresetAdded = (preset) =>
+    ["en", "zh", "es"].some((locale) => addedNames.has(presetName(preset, locale).trim().toLowerCase()))
 
   const resolveAll = useMemo(
     () => (list) => list.map((preset) => resolvePreset(preset, exercises || [], lang)),
@@ -155,6 +168,7 @@ export const ProgramsView = ({ exercises, questionnaire, onAddPreset, onOpenExer
               key={preset.id}
               preset={preset}
               adding={addingId === preset.id}
+              isAdded={isPresetAdded(preset)}
               onAdd={handleAdd}
               onOpenExercise={onOpenExercise}
             />
@@ -178,6 +192,7 @@ export const ProgramsView = ({ exercises, questionnaire, onAddPreset, onOpenExer
               key={preset.id}
               preset={preset}
               adding={addingId === preset.id}
+              isAdded={isPresetAdded(preset)}
               onAdd={handleAdd}
               onOpenExercise={onOpenExercise}
             />

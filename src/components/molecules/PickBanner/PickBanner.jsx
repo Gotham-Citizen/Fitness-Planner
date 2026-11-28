@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next"
 
-import "./PickBanner.css"
-
 import { Button } from "../../atoms/index.js"
+
+import "./PickBanner.css"
 
 /**
  * Pending-add banner shown while picking an exercise for a list (molecule).

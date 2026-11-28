@@ -8,6 +8,7 @@ import { PlannerTemplate } from "../../components/templates/index.js"
  */
 export const SummaryPage = ({
   banner,
+  pageTitle,
   list,
   session,
   mode = "finish",
@@ -15,12 +16,14 @@ export const SummaryPage = ({
   previousSessions,
   gender,
   weightUnit,
+  bodyweightKg,
   onDone,
   onBack,
 }) => {
   return (
     <PlannerTemplate
       banner={banner}
+      pageTitle={pageTitle}
       main={(
         <WorkoutSummaryView
           list={list}
@@ -28,6 +31,7 @@ export const SummaryPage = ({
           mode={mode}
           heroTitle={heroTitle}
           weightUnit={weightUnit}
+          bodyweightKg={bodyweightKg}
           onDone={onDone}
           onBack={onBack}
           previousSessions={previousSessions}

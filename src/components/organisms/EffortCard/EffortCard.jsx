@@ -2,13 +2,13 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { LineChart } from "../../atoms/index.js"
+import { ChartPanel, RangeTabs } from "../../molecules/index.js"
+
 import { effortHistogram, effortSummary, effortWeeks, HARD_RIR, HARD_RPE, hasEffort, normalizeEffortScale, rirToRpe } from "../../../lib/effort.js"
 import { localeFromI18n } from "../../../utils/locale.js"
 
 import "./EffortCard.css"
-
-import { LineChart } from "../../atoms/index.js"
-import { ChartPanel, RangeTabs } from "../../molecules/index.js"
 
 
 const RANGES = [

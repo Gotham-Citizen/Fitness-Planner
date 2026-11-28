@@ -18,7 +18,7 @@
 .planner-search-input {
   flex: 1;
   min-width: 0;
-  height: 41.5px;
+  height: var(--tap-min);
 }
 
 .planner-search {
@@ -55,7 +55,7 @@ input[type="search"] {
 .target-chip {
   flex-shrink: 0;
   align-self: center;
-  height: 41.5px;
+  height: var(--tap-min);
   padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: 10px;

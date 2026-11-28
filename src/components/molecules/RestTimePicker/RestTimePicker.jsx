@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 
-import "./RestTimePicker.css"
-
 import { formatRestSecs } from "./formatRest.js"
+
+import "./RestTimePicker.css"
 
 /* Must stay in sync with RestTimePicker.css (--rtd-item-h / --rtd-width). */
 const ITEM_HEIGHT = 44

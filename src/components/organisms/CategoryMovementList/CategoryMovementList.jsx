@@ -2,11 +2,11 @@ import { useMemo } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { MovementCard } from "../../molecules/index.js"
+
 import { localizedCategory, localizedTarget } from "../../../lib/muscles.js"
 
 import "./CategoryMovementList.css"
-
-import { MovementCard } from "../../molecules/index.js"
 
 export const CategoryMovementList = ({ category, toolbar, exercises, onSelectExercise, onSaveExercise, quickAddListId, addedIds }) => {
   const { t } = useTranslation()

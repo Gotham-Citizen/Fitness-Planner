@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next"
 
+import { GifFrame } from "../../atoms/index.js"
+
 import { exerciseName, localizedEquipment, mediaUrl } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./MovementCard.css"
-
-import { GifFrame } from "../../atoms/index.js"
 
 export const MovementCard = ({ exercise, onSelect, onSave, quickAddActive, isAdded, lang }) => {
   const { t, i18n } = useTranslation()

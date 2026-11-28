@@ -2,9 +2,10 @@
 
 .back-to-top {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 45;
+  /* Mobile-first: clear the fixed tab bar; desktop restores the corner inset. */
+  right: var(--space-4);
+  bottom: calc(var(--tabbar-fab-offset) + env(safe-area-inset-bottom));
+  z-index: var(--z-back-to-top);
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -33,11 +34,11 @@
   outline-offset: 2px;
 }
 
-/* Mobile / tablet (≤1024px): lift above the fixed bottom tab bar. */
-@media (max-width: 1024px) {
+/* Desktop (≥1024px): no tab bar to clear. */
+@media (min-width: 1024px) {
   .back-to-top {
-    right: 16px;
-    bottom: calc(76px + env(safe-area-inset-bottom));
+    right: var(--space-6);
+    bottom: var(--space-6);
   }
 }
 

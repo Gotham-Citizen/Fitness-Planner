@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, GifFrame,TextInput } from "../../atoms/index.js"
+import { ModalShell } from "../ModalShell/ModalShell.jsx"
+
 import { exerciseName, mediaUrl } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./SavePanel.css"
-
-import { Button, GifFrame,TextInput } from "../../atoms/index.js"
-import { ModalShell } from "../ModalShell/ModalShell.jsx"
 
 const RenameConfirm = ({ inline, pendingRename, busy, renaming, resolving, confirmRef, onConfirm, onDecline, t }) => {
   return (

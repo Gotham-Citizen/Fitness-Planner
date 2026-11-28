@@ -1,80 +1,71 @@
 :root {
-  --app-header-h: 56px;
   --library-drawer-w: min(86vw, 360px);
 
-  /* 页面左右 gutter —— .app-main 的 padding 和 FAB 的 right 都引用它，
-     保证 FAB 右边缘与 .workout-list-card 右边缘严格对齐。 */
-  --page-gutter: 16px;
-
-  /* FAB 位置变量 —— 全部断点只在这一处集中定义。
-     --panel-fab-top: FAB 距离 .app-body 顶部的距离。
-     --panel-fab-right: FAB 距离视口右侧的距离（= --page-gutter）。 */
-  --panel-fab-top: 21px;
-  --panel-fab-right: var(--page-gutter);
-
-  /* FAB 占位（供搜索框预留右侧空间）。 */
+  /* FAB geometry — the only breakpoint map for both side panels.
+     The library FAB sits below the planner search area; the recovery FAB
+     sits just under the header. --panel-fab-reserve keeps search fields
+     clear of whichever panel FAB is visible. */
   --panel-fab-width: 120px;
   --panel-fab-gap: 27px;
+  --panel-fab-top: 90px;
+  --panel-fab-right: 17px;
   --panel-fab-reserve: calc(var(--panel-fab-width) + var(--panel-fab-right) + var(--panel-fab-gap));
+  --panel-fab-recovery-top: 25px;
+  --panel-fab-recovery-right: 16px;
 }
 
-/* 640–1023（含 iPad mini 768px）：
-   - top 从 15 收到 12，视觉更贴近 header；
-   - right 通过 --page-gutter 保持 16，与卡片右边缘对齐。 */
+/* Tablet 640–767px */
 @media (min-width: 640px) {
   :root {
-    --panel-fab-top: 24px;
-    --page-gutter: 16px;
+    --panel-fab-top: 92px;
+    --panel-fab-right: 31px;
+    --panel-fab-recovery-top: 25px;
+    --panel-fab-recovery-right: 20px;
   }
 }
 
-/* ---------- iPad mini FAB 位置修正（768–1023px） ----------
-   该区间原规则来自 .app-body.has-panel .panel-fab（top:15 right:31）。
-   这里用 body 前缀提升优先级，单独收紧位置，不影响其它断点。 */
-@media (min-width: 768px) and (max-width: 1023px) {
-  body .app-body.has-panel .panel-fab {
-    top: 82px;
-    right: 16px;
+/* iPad mini 768–899px */
+@media (min-width: 768px) and (max-width: 899px) {
+  :root {
+    --panel-fab-top: 92px;
+    --panel-fab-right: 16px;
+    --panel-fab-recovery-right: 24px;
   }
 }
 
+/* Narrow desktop 900–1023px */
 @media (min-width: 900px) and (max-width: 1023px) {
-  body .app-body.has-panel .panel-fab {
-    top: 89px;
-    right: 30px;
+  :root {
+    --panel-fab-top: 83px;
+    --panel-fab-right: 30px;
+    --panel-fab-recovery-top: 15px;
+    --panel-fab-recovery-right: 120px;
   }
 }
 
-/* 1024–1439（桌面）：top 从 27 收到 22。 */
+/* Desktop 1024–1439px */
 @media (min-width: 1024px) {
   :root {
-    --panel-fab-top: 22px;
-    --page-gutter: 32px;
+    --panel-fab-top: 84px;
+    --panel-fab-right: 31px;
+    --panel-fab-recovery-top: 13px;
+    --panel-fab-recovery-right: 280px;
   }
 }
 
-/* ≥1440（宽屏）：top 从 28 收到 24。 */
+/* Wide ≥1440px */
 @media (min-width: 1440px) {
   :root {
-    --panel-fab-top: 24px;
+    --panel-fab-top: 85px;
+    --panel-fab-right: 32px;
+    --panel-fab-recovery-top: 16px;
+    --panel-fab-recovery-right: 360px;
   }
 }
 
 /* FAB 以 .app-body 为定位祖先，永远落在 app-header 下方（header 高度不固定）。 */
 .app-body {
   position: relative;
-}
-
-/* 搜索框常驻、粘在 header 下方 */
-.planner-toolbar {
-  position: sticky;
-  top: var(--app-header-h);
-  z-index: 10;
-  background: var(--bg);
-  display: flex;
-  justify-content: flex-start;
-  padding: var(--space-2) 0 var(--space-3);
-  padding-right: var(--panel-fab-reserve);
 }
 
 /* 搜索框本体：宽度同时受"内容上限"和"可用宽度上限"两个约束。
@@ -88,7 +79,7 @@
 
 @media (min-width: 640px) {
   .app-main .search-results-bar {
-    max-width: min(260px, calc(100% - var(--panel-fab-reserve)));
+      max-width: min(260px, calc(100% - var(--panel-fab-reserve)));
   }
 }
 
@@ -98,19 +89,19 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 900px) {
   .app-main .search-results-bar {
     max-width: min(800px, calc(100% - var(--panel-fab-reserve)));
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .app-main .search-results-bar {
     max-width: min(1000px, calc(100% - var(--panel-fab-reserve)));
   }
 }
 
-@media (min-width: 1536px) {
+@media (min-width: 1440px) {
   .app-main .search-results-bar {
     max-width: min(1200px, calc(100% - var(--panel-fab-reserve)));
   }
@@ -153,7 +144,7 @@
 }
 
 .movement-list-header {
-  margin-bottom: 22px;
+  margin-bottom: var(--space-5p5);
 }
 
 .movement-list-title {
@@ -165,13 +156,19 @@
 .movement-list-subtitle {
   color: var(--text-muted);
   font-size: 14px;
-  margin-top: 2px;
+  margin-top: var(--space-0p5);
 }
 
 .movement-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: var(--grid-gutter);
+}
+
+@media (min-width: 640px) {
+  .movement-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
 }
 
 .session-exercise-placeholder,
@@ -226,11 +223,11 @@
 
 .modal-overlay {
   align-items: center;
-  z-index: 50;
+  z-index: var(--z-modal);
   padding: var(--padding-lg);
 }
 
-.modal-overlay:has(.custom-exercise-modal) { z-index: 55; }
+.modal-overlay:has(.custom-exercise-modal) { z-index: var(--z-dialog); }
 
 .modal {
   width: 460px;
@@ -281,17 +278,17 @@
   color: var(--text-strong);
   font-size: 14px;
   font-weight: 600;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2p5);
 }
 
 .rename-confirm-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .modal-footer {
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: flex-end;
@@ -303,7 +300,7 @@
   color: var(--text-strong);
   font-size: 24px;
   font-weight: 700;
-  margin-bottom: 18px;
+  margin-bottom: var(--space-4p5);
 }
 
 .workouts-empty,
@@ -312,7 +309,7 @@
   background: var(--bg-elev);
   border: 1px dashed var(--border);
   border-radius: var(--r-md);
-  padding: 32px;
+  padding: var(--space-8);
   text-align: center;
 }
 
@@ -320,11 +317,11 @@
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-0p5);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 3px;
+  padding: var(--space-1);
 }
 
 .set-rir-group[style],
@@ -334,14 +331,16 @@
 }
 
 .rir-step {
-  flex: 0 0 26px;
+  flex: 0 0 var(--tap-min);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   background: none;
   border: 0;
   color: var(--text-muted);
   font-size: 16px;
   font-weight: 800;
   line-height: 1;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   cursor: pointer;
   border-radius: 6px;
 }
@@ -351,7 +350,7 @@
 /* ---------- RIR effort bottom-sheet (openGym-style) ---------- */
 
 .sheet-overlay.rir-sheet-overlay {
-  z-index: 60;
+  z-index: var(--z-panel);
   align-items: flex-end;
   padding: 0;
   animation: rir-sheet-fade 0.18s ease;
@@ -399,7 +398,7 @@
 
 .rir-sheet .muted { color: var(--text-muted); }
 
-.rir-sheet .small { font-size: 13px; line-height: 1.45; }
+.rir-sheet .small { font-size: var(--font-size-small); line-height: var(--line-height-normal); }
 
 .rir-sheet .list { list-style: none; margin: 0; padding: 0; }
 
@@ -491,8 +490,8 @@
 }
 
 .rir-sheet .effcell-stp button {
-  flex: 0 0 28px;
-  height: 28px;
+  flex: 0 0 var(--tap-min);
+  height: var(--tap-min);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -623,8 +622,8 @@
 
 .auth-error {
   background: var(--danger-soft);
-  border: 1px solid var(--danger, #e5534b);
-  color: var(--danger, #e5534b);
+  border: 1px solid var(--danger);
+  color: var(--danger);
   border-radius: var(--r-sm);
   padding: var(--space-2) var(--space-3);
   font-size: 13px;
@@ -641,7 +640,7 @@
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .tabbar-icon {
     display: inline-flex;
     align-items: center;
@@ -669,7 +668,7 @@
 
 .account-save { width: 100%; }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .modal-overlay:has(.edit-workout-modal) { padding: 0; }
 }
 

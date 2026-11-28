@@ -2,10 +2,10 @@ import { createPortal } from "react-dom"
 
 import { useTranslation } from "react-i18next"
 
-import "./ConfirmDialog.css"
-
 import { Button } from "../../atoms/index.js"
 import { ModalShell } from "../ModalShell/ModalShell.jsx"
+
+import "./ConfirmDialog.css"
 
 /**
  * Themed confirmation dialog for destructive actions. Uses ModalShell so the

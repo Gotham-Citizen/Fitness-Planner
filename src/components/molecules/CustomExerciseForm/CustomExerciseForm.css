@@ -2,14 +2,14 @@
 .custom-exercise-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3p5);
 }
 
 .custom-exercise-footer {
   border-top: 0;
-  padding: 6px 0 0;
+  padding: var(--space-1p5) 0 0;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* Picker field buttons — mirror the TextInput pill, plus a chevron affordance.
@@ -17,13 +17,13 @@
 .custom-exercise-field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
   background: var(--bg-elev);
   border: 1.5px solid var(--border);
   border-radius: 999px;
   color: var(--text-strong);
-  padding: 11px 18px;
+  padding: var(--space-3) var(--space-4p5);
   cursor: pointer;
 }
 
@@ -63,13 +63,13 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .custom-exercise-step {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .custom-exercise-step .text-input {

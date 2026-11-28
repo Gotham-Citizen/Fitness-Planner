@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 
-import "./SearchBar.css"
-
 import { Button, TextInput } from "../../atoms/index.js"
+
+import "./SearchBar.css"
 
 
 /**

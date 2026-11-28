@@ -1,7 +1,14 @@
+// React
 import { useState } from "react"
 
+// Libraries
 import { useTranslation } from "react-i18next"
 
+// Components
+import { SegmentedToggle } from "../../atoms/index.js"
+import { BottomSheet } from "../BottomSheet/BottomSheet.jsx"
+
+// Utils
 import {
   normalizeEffortScale,
   RIR_PRESETS,
@@ -13,9 +20,6 @@ import {
   RPE_STEP,
   rpeToRir,
 } from "../../../lib/effort.js"
-
-import { SegmentedToggle } from "../../atoms/index.js"
-import { BottomSheet } from "../BottomSheet/BottomSheet.jsx"
 
 const RIR_MIN = 0
 const RIR_MAX = 10

@@ -22,8 +22,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: var(--space-2p5);
+  margin-bottom: var(--space-3);
 }
 
 .detail-section-head h3 {
@@ -32,7 +32,7 @@
 
 .detail-edit-row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -51,16 +51,16 @@
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: stretch;
   justify-content: space-between;
-  margin-top: 22px;
+  margin-top: var(--space-5p5);
 }
 
 .detail-manage > button {
   flex: 1 1 0;
   min-height: 48px;
-  padding: 12px 18px;
+  padding: var(--space-3) var(--space-4p5);
   font-size: var(--font-size-small);
 }
 
@@ -79,14 +79,14 @@
 /* Back button shares the primary Button chrome (see the Button atom); only
  the top-of-page spacing is local. */
 .back-button {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3p5);
 }
 
 .movement-detail-hero {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
 }
 
 .movement-detail-title {
@@ -100,7 +100,7 @@
   width: fit-content;                 /* ?*/
   max-width: min(100%, 520px);        /* ?*/
   margin-inline: auto auto;           /* ?*/
-  margin-left: max(0px, calc((100% - 520px) / 2));  /* ?*/
+  margin-left: max(0, calc((100% - 520px) / 2));  /* ?*/
   margin-right: auto;
   text-align: left;
 }
@@ -112,7 +112,7 @@
   margin: 0 auto;
   border-radius: 16px;
   overflow: hidden;
-  background: #1b1f28;
+  background: var(--surface-media);
   border: 1px solid var(--border);
 }
 
@@ -131,14 +131,14 @@
 
 .movement-detail-cats {
   color: var(--text-muted);
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .movement-detail-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .movement-detail-instructions {
@@ -150,7 +150,7 @@
 .movement-detail-instructions h3 {
   color: var(--text-strong);
   font-size: var(--font-size-h4);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .instruction-steps {
@@ -159,13 +159,13 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .instruction-step {
   display: flex;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3p5);
 }
 
 .instruction-step-num {
@@ -187,10 +187,10 @@
 }
 
 .save-button {
-  margin-top: 26px;
+  margin-top: var(--space-6p5);
   width: 100%;
   border-radius: var(--r-md);
-  padding: 14px;
+  padding: var(--space-3p5);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--letter-spacing-wide);
@@ -202,7 +202,7 @@
   transform: translateY(-1px);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 899px) {
   .movement-detail-hero {
     flex-direction: column;
   }

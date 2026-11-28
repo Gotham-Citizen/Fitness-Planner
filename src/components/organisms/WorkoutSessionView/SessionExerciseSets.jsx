@@ -1,9 +1,12 @@
+// Libraries
 import { useTranslation } from "react-i18next"
 
-import { effortColor, effortDisplayValue, effortFeelKey, isRirEligible, rirOf } from "../../../lib/effort.js"
-
+// Components
 import { Button } from "../../atoms/index.js"
 import { RestTimer } from "../../molecules/index.js"
+
+// Utils
+import { effortColor, effortDisplayValue, effortFeelKey, isRirEligible, rirOf } from "../../../lib/effort.js"
 
 /**
  * Private sibling of WorkoutSessionView — not part of the organisms barrel.
@@ -11,7 +14,7 @@ import { RestTimer } from "../../molecules/index.js"
  * its rest timer, the set table, and the Add set / duplicate / Finish set row.
  *
  * It is pure presentation: every action is a prop, and all per-exercise session
- * state (open set, resting, weight drafts) lives in WorkoutSessionView, so a
+ * state (open set, resting, weight/reps drafts) lives in WorkoutSessionView, so a
  * single movement on screen and a list of them would both work unchanged.
  */
 export const SessionExerciseSets = ({
@@ -26,6 +29,7 @@ export const SessionExerciseSets = ({
   timerFlash,
   invalidIds,
   weightDrafts,
+  repDrafts,
   resting,
   open,
   onAddSet,
@@ -36,6 +40,7 @@ export const SessionExerciseSets = ({
   onToggleUnit,
   onCommitWeight,
   onWeightDraft,
+  onCommitReps,
   onOpenRir,
   onRestFinish,
   onRestStart,
@@ -95,9 +100,20 @@ export const SessionExerciseSets = ({
                     <input
                       className={`set-input${invalidIds.has(s.id) ? " is-invalid" : ""}`}
                       type="number"
+                      inputMode="numeric"
+                      enterKeyHint="done"
+                      autoComplete="off"
                       min="0"
-                      value={s.reps ?? ""}
+                      value={repDrafts[s.id] ?? (s.reps ?? "")}
                       onChange={(e) => onSetChange(s.id, "reps", e.target.value)}
+                      onBlur={() => onCommitReps(s.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault()
+                          onCommitReps(s.id)
+                          e.currentTarget.blur()
+                        }
+                      }}
                       placeholder="0"
                       aria-label={t("session.setReps", { n: i + 1 })}
                       aria-invalid={invalidIds.has(s.id) || undefined}
@@ -144,7 +160,7 @@ export const SessionExerciseSets = ({
                         aria-label={feel ? t("session.ratedHint", { scale: setScaleLabel, v: displayVal, feel }) : t("session.unratedAria", { n: i + 1, scale: setScaleLabel })}
                         onClick={() => onOpenRir(s.id)}
                       >
-                        <span className="rir-value" role="status">
+                        <span className="rir-value">
                           {displayVal ?? "–"}
                         </span>
                       </button>

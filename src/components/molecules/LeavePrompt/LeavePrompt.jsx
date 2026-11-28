@@ -1,24 +1,53 @@
+// React
 import { useEffect, useRef } from "react"
+import { createPortal } from "react-dom"
 
+// Libraries
 import { useTranslation } from "react-i18next"
 
-import { Button } from "../../atoms/index.js"
+// Components
+import { Button, MemeMedia } from "../../atoms/index.js"
 
-export const LeavePrompt = ({ open, onStay, onLeave }) => {
+// Styles
+import "./LeavePrompt.css"
+
+export const LeavePrompt = ({ open, onStay, onLeave, reaction = null, postFinish = false }) => {
+  // Params
   const { t } = useTranslation()
+  const caption = reaction ? t(reaction.captionKey, reaction.captionParams) : ""
+  const copy = postFinish
+    ? { title: "session.finishLeaveTitle", message: "session.finishLeaveMessage", stay: "session.finishStay", leave: "session.finishLeave" }
+    : { title: "session.leavePromptTitle", message: "session.leavePromptMessage", stay: "session.stay", leave: "session.leave" }
+
+  // State / refs
   const dialogRef = useRef(null)
   const stayButtonRef = useRef(null)
   const previousActiveElement = useRef(null)
+  const focusTimeoutRef = useRef(null)
+  const onStayRef = useRef(onStay)
 
+  // Hooks
+  useEffect(() => {
+    onStayRef.current = onStay
+  }, [onStay])
+
+  // Effects — external focus/DOM sync only.
   useEffect(() => {
     if (!open) return
+
+    const backgroundElements = [
+      document.getElementById("root"),
+      document.querySelector(".skip-link"),
+    ].filter(Boolean)
+    const previousInert = backgroundElements.map((el) => el.inert)
+    backgroundElements.forEach((el) => { el.inert = true })
 
     previousActiveElement.current = document.activeElement
 
     const handleKeyDown = (e) => {
       if (e.key === "Escape") {
         e.preventDefault()
-        onStay()
+        onStayRef.current()
       }
     }
 
@@ -43,37 +72,50 @@ export const LeavePrompt = ({ open, onStay, onLeave }) => {
     document.addEventListener("keydown", handleKeyDown)
     document.addEventListener("keydown", trapFocus)
 
-    setTimeout(() => {
-      stayButtonRef.current?.focus()
-    }, 0)
+    focusTimeoutRef.current = setTimeout(() => stayButtonRef.current?.focus(), 0)
 
     return () => {
+      if (focusTimeoutRef.current) clearTimeout(focusTimeoutRef.current)
       document.removeEventListener("keydown", handleKeyDown)
       document.removeEventListener("keydown", trapFocus)
+      backgroundElements.forEach((el, i) => { el.inert = previousInert[i] })
       previousActiveElement.current?.focus?.()
     }
-  }, [open, onStay])
+  }, [open])
 
   if (!open) return null
 
-  return (
-    <div className="leave-prompt-overlay" role="dialog" aria-modal="true" aria-labelledby="leave-prompt-title" aria-describedby="leave-prompt-message">
-      <div className="leave-prompt-content" ref={dialogRef} tabIndex="-1">
+  return createPortal(
+    <div
+      className="leave-prompt-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="leave-prompt-title"
+      aria-describedby={reaction ? "leave-prompt-message leave-prompt-meme-caption" : "leave-prompt-message"}
+    >
+      <div className="leave-prompt-content" ref={dialogRef} tabIndex={-1}>
         <h3 id="leave-prompt-title" className="leave-prompt-title">
-          {t("session.leavePromptTitle", { defaultValue: "Leave Session" })}
+          {t(copy.title)}
         </h3>
         <p id="leave-prompt-message" className="leave-prompt-message">
-          {t("session.leavePromptMessage", { defaultValue: "You have an active workout session. Are you sure you want to leave it unfinished?" })}
+          {t(copy.message)}
         </p>
+        {reaction && (
+          <div className="leave-prompt-meme">
+            <MemeMedia src={reaction.media} alt={t("meme.mediaAlt", { caption })} />
+            <p id="leave-prompt-meme-caption" className="leave-prompt-meme-caption">{caption}</p>
+          </div>
+        )}
         <div className="leave-prompt-actions">
           <Button ref={stayButtonRef} variant="primary" onClick={onStay}>
-            {t("session.stay", { defaultValue: "Stay on Session" })}
+            {t(copy.stay)}
           </Button>
           <Button variant="ghost" onClick={onLeave}>
-            {t("session.leave", { defaultValue: "Give Up" })}
+            {t(copy.leave)}
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
