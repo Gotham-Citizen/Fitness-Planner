@@ -2,14 +2,14 @@
 
 import { useTranslation } from "react-i18next"
 
+import { RangeTabs } from "../../molecules/index.js"
+
 import { exerciseName as localizedExName } from "../../../lib/muscles.js"
 import { computeBalance } from "../../../lib/structuralBalance.js"
 import { BALANCE_STATUSES,DEFAULT_TEMPLATE_ID, EVALUATION_MODES, TEMPLATE_LIST } from "../../../lib/structuralBalanceTemplates.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./StructuralBalance.css"
-
-import { RangeTabs } from "../../molecules/index.js"
 
 const exerciseName = (exercises, id, lang) => {
   const ex = (exercises || []).find((e) => e.id === id)

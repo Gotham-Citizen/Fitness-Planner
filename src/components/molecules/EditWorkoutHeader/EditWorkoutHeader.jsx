@@ -2,10 +2,10 @@ import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import "./EditWorkoutHeader.css"
-
 import { Button, TextInput } from "../../atoms/index.js"
 import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog.jsx"
+
+import "./EditWorkoutHeader.css"
 
 export const EditWorkoutHeader = ({ list, onClose, onRename }) => {
   const { t } = useTranslation()

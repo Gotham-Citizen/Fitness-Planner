@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next"
 
-import { localizedCategory, localizedTarget } from "../../../lib/muscles.js"
-
 import { MovementCard } from "../../molecules/index.js"
+
+import { localizedCategory, localizedTarget } from "../../../lib/muscles.js"
 
 export const MovementList = ({ target, toolbar, categoryLabel, exercises, onSelectExercise, onSaveExercise, quickAddListId, addedIds }) => {
   const { t } = useTranslation()

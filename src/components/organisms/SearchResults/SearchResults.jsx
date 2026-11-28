@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next"
 
-import "./SearchResults.css"
-
 import { Button } from "../../atoms/index.js"
 import { MovementCard } from "../../molecules/index.js"
+
+import "./SearchResults.css"
 
 export const SearchResults = ({
   query,

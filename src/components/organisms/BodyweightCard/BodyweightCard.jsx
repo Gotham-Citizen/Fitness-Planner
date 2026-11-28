@@ -2,7 +2,10 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { fromKg,toKg } from "../../../lib/bodyweight.js"
+import { Button, FieldError, LineChart, TextInput } from "../../atoms/index.js"
+import { ChartPanel, RangeTabs, WeighInsModal } from "../../molecules/index.js"
+
+import { convertWeightValue, fromKg, toKg } from "../../../lib/bodyweight.js"
 import {
   deltaColor,
   pointsInRange,
@@ -13,9 +16,6 @@ import {
 import { localeFromI18n } from "../../../utils/locale.js"
 
 import "./BodyweightCard.css"
-
-import { Button, FieldError, LineChart, TextInput } from "../../atoms/index.js"
-import { ChartPanel, RangeTabs, WeighInsModal } from "../../molecules/index.js"
 
 
 const RANGES = [
@@ -43,6 +43,7 @@ export const BodyweightCard = ({
   const [weightDraft, setWeightDraft] = useState("")
   const [dateDraft, setDateDraft] = useState(() => toDateInputValue())
   const [goalDraft, setGoalDraft] = useState(user?.targetWeight != null ? String(user.targetWeight) : "")
+  const [goalUnitDraft, setGoalUnitDraft] = useState(user?.bodyweightUnit || "kg")
   const [formError, setFormError] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
 
@@ -76,6 +77,14 @@ export const BodyweightCard = ({
     }
   }
 
+  const handleGoalUnitChange = (nextUnit) => {
+    const next = nextUnit === "lbs" ? "lbs" : "kg"
+    if (next === goalUnitDraft) return
+    setGoalDraft((prev) => convertWeightValue(prev, goalUnitDraft, next))
+    setGoalUnitDraft(next)
+    setFormError(null)
+  }
+
   const submitGoal = async () => {
     const trimmed = String(goalDraft || "").trim()
     if (trimmed === "") {
@@ -95,7 +104,10 @@ export const BodyweightCard = ({
     }
     try {
       setFormError(null)
-      await onSetGoal?.(n)
+      // targetWeight is stored in the profile unit; the draft may be in lbs.
+      const profileUnit = user?.bodyweightUnit || "kg"
+      const canonical = Number(convertWeightValue(String(n), goalUnitDraft, profileUnit))
+      await onSetGoal?.(canonical)
       setShowGoal(false)
     } catch (err) {
       setFormError(err?.message || t("bw.failedGoal"))
@@ -137,7 +149,13 @@ export const BodyweightCard = ({
           <Button
             variant="ghost"
             size="detail-small"
-            onClick={() => { setShowGoal((s) => !s); setShowLog(false); setFormError(null); setGoalDraft(user?.targetWeight != null ? String(user.targetWeight) : "") }}
+            onClick={() => {
+              setShowGoal((s) => !s)
+              setShowLog(false)
+              setFormError(null)
+              setGoalDraft(user?.targetWeight != null ? String(user.targetWeight) : "")
+              setGoalUnitDraft(user?.bodyweightUnit || "kg")
+            }}
           >
             {user?.targetWeight != null ? t("bw.goalWith", { v: user.targetWeight, u: unit }) : t("bw.goal")}
           </Button>
@@ -188,21 +206,32 @@ export const BodyweightCard = ({
       )}
 
       {showGoal && (
-        <div className="bw-form">
-          <label className="auth-label">
-            {t("bw.goalWeight", { u: unit })}
-            <TextInput
-              type="number"
-              min="20"
-              max="1500"
-              step="0.1"
-              value={goalDraft}
-              onChange={(e) => { setGoalDraft(e.target.value); setFormError(null) }}
-              placeholder={t("bw.goalPh")}
-              aria-label={t("bw.goalAria")}
-              autoFocus
-            />
-          </label>
+        <div className="bw-form bw-goal-form">
+          <div className="auth-label">
+            <span>{t("bw.goalWeight")}</span>
+            <div className="bw-goal-controls">
+              <TextInput
+                type="number"
+                min="20"
+                max="1500"
+                step="0.1"
+                value={goalDraft}
+                onChange={(e) => { setGoalDraft(e.target.value); setFormError(null) }}
+                placeholder={t("bw.goalPh")}
+                aria-label={t("bw.goalAria")}
+                autoFocus
+              />
+              <select
+                className="text-input text-input--unit"
+                value={goalUnitDraft}
+                onChange={(e) => handleGoalUnitChange(e.target.value)}
+                aria-label={t("bw.goalUnit")}
+              >
+                <option value="kg">kg</option>
+                <option value="lbs">lbs</option>
+              </select>
+            </div>
+          </div>
           <Button size="detail-small" onClick={submitGoal} disabled={saving}>
             {saving ? t("bw.saving") : t("bw.saveGoal")}
           </Button>

@@ -1,6 +1,6 @@
-import "./ReorderControls.css"
-
 import { Button, DragHandle } from "../../atoms/index.js"
+
+import "./ReorderControls.css"
 
 // Reorder controls for one row of a sortable list: a drag grip and the paired
 // up/down buttons that move it one step.

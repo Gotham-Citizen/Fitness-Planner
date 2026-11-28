@@ -5,10 +5,11 @@ import { BackToTop } from "../../atoms/index.js"
  * Used for auth, home, session, summary, history, balance, account, timer.
  * Slots only — no data fetching.
  */
-export const AuthTemplate = ({ banner, children }) => {
+export const AuthTemplate = ({ banner, pageTitle, children }) => {
   return (
     <div className="app-body">
       <main className="app-main" id="main-content">
+        {pageTitle ? <h1 className="visually-hidden">{pageTitle}</h1> : null}
         {banner}
         {children}
       </main>

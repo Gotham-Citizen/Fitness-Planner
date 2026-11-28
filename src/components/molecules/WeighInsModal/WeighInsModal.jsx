@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next"
 
-import { deltaColor, formatWeighInDate } from "../../../lib/bodyweightChart.js"
-import { localeFromI18n } from "../../../utils/locale.js"
-
 import { Button } from "../../atoms/index.js"
 import { ModalShell } from "../ModalShell/ModalShell.jsx"
+
+import { deltaColor, formatWeighInDate } from "../../../lib/bodyweightChart.js"
+import { localeFromI18n } from "../../../utils/locale.js"
 
 export const WeighInsModal = ({ groups, unit, deletingId, onDeleteWeighIn, onClose }) => {
   const { t, i18n } = useTranslation()

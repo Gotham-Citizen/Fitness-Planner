@@ -3,12 +3,12 @@
 
 .session-progress {
   display: flex;
-  gap: 6px;
+  gap: var(--space-1p5);
   width: 90%;
   max-width: 1080px;
   margin: 0 auto;
-  margin-top: 20px;
-  margin-bottom: 25px;
+  margin-top: var(--space-5);
+  margin-bottom: var(--space-6);
 }
 
 .session-progress-segment {

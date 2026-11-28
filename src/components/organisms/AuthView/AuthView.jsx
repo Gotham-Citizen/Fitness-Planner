@@ -1,8 +1,15 @@
-import { useEffect,useRef, useState } from "react"
+// React
+import { useEffect, useRef, useState } from "react"
 
+// Libraries
 import { useTranslation } from "react-i18next"
 
+// Components
+import { BrandLogo, Button, SignupProgress, TextInput } from "../../atoms/index.js"
+
+// Utils
 import { login, signup } from "../../../lib/api.js"
+import { isValidBodyweight } from "../../../lib/bodyweight.js"
 import {
   bodyPartName,
   equipmentName,
@@ -16,11 +23,10 @@ import {
 import { normalizeLang } from "../../../utils/locale.js"
 import { isValidEmail } from "../../../utils/validation.js"
 
+// Styles
 import "./AuthView.css"
 
-import { BrandLogo, Button, TextInput } from "../../atoms/index.js"
-
-const STEP_COUNT = 7
+const STEP_COUNT = 9
 
 const SCHEDULE_MODES = ["fixed", "rotation"]
 const LOOP_MIN = 1
@@ -38,32 +44,39 @@ const GENDER_OPTIONS = [
   { id: "other", key: "other" },
 ]
 
+const MEME_PREFERENCE_OPTIONS = [
+  { id: "cat", labelKey: "auth.memeCat", icon: "🐱" },
+  { id: "dog", labelKey: "auth.memeDog", icon: "🐶" },
+  { id: "both", labelKey: "auth.memeBoth", icon: "🐱🐶" },
+  { id: "off", labelKey: "auth.memeNone", icon: "🚫" },
+]
+
 const isValidName = (value) => {
   const trimmed = String(value || "").trim()
   return trimmed.length >= 2 && trimmed.length <= 30
 }
 
-// Single-line signup progress — one slim segment per step, reached segments
-// filled. Rendered at the top of the auth page (like most register flows).
-// Segments are decorative; the progressbar role carries the step info for
-// screen readers via the localized "Step N of total" label.
-const SignupProgress = ({ step }) => {
-  const { t } = useTranslation()
-  return (
-    <div
-      className="auth-progress"
-      role="progressbar"
-      aria-valuemin={1}
-      aria-valuemax={STEP_COUNT}
-      aria-valuenow={step}
-      aria-label={t("auth.stepOf", { n: step, total: STEP_COUNT })}
-    >
-      {Array.from({ length: STEP_COUNT }, (_, i) => (
-        <span key={i} className={`auth-progress-segment${i < step ? " is-reached" : ""}`} aria-hidden="true" />
-      ))}
-    </div>
-  )
-}
+// Tap-to-select option card — mirrors the retake questionnaire's
+// question-option (aria-pressed + is-selected highlight).
+const optionButton = ({ key: optionKey, selected, onClick, children, className = "" }) => (
+  <button
+    key={optionKey}
+    type="button"
+    className={`auth-option${selected ? " is-selected" : ""} ${className}`}
+    onClick={onClick}
+    aria-pressed={selected}
+  >
+    {children}
+  </button>
+)
+
+// Field label above a group of option cards (replaces label + select).
+const optionField = (labelText, children) => (
+  <div className="auth-field">
+    <span className="auth-field-label">{labelText}</span>
+    {children}
+  </div>
+)
 
 // Signup wizard. The training-goal survey (goal, experience, days, session
 // length, equipment, starter-plan choice) is collected here as tap-to-select
@@ -89,10 +102,14 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
   const [restDays, setRestDays] = useState(1)
   const [sessionMinutes, setSessionMinutes] = useState("")
   const [equipment, setEquipment] = useState("")
+  const [bodyweight, setBodyweight] = useState("")
+  const [bodyweightUnit, setBodyweightUnit] = useState("kg")
   const [generatePlan, setGeneratePlan] = useState("yes")
+  const [memeMode, setMemeMode] = useState("")
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
   const previouslyFocusedRef = useRef(null)
+  const subtitleRef = useRef(null)
 
   // Save focused element on mount, restore on unmount
   useEffect(() => {
@@ -104,32 +121,18 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
     }
   }, [])
 
-  // Close on Escape key
+  // Escape leaves the auth page; it must not silently wipe typed credentials.
   useEffect(() => {
+    if (!onBack) return
     const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        setMode("login")
-        setStep(1)
-        setError(null)
-        setName("")
-        setEmail("")
-        setPassword("")
-        setGender("")
-        setGoal("")
-        setExperience("")
-        setFocus(["full-body"])
-        setScheduleMode("fixed")
-        setDaysPerWeek("")
-        setWorkoutDays(2)
-        setRestDays(1)
-        setSessionMinutes("")
-        setEquipment("")
-        setGeneratePlan("yes")
-      }
+      if (e.key !== "Escape") return
+      e.preventDefault()
+      setError(null)
+      onBack()
     }
     document.addEventListener("keydown", handleKeyDown)
     return () => document.removeEventListener("keydown", handleKeyDown)
-  }, [mode])
+  }, [onBack])
 
   const switchMode = (next) => {
     setMode(next)
@@ -145,6 +148,8 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
       ? Boolean(workoutDays && restDays)
       : Boolean(daysPerWeek)
     if (step === 6) return Boolean(equipment)
+    if (step === 7) return isValidBodyweight(bodyweight)
+    if (step === 8) return Boolean(memeMode)
     return true
   }
 
@@ -177,18 +182,32 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
       setError(t("auth.errEquipment"))
       return false
     }
+    if (step === 7 && !isValidBodyweight(bodyweight)) {
+      setError(t("auth.errBodyweight"))
+      return false
+    }
+    if (step === 8 && !memeMode) {
+      setError(t("auth.errMeme"))
+      return false
+    }
     return true
+  }
+
+  const focusStepHeading = () => {
+    requestAnimationFrame(() => subtitleRef.current?.focus?.())
   }
 
   const handleNext = () => {
     setError(null)
     if (!validateStep()) return
     setStep((s) => Math.min(STEP_COUNT, s + 1))
+    focusStepHeading()
   }
 
   const handleBackStep = () => {
     setError(null)
     setStep((s) => Math.max(1, s - 1))
+    focusStepHeading()
   }
 
   // "General / full body" is exclusive; selecting another area clears it,
@@ -253,8 +272,8 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
     }
     setLoading(true)
     try {
-      const { token, user } = await login(email.trim(), password)
-      onAuth(token, user, "login")
+      const { user } = await login(email.trim(), password)
+      onAuth(user, "login")
     } catch (err) {
       setError(err.message)
     } finally {
@@ -298,6 +317,16 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
       setStep(6)
       return
     }
+    if (!isValidBodyweight(bodyweight)) {
+      setError(t("auth.errBodyweight"))
+      setStep(7)
+      return
+    }
+    if (!memeMode) {
+      setError(t("auth.errMeme"))
+      setStep(8)
+      return
+    }
     if (!isValidEmail(email)) {
       setError(t("auth.errEmail"))
       return
@@ -319,15 +348,18 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
         equipment,
       }
       if (sessionMinutes) questionnaire.sessionMinutes = Number(sessionMinutes)
-      const { token, user } = await signup(
+      const { user } = await signup(
         email.trim(),
         password,
         gender || null,
         name.trim(),
         normalizeLang(i18n.language),
         questionnaire,
+        Number(bodyweight),
+        bodyweightUnit,
+        memeMode,
       )
-      onAuth(token, user, "signup", { answers: questionnaire, generatePlan: generatePlan !== "no" })
+      onAuth(user, "signup", { answers: questionnaire, generatePlan: generatePlan !== "no" })
     } catch (err) {
       setError(err.message)
     } finally {
@@ -357,32 +389,13 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
     4: t("auth.subFocus"),
     5: t("auth.subSchedule"),
     6: t("auth.subEquipment"),
-    7: t("auth.subSecure"),
+    7: t("auth.subBodyweight"),
+    8: t("auth.subMeme"),
+    9: t("auth.subSecure"),
   }
   const title = isSignup ? t("auth.titleSignup") : t("auth.titleLogin")
   const subtitle = !isSignup ? t("auth.subLogin") : subtitleMap[step]
-
-  // Tap-to-select option card — mirrors the retake questionnaire's
-  // question-option (aria-pressed + is-selected highlight).
-  const optionButton = ({ key: optionKey, selected, onClick, children, className = "" }) => (
-    <button
-      key={optionKey}
-      type="button"
-      className={`auth-option${selected ? " is-selected" : ""} ${className}`}
-      onClick={onClick}
-      aria-pressed={selected}
-    >
-      {children}
-    </button>
-  )
-
-  // Field label above a group of option cards (replaces label + select).
-  const optionField = (labelText, children) => (
-    <div className="auth-field">
-      <span className="auth-field-label">{labelText}</span>
-      {children}
-    </div>
-  )
+  const errorAria = error ? { "aria-invalid": true, "aria-describedby": "auth-error" } : {}
 
   return (
     <div className="auth-page">
@@ -400,11 +413,11 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
           </div>
         </header>
 
-        {isSignup && <SignupProgress step={step} />}
+        {isSignup && <SignupProgress step={step} total={STEP_COUNT} />}
 
         <section className="auth-hero">
           <h1 className="auth-hero-title">{title}</h1>
-          <p className="auth-hero-subtitle">{subtitle}</p>
+          <p ref={subtitleRef} tabIndex={-1} className="auth-hero-subtitle" aria-live="polite">{subtitle}</p>
         </section>
 
         <section className="auth-form-panel">
@@ -415,6 +428,7 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
                   {t("auth.email")}
                   <TextInput
                     className="auth-input"
+                    {...errorAria}
                     type="email"
                     autoComplete="email"
                     value={email}
@@ -426,6 +440,7 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
                   {t("auth.password")}
                   <TextInput
                     className="auth-input"
+                    {...errorAria}
                     type="password"
                     autoComplete="current-password"
                     value={password}
@@ -439,6 +454,7 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
                 {t("auth.yourName")}
                 <TextInput
                   className="auth-input"
+                    {...errorAria}
                   type="text"
                   autoComplete="nickname"
                   value={name}
@@ -619,12 +635,66 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
                   }))}
                 </div>
               ))
+            ) : step === 7 ? (
+              <>
+                <label className="auth-label">
+                  {t("auth.bodyweightLabel")}
+                  <TextInput
+                    className="auth-input"
+                    {...errorAria}
+                    type="number"
+                    inputMode="decimal"
+                    min={20}
+                    max={400}
+                    step="0.1"
+                    value={bodyweight}
+                    onChange={(e) => { setBodyweight(e.target.value); setError(null) }}
+                    placeholder={t("auth.bodyweightPh")}
+                    autoFocus
+                  />
+                </label>
+                {optionField(t("auth.bodyweightUnit"), (
+                  <div className="auth-options auth-options-row">
+                    {["kg", "lbs"].map((unit) => optionButton({
+                      key: unit,
+                      selected: bodyweightUnit === unit,
+                      onClick: () => { setBodyweightUnit(unit); setError(null) },
+                      children: (
+                        <span className="auth-option-inner auth-option-plain">
+                          <strong>{unit}</strong>
+                        </span>
+                      ),
+                    }))}
+                  </div>
+                ))}
+                <p className="auth-field-hint">{t("auth.bodyweightHint")}</p>
+              </>
+            ) : step === 8 ? (
+              <>
+                {optionField(t("auth.memePreference"), (
+                  <div className="auth-options auth-options-row">
+                    {MEME_PREFERENCE_OPTIONS.map((option) => optionButton({
+                      key: option.id,
+                      selected: memeMode === option.id,
+                      onClick: () => { setMemeMode(option.id); setError(null) },
+                      children: (
+                        <span className="auth-option-inner">
+                          <span className="auth-option-icon" aria-hidden="true">{option.icon}</span>
+                          <strong>{t(option.labelKey)}</strong>
+                        </span>
+                      ),
+                    }))}
+                  </div>
+                ))}
+                <p className="auth-field-hint">{t("auth.memeHint")}</p>
+              </>
             ) : (
               <>
                 <label className="auth-label">
                   {t("auth.email")}
                   <TextInput
                     className="auth-input"
+                    {...errorAria}
                     type="email"
                     autoComplete="email"
                     value={email}
@@ -637,6 +707,7 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
                   {t("auth.password")}
                   <TextInput
                     className="auth-input"
+                    {...errorAria}
                     type="password"
                     autoComplete="new-password"
                     value={password}
@@ -675,7 +746,7 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
               </>
             )}
 
-            {error && <div className="auth-error">{error}</div>}
+            {error && <div id="auth-error" className="auth-error" role="alert">{error}</div>}
 
             {!isSignup ? (
               <Button type="submit" className="auth-submit" disabled={loading}>

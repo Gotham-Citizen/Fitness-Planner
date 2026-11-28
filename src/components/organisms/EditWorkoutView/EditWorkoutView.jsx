@@ -1,19 +1,23 @@
+// React
 import { useState } from "react"
 
+// Libraries
 import { useTranslation } from "react-i18next"
 
+// Hooks
 import { useDragReorder } from "../../../hooks/index.js"
 
+// Components
+import { Button, GifFrame } from "../../atoms/index.js"
+import { EditWorkoutHeader, formatRestSecs, ReorderControls, RestTimePicker } from "../../molecules/index.js"
+
+// Utils
 import { isRirEligible } from "../../../lib/effort.js"
 import { exerciseName, mediaUrl } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
+// Styles
 import "./EditWorkoutView.css"
-
-import { Button, GifFrame } from "../../atoms/index.js"
-import { EditWorkoutHeader, ReorderControls } from "../../molecules/index.js"
-import { formatRestSecs } from "../../molecules/RestTimePicker/formatRest.js"
-import { RestTimePicker } from "../../molecules/RestTimePicker/RestTimePicker.jsx"
 
 const EMPTY = []
 const NO_PROPS = {}
@@ -80,7 +84,7 @@ export const EditWorkoutView = ({
         onRename={onRenameList}
       />
 
-      <main className="edit-workout-page-body">
+      <div className="edit-workout-page-body">
         <div className="edit-workout-add-row">
           <Button variant="secondary" onClick={() => onAddExercise?.(list)}>
             {t("editWorkout.addExercise")}
@@ -218,11 +222,11 @@ export const EditWorkoutView = ({
             })}
           </ul>
         )}
-      </main>
+      </div>
 
-      <footer className="edit-workout-page-footer">
+      <div className="edit-workout-page-footer">
         <Button onClick={onClose}>{t("editWorkout.done")}</Button>
-      </footer>
+      </div>
 
       {activeEx && (
         <RestTimePicker

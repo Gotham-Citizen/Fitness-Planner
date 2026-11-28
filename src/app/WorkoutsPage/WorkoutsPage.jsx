@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next"
+
 import { useScrollMemory } from "../../hooks/index.js"
 
 import { RecoveryPanel, WorkoutListsView } from "../../components/organisms/index.js"
@@ -25,6 +27,8 @@ export const WorkoutsPage = ({
   onOpenQuestionnaire,
   onOpenPresets,
 }) => {
+  const { t } = useTranslation()
+
   // Opening a movement detail from a workout card unmounts this page;
   // restore the ".app-main" scroll offset on return (see useScrollMemory).
   useScrollMemory("workouts")
@@ -32,6 +36,7 @@ export const WorkoutsPage = ({
   return (
     <WorkoutsTemplate
       banner={banner}
+      pageTitle={t("lists.title")}
       main={(
         <WorkoutListsView
           workoutLists={workoutLists}

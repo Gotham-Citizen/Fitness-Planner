@@ -2,15 +2,15 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../atoms/index.js"
+import { PersonalRecordsCard } from "../PersonalRecordsCard/PersonalRecordsCard.jsx"
+
 import { sessionEffortBadge } from "../../../lib/effort.js"
 import { buildMonthGrid, groupCompletedByDate, todayKeyLocal,trailing30dProgressedCount, trailing30dWeightDelta, weekStats } from "../../../lib/journal.js"
 import { summarizeSession } from "../../../lib/summary.js"
 import { localeFromI18n } from "../../../utils/locale.js"
 
 import "./WorkoutJournalView.css"
-
-import { Button } from "../../atoms/index.js"
-import { PersonalRecordsCard } from "../PersonalRecordsCard/PersonalRecordsCard.jsx"
 
 const WEEKDAY_SEED_SUNDAY = new Date(2024, 0, 7, 12, 0, 0)
 
@@ -93,6 +93,7 @@ export const WorkoutJournalView = ({
   sessions,
   workoutLists,
   exercises,
+  exerciseTotal = 0,
   filterListId,
   onFilterChange,
   selectedDateKey,
@@ -101,6 +102,7 @@ export const WorkoutJournalView = ({
   onOpenHistory,
   // 👇 new: navigate to the full personal-records page
   onOpenPersonalRecords,
+  onOpenStreak,
   loading,
   weighIns,
   weightUnit = "kg",
@@ -253,10 +255,15 @@ export const WorkoutJournalView = ({
           <div>
             <div className="journal-streak-title">{t("journal.weekStreak", { count: week.weekStreak })}</div>
             <div className="journal-streak-sub">
-              {t("journal.streakSub", { done: week.doneThisWeek, count: week.totalSessions })}
+              {t("journal.streakSubWeek", { count: week.doneThisWeek })}
+              {" · "}
+              {t("journal.streakSubTotal", { count: exerciseTotal })}
             </div>
           </div>
         </div>
+        <Button variant="primary" size="detail-small" onClick={() => onOpenStreak?.()}>
+          {t("journal.streakViewMore")}
+        </Button>
       </div>
 
       <div className="journal-day-detail">

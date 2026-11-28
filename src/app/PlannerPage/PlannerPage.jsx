@@ -41,6 +41,7 @@ export const PlannerPage = ({
   activeTab,
   onTabChange,
   exercises,
+  workoutLists = [],
   searchQuery,
   selectedTarget,
   selectedCategory,
@@ -50,6 +51,7 @@ export const PlannerPage = ({
   selected,
   recentRows,
   recentLoading,
+  user,
   onSelectExercise,
   onSaveExercise,
   onClearSearch,
@@ -428,6 +430,7 @@ export const PlannerPage = ({
         <ProgramsView
           exercises={exercises}
           questionnaire={questionnaire}
+          workoutLists={workoutLists}
           onAddPreset={onAddPreset}
           onOpenExercise={onSelectExercise}
         />
@@ -468,12 +471,13 @@ export const PlannerPage = ({
       onRequestRecent={onRequestRecent}
       sortByAlpha={sortAlpha}
       sortByDifficulty={sortByDifficulty}
+      showMuscleBubbles={user?.showMuscleBubbles ?? 1}
     />
   ) : null
 
   return (
     <>
-      <PlannerTemplate banner={banner} main={content} sidebar={sidebar} />
+      <PlannerTemplate banner={banner} pageTitle={t("library.title")} main={content} sidebar={sidebar} />
 
       {difficultyPickerOpen && (
         <OptionPickerSheet

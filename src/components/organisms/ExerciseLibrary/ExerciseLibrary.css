@@ -13,8 +13,8 @@
   height: 100dvh;
   max-height: none;
   width: min(86vw, 360px);
-  padding: 18px 14px 40px;
-  z-index: 60;
+  padding: var(--space-4p5) var(--space-3p5) var(--space-10);
+  z-index: var(--z-panel);
   background: var(--bg-elev);
   border-left: 1px solid var(--border);
   display: flex;
@@ -36,7 +36,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .app-body > .exercise-panel > .panel-title-row,
@@ -63,26 +63,79 @@
   scrollbar-width: thin;
   list-style: none;
   margin: 0;
-  padding: 2px 2px 12px 0;
+  padding: var(--space-0p5) var(--space-0p5) var(--space-0p5) 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: auto;
+  column-gap: var(--space-2);
+  row-gap: var(--space-2);
   align-content: start;
+  align-items: start;
 }
 
 .part-grid > li {
   display: flex;
   min-width: 0;
+  aspect-ratio: 1 / 1;
+  align-self: start;
+  position: relative;
+}
+
+/* Comic bubble anchored just above the upper-right of the neglected card. */
+.part-card-bubble {
+  position: absolute;
+  z-index: var(--z-raised-2);
+  padding: var(--space-1p5) var(--space-2);
+  background: var(--bg-elev);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  color: var(--text-strong);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+
+/* Portal keeps the bubble outside the scrolling grid, so it never gets clipped. */
+.part-card-bubble--portal {
+  position: fixed;
+  z-index: var(--z-panel-head);
+  width: auto;
+  transform: translateY(-100%);
+}
+
+.part-card-bubble::before,
+.part-card-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 7px solid transparent;
+  border-right: 7px solid transparent;
+}
+
+.part-card-bubble::before {
+  bottom: -8px;
+  border-top: 7px solid var(--accent);
+}
+
+.part-card-bubble::after {
+  bottom: -6px;
+  border-top: 7px solid var(--bg-elev);
 }
 
 .part-card {
   flex: 1;
   min-width: 0;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 12px 6px 10px;
+  justify-content: center;
+  gap: var(--space-1p5);
+  padding: var(--space-3) var(--space-1p5) var(--space-2p5);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -107,8 +160,8 @@
 }
 
 .part-card-thumb {
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border-radius: 6px;
   overflow: hidden;
   flex: none;
@@ -116,7 +169,23 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  font-size: 24px;
+}
+
+@media (min-width: 640px) {
+  .part-card-thumb { width: 64px; height: 64px; font-size: 28px; }
+}
+
+@media (min-width: 900px) {
+  .part-card-thumb { width: 72px; height: 72px; font-size: 32px; }
+}
+
+@media (min-width: 1024px) {
+  .part-card-thumb { width: 80px; height: 80px; font-size: 36px; }
+}
+
+@media (min-width: 1440px) {
+  .part-card-thumb { width: 96px; height: 96px; font-size: 44px; }
 }
 
 .part-card-thumb img {
@@ -149,12 +218,12 @@
 
 .panel-tabs {
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 4px;
-  margin-bottom: 14px;
+  padding: var(--space-1);
+  margin-bottom: var(--space-3p5);
 }
 
 .panel-tab {
@@ -166,7 +235,7 @@
   color: var(--text-muted);
   font-size: 12px;
   font-weight: 700;
-  padding: 7px 4px;
+  padding: var(--space-2) var(--space-1);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -184,11 +253,11 @@
   max-height: calc(100svh - 300px);
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  padding-right: 2px;
+  padding-right: var(--space-0p5);
 }
 
 .recent-section-title {
-  margin: 14px 0 8px;
+  margin: var(--space-3p5) 0 var(--space-2);
 }
 
 .recent-sub {
@@ -205,7 +274,7 @@
   text-transform: uppercase;
   letter-spacing: 0.5px;
   border-radius: 999px;
-  padding: 2px 8px;
+  padding: var(--space-0p5) var(--space-2);
   border: 1px solid var(--border);
   color: var(--text-muted);
 }
@@ -220,13 +289,13 @@
 .muscle-target-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   width: 100%;
   text-align: left;
   background: none;
   border: 1px solid transparent;
   color: var(--text);
-  padding: 6px 10px;
+  padding: var(--space-1p5) var(--space-2p5);
   font-size: 14px;
   border-radius: 10px;
 }
@@ -265,10 +334,10 @@
   font-size: 12px;
   background: var(--bg-hover);
   border-radius: 999px;
-  padding: 1px 8px;
+  padding: 1px var(--space-2);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 899px) {
   .exercise-panel.is-drawer {
     position: fixed;
     top: 0;
@@ -276,12 +345,12 @@
     height: 100dvh;
     width: min(86vw, 360px);
     max-height: none;
-    z-index: 60;
+    z-index: var(--z-panel);
     background: var(--bg-elev);
     border-left: 1px solid var(--border);
     border-top: 0;
     margin-top: 0;
-    padding: 12px 14px calc(20px + env(safe-area-inset-bottom));
+    padding: var(--space-3) var(--space-3p5) calc(var(--space-5) + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     overflow: hidden;

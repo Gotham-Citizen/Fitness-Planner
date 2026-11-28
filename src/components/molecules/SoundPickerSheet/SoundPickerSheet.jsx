@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next"
 
-import { normalizeTimerSound, playTimerSound,TIMER_SOUNDS } from "../../../lib/timerAlert.js"
-
 import { BottomSheet } from "../BottomSheet/BottomSheet.jsx"
+
+import { normalizeTimerSound, playTimerSound,TIMER_SOUNDS } from "../../../lib/timerAlert.js"
 
 // Bottom-sheet sound picker (openGym-style): tapping a sound plays it
 // immediately as a preview, then saves it via onSelect.

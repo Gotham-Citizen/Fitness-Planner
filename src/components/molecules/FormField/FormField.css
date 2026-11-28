@@ -13,7 +13,7 @@
 }
 
 .form-field-error {
-  color: var(--danger, #e5534b);
+  color: var(--danger);
   font-size: 12px;
   margin-top: var(--space-1);
 }

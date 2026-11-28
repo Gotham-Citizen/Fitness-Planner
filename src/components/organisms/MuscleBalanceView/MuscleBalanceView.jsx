@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../atoms/index.js"
+import { MuscleBodyMap, RangeTabs } from "../../molecules/index.js"
+
 import { profileBodyweightKg } from "../../../lib/bodyweight.js"
 import { levelsOf, loadOfSessions, localizedMuscleLabel, muscleBalanceWindow, MUSCLES, musclesForSide, rankOf } from "../../../lib/muscleMap.js"
 import { FATIGUE_HALF_LIFE_MS, FATIGUE_LEVELS, fatigueOf, fatigueStateFor, fatigueStateOf,STRENGTH_LEVELS, strengthMetaOf } from "../../../lib/recovery.js"
 
 import "./MuscleBalanceView.css"
-
-import { Button } from "../../atoms/index.js"
-import { MuscleBodyMap, RangeTabs } from "../../molecules/index.js"
 
 
 const MODES = [
@@ -26,11 +26,16 @@ const WINDOWS = [
   { id: 30, key: "balance.last30d" },
 ]
 
-export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural }) => {
+const slugsForSide = (orderedSlugs, stateSet, s) => {
+  const visible = new Set(musclesForSide(s))
+  return orderedSlugs.filter((slug) => visible.has(slug) && (!stateSet || stateSet.has(slug)))
+}
+
+export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural, gender }) => {
   const { t } = useTranslation()
   const [mode, setMode] = useState("volume")
   const [win, setWin] = useState(30)
-  const [side, setSide] = useState("front")
+  const [preferredSide, setPreferredSide] = useState(null)
   const [selected, setSelected] = useState(null)
   const listRef = useRef(null)
 
@@ -169,7 +174,7 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural 
   }
 
   const flipSide = () => {
-    setSide((s) => (s === "back" ? "front" : "back"))
+    setPreferredSide(side === "back" ? "front" : "back")
     setSelected(null)
   }
 
@@ -185,19 +190,14 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural 
   const orderedSlugs = useMemo(() => (
     mode === "ready" ? [...ranked.missed, ...ranked.worked] : [...ranked.worked, ...ranked.missed]
   ), [mode, ranked])
-  const visibleSlugs = useMemo(() => {
-    const visible = new Set(musclesForSide(side))
-    return orderedSlugs.filter((slug) => visible.has(slug) && (!stateSet || stateSet.has(slug)))
-  }, [orderedSlugs, side, stateSet])
+  const frontSlugs = useMemo(() => slugsForSide(orderedSlugs, stateSet, "front"), [orderedSlugs, stateSet])
+  const backSlugs = useMemo(() => slugsForSide(orderedSlugs, stateSet, "back"), [orderedSlugs, stateSet])
 
-  // How many matching muscles are hidden on the opposite side. Used for the
-  // empty-state hint so e.g. "Recovering · Front" can point at back-side
-  // muscles instead of looking like nothing is recovering at all.
-  const otherSideCount = useMemo(() => {
-    if (!stateSet) return 0
-    const otherVisible = new Set(musclesForSide(side === "back" ? "front" : "back"))
-    return orderedSlugs.filter((slug) => otherVisible.has(slug) && stateSet.has(slug)).length
-  }, [orderedSlugs, side, stateSet])
+  // Default to the side that has matching muscles; only a manual flip pins the
+  // choice, so e.g. "Recovering" opens on Back when Front is empty.
+  const side = preferredSide ?? (frontSlugs.length === 0 && backSlugs.length > 0 ? "back" : "front")
+  const visibleSlugs = side === "back" ? backSlugs : frontSlugs
+  const otherSideCount = side === "back" ? frontSlugs.length : backSlugs.length
 
   // When Recovering is empty because everything trained is still above the
   // 0.50 fatigued edge, show how many are fatigued and roughly when the
@@ -265,6 +265,7 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural 
             onSelect={toggleSelect}
             modeClass={mode === "volume" ? "" : mode === "strength" ? "hm-strength" : "hm-fatigue"}
             side={side}
+            gender={gender ?? user?.gender}
           />
           {mode === "volume" && (
             <div className="hm-legend hm-volume" aria-label={t("balance.volume")}>
@@ -310,16 +311,6 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural 
                         : t("balance.emptyFatigueNone")
                       : t("balance.emptyDefault")}
               </p>
-              {otherSideCount > 0 && (
-                <button
-                  type="button"
-                  className="ghost-button detail-small balance-flip"
-                  onClick={flipSide}
-                  aria-label={side === "back" ? t("balance.frontView") : t("balance.backView")}
-                >
-                  {side === "back" ? t("balance.showFront") : t("balance.showBack")}
-                </button>
-              )}
             </div>
           ) : (
           <ul className="recovery-list" ref={listRef}>

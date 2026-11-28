@@ -1,8 +1,8 @@
 import { useTranslation } from "react-i18next"
 
-import { localizedEquipment, titleCase } from "../../../lib/muscles.js"
-
 import { MovementCard } from "../../molecules/index.js"
+
+import { localizedEquipment, titleCase } from "../../../lib/muscles.js"
 
 /**
  * Main-page view for one equipment scope (e.g. "Barbell"): header with the

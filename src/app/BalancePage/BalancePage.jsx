@@ -21,7 +21,7 @@ export const BalancePage = ({
 }) => {
   const { t } = useTranslation()
   return (
-    <AuthTemplate banner={banner}>
+    <AuthTemplate banner={banner} pageTitle={mode === "structural" ? t("structural.title") : t("balance.title")}>
       {mode === "structural" ? (
         <section className="balance-view" aria-label="Structural balance detail">
           <Button className="balance-back" onClick={onBackToBalance}>
@@ -39,6 +39,7 @@ export const BalancePage = ({
           sessions={sessions}
           exercises={exercises || []}
           user={user}
+          gender={gender}
           onOpenStructural={onOpenStructural}
         />
       )}

@@ -2,10 +2,10 @@ import { useEffect, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import "./AllExercisesView.css"
-
 import { Button } from "../../atoms/index.js"
 import { MovementCard } from "../../molecules/index.js"
+
+import "./AllExercisesView.css"
 
 // "Show more" progress persists across movement-detail round-trips (the
 // planner unmounts, which would otherwise reset the visible page size).

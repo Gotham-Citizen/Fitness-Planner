@@ -2,12 +2,12 @@ import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, TextInput } from "../../atoms/index.js"
+
 import { exerciseName, localizedCategory, localizedEquipment, localizedMuscleGroup, localizedTarget, mediaUrl, movementInstructions } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./MovementDetail.css"
-
-import { Button, TextInput } from "../../atoms/index.js"
 
 
 const DIFFICULTY_TAG = {
@@ -92,7 +92,7 @@ export const MovementDetail = ({ exercise, onBack, onSave, saveLabel, onUpdateEx
               </Button>
             </div>
           ) : (
-            <h2 className="movement-detail-title">{name}</h2>
+            <h1 className="movement-detail-title">{name}</h1>
           )}
           <p className="movement-detail-cats">
             {localizedCategory(exercise.category)} · {localizedTarget(exercise.target)}

@@ -2,25 +2,28 @@ import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../atoms/index.js"
+
 import { exerciseName } from "../../../lib/muscles.js"
 import { equipmentName, goalName, levelName, presetDesc, presetName } from "../../../lib/presets/index.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./PresetCard.css"
 
-import { Button } from "../../atoms/index.js"
-
 // One preset in the browser. Collapsed: summary + badges; expanded: the full
 // exercise list with sets/reps/rest prescriptions and an Add-as-list action.
-export const PresetCard = ({ preset, onAdd, onOpenExercise, adding = false }) => {
+export const PresetCard = ({ preset, onAdd, onOpenExercise, adding = false, isAdded = false }) => {
   const { t, i18n } = useTranslation()
   const lang = normalizeLang(i18n.language)
   const [expanded, setExpanded] = useState(false)
-  const [added, setAdded] = useState(false)
+  const [justAdded, setJustAdded] = useState(false)
+  const added = isAdded || justAdded
+  const presetTitle = presetName(preset, lang)
+  const addedLabel = t("presets.addedAria", { name: presetTitle })
 
   const handleAdd = async () => {
     const ok = await onAdd?.(preset)
-    if (ok) setAdded(true)
+    if (ok) setJustAdded(true)
   }
 
   const restLabel = (secs) => {
@@ -45,7 +48,7 @@ export const PresetCard = ({ preset, onAdd, onOpenExercise, adding = false }) =>
         </span>
       </div>
 
-      <h3 className="preset-card-name">{presetName(preset, lang)}</h3>
+      <h3 className="preset-card-name">{presetTitle}</h3>
       <p className="preset-card-desc">{presetDesc(preset, lang)}</p>
 
       <div className="preset-card-focus">
@@ -96,8 +99,10 @@ export const PresetCard = ({ preset, onAdd, onOpenExercise, adding = false }) =>
             })}
           </ul>
           <Button
-            className="preset-card-add"
+            className={`preset-card-add${added ? " is-added" : ""}`}
             disabled={adding || added || preset.availableCount === 0}
+            aria-label={added ? addedLabel : undefined}
+            title={added ? addedLabel : undefined}
             onClick={handleAdd}
           >
             {added

@@ -6,9 +6,9 @@
   display: grid;
   grid-template-columns: minmax(0, 800px);
   justify-content: center;
-  gap: 14px;
+  gap: var(--space-3p5);
   max-width: 800px;
-  margin: 18px auto 0;
+  margin: var(--space-4p5) auto 0;
   align-items: start;
 }
 

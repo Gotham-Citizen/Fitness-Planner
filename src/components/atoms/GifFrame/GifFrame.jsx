@@ -93,8 +93,8 @@ export const GifFrame = ({ src, alt = "" }) => {
         frameCache.set(src, dataUrl)
         if (alive) setState({ src, frame: dataUrl })
       })
-      .catch((err) => {
-        console.warn("GifFrame 提取失败,改用 canvas 显示:", src, err)
+      .catch(() => {
+        console.warn("GifFrame 提取失败,改用 canvas 显示")
         frameCache.set(src, CANVAS_FLAG)
         if (alive) setState({ src, frame: CANVAS_FLAG })
       })

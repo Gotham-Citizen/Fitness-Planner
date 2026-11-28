@@ -2,16 +2,16 @@
    so the retake questionnaire feels like a continuation of the signup flow. */
 
 .questionnaire {
-  max-width: 640px;
+  max-width: 639px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  padding: 8px 0 32px;
+  gap: var(--space-4p5);
+  padding: var(--space-2) 0 var(--space-8);
 }
 
 .questionnaire-header h2 {
-  margin: 0 0 4px;
+  margin: 0 0 var(--space-1);
   font-size: 22px;
   color: var(--text-strong);
 }
@@ -26,7 +26,7 @@
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 6px;
+  gap: var(--space-1p5);
   justify-content: space-between;
 }
 
@@ -35,8 +35,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  padding: 8px 4px;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
   border-radius: 12px;
   border: 1px solid transparent;
   color: var(--text-muted);
@@ -76,10 +76,10 @@
   background: var(--bg-elev);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
-  padding: 18px;
+  padding: var(--space-4p5);
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-3p5);
 }
 
 /* --- Option cards (mirrors AuthView) --- */
@@ -87,7 +87,7 @@
 .auth-field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .auth-field-label {
@@ -99,7 +99,7 @@
 .auth-options {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2p5);
 }
 
 /* Short choices (days, session length) wrap as a centered row. */
@@ -115,7 +115,7 @@
 }
 .auth-options-days .auth-option {
   justify-content: center;
-  padding: 10px 8px;
+  padding: var(--space-2p5) var(--space-2);
   font-size: 13px;
 }
 
@@ -126,11 +126,11 @@
 }
 .auth-options-focus .auth-option {
   justify-content: center;
-  padding: 10px 8px;
+  padding: var(--space-2p5) var(--space-2);
   font-size: 13px;
 }
 .auth-field-hint {
-  margin: 8px 0 0;
+  margin: var(--space-2) 0 0;
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -139,22 +139,22 @@
 .auth-loop-steppers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 10px;
+  gap: var(--space-2p5);
 }
 .auth-stepper-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--space-2p5);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 8px 10px;
+  padding: var(--space-2) var(--space-2p5);
 }
 .auth-stepper {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
 }
 .auth-stepper-button {
   width: 28px;
@@ -188,12 +188,12 @@
 .auth-loop-preview {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 12px;
+  gap: var(--space-1p5);
+  margin-top: var(--space-3);
 }
 .auth-loop-cell {
   min-width: 34px;
-  padding: 6px 8px;
+  padding: var(--space-1p5) var(--space-2);
   border-radius: 8px;
   text-align: center;
   font-size: 12px;
@@ -217,11 +217,11 @@
   display: flex;
   align-items: center;
   text-align: left;
-  gap: 10px;
+  gap: var(--space-2p5);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: var(--space-3) var(--space-3p5);
   color: var(--text);
   cursor: pointer;
   font: inherit;
@@ -241,7 +241,7 @@
 .auth-option-inner {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
 }
 
@@ -255,7 +255,7 @@
   display: block;
   font-size: 12px;
   color: var(--text-muted);
-  margin-top: 2px;
+  margin-top: var(--space-0p5);
 }
 
 .auth-option-icon {
@@ -274,7 +274,7 @@
 .questionnaire-generate {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .questionnaire-note {
@@ -284,8 +284,8 @@
 }
 
 .questionnaire-error {
-  color: var(--danger, #e5484d);
-  font-size: 13px;
+  color: var(--danger);
+  font-size: var(--font-size-small);
 }
 
 /* --- Step CTA (mirrors AuthView's .auth-submit / .auth-step-next) ---
@@ -334,7 +334,7 @@
 .questionnaire-nav {
   display: flex;
   align-items: stretch;
-  gap: 12px;
+  gap: var(--space-3);
   width: 100%;
 }
 
@@ -366,13 +366,13 @@
 }
 
 /* Very narrow phones: stack the two buttons so labels never clip. */
-@media (max-width: 360px) {
+@media (max-width: 359px) {
   .questionnaire-nav {
     flex-direction: column;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .questionnaire-step-label {
     display: none;
   }
