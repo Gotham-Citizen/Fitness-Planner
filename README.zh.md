@@ -43,7 +43,10 @@ npm run dev              # Vite（网页端，:5173）+ wrangler dev --local（A
 | --- | --- |
 | `VITE_API_BASE` | 前端部署在其他域名（如 GitHub Pages）时的 Worker API 绝对地址；同源部署可省略 |
 | `VITE_BASE` | 应用被托管的基础路径 —— 默认 `/`，GitHub Pages 项目页为 `/<仓库名>/`（由部署工作流自动设置） |
-| `CORS_ORIGIN` | 服务端允许调用 API 的来源，默认 `*` |
+| `CORS_ORIGIN` | Worker 允许调用 API 的精确来源，逗号分隔 —— 绝不使用 `*` |
+| `PUBLIC_API_ORIGIN` | 受信任的 Worker 地址，用于生成上传媒体链接及默认封面主机 |
+| `GIF_COVER_HOSTS` | `/api/gif-cover` 允许抓取的额外主机（逗号分隔） |
+| `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie 策略 —— 同站用 `Lax`，跨站用 `None`（强制 Secure）；`COOKIE_SECURE=off` 仅限本地 http 开发 |
 | `API_TARGET` | Vite 开发代理 `/api` 的目标 —— 默认指向本地 wrangler 开发服务器（`http://localhost:8787`） |
 
 ### 部署 Worker
@@ -76,7 +79,7 @@ GitHub Pages 只能托管静态文件，因此 API 继续留在 Cloudflare Worke
 3. 在 **Settings → Pages** 中将 Source 设为 **"GitHub Actions"**。
 4. 推送到 `main` 分支。[部署工作流](.github/workflows/deploy-pages.yml) 会以 `VITE_BASE=/<仓库名>/` + `VITE_API_BASE` 构建，并发布 `dist/`。
 
-跨域请求由 `server/app.js` 中的 CORS 中间件放行（通过 `CORS_ORIGIN` 控制）。
+跨域请求要求 Worker 上配置精确的 `CORS_ORIGIN` 白名单（禁止通配符）、`SESSION_SAME_SITE=None`，并将 `PUBLIC_API_ORIGIN` 设为 Worker 地址。浏览器请求会携带凭证，并在 `X-CSRF-Token` 中回传 `/api/auth/csrf` 下发的令牌。
 
 ### 生产构建
 
@@ -94,13 +97,13 @@ npm run preview
 - **每周计划排程** — 账号 → 排程 提供两种模式：**固定**（为每周几指定具体列表）或 **轮换**（有序的训练/休息列表自动循环）；当天激活的列表会在首页和开始训练入口自动浮现
 - **器械浏览** —— 23 张实拍卡片（每种器械一张 PNG，位于 `public/equipment/`，"其他"固定在末尾），点击进入该器械的动作列表；可按数量、A→Z 或难度排序
 - **自定义动作** —— 创建、编辑、删除自己的动作（名称、分类、目标肌肉、器械）；自动并入动作库，仅对你的账号可见；可上传自定义 GIF（base64 编码，原始文件上限 1.4 MB 以适配 D1 2 MB 行限制）或粘贴 GIF 链接；讲解文字支持中文、英文与西班牙语
-- **账号体系** —— 邮箱 + 密码注册/登录（JWT 会话）；个人资料含昵称、性别、体重+体重单位（kg/lb）、训练/组重量通用单位（kg/lb）、力度量表、计时器提醒设置和界面语言
+- **账号体系** —— 邮箱 + 密码注册/登录（Cookie 中的 JWT 会话）；个人资料含昵称、性别、体重+体重单位（kg/lb）、训练/组重量通用单位（kg/lb）、力度量表、计时器提醒设置和界面语言
 - **训练列表** —— 命名列表，支持添加/移除动作、逐动作休息计时配置、重命名和删除；大小写不敏感的重复名检测；编辑列表时可拖拽调整动作顺序
 - **实时训练** —— 从任意列表开始训练；逐组记录次数、重量、kg/lb 和力度；可编辑或删除某组；**结束训练** 时拦截"有重量但没填次数"的组
 - **RIR / RPE 力度记录** —— 组可按 RIR（0–4，0 = 力竭）或 RPE（6–10，10 = 力竭）评分；平均值、正式组划分和每周力度统计设有最低评分数门槛；逐组保存所用量表，旧数据也能正确渲染
 - **休息计时器** —— 逐动作休息配置，支持声音（哔声 / 钟声 / 铃声）、振动和闪光提醒，全部可在 账户 → 计时器提醒 中设置
 - **训练总结** —— 结束后展示逐动作的组数统计与段位进阶（坚韧 → 王者，以 StrengthLevel 全社区 1RM 均值校准），并与你之前的训练对比
-- **体积对比图片** —— 每个体积档位一张图片（`<slug>.<ext>` 放入 `public/comparisons/`，支持 `.png`/`.jpg`/`.jpeg`/`.webp`/`.gif`）；总结页显示达到的最高档位对应图片，缺图时仅显示文字
+- **体积与热量对比图片** —— 每个体积或消耗热量档位一张图片（`<slug>.<ext>` 放入 `public/comparisons/`，支持 `.png`/`.jpg`/`.jpeg`/`.webp`/`.gif`）；总结页显示达到的最高档位对应图片，缺图时仅显示文字
 - **训练量趣味对比** —— 单次训练总量（Σ 次数 × 公斤）映射为趣味物体（一台马桶 → 2×一辆校车），显示在总结与日志中
 - **单列表历史** —— 回看任意一次历史训练的总结；可删除单次记录或清空整个列表的历史
 - **训练日志** —— 按天记录、按列表筛选，含个人记录（卡片 + 完整页面），另有体重打卡、趋势曲线和目标体重
@@ -124,11 +127,13 @@ npm run preview
 | 方法 | 路由 | 说明 |
 | --- | --- | --- |
 | GET | `/api/health` | 存活检查 |
+| GET | `/api/auth/csrf` | 下发 CSRF Cookie/令牌（登录或写操作前调用） |
 | POST | `/api/auth/signup` | 注册 `{ email, password, name, gender?, language?, questionnaire? }` —— language 为 `en`/`zh`/`es`；可在注册时一并保存问卷答案 |
-| POST | `/api/auth/login` | 登录 `{ email, password }` |
+| POST | `/api/auth/login` | 登录 `{ email, password }`，会话写入 HttpOnly Cookie |
+| POST | `/api/auth/logout` | 服务端撤销会话并清除 Cookie |
 | GET | `/api/auth/me` | 当前用户（含问卷答案 `questionnaire`） |
 | PUT | `/api/auth/questionnaire` | 保存目标问卷答案 `{ answers: { goal, experience, daysPerWeek, equipment, focus?, sessionMinutes? } }` |
-| PUT | `/api/auth/profile` | 更新 `{ email?, name?, gender?, bodyweight?, bodyweightUnit?, unit?, effortScale?, timerSound?, timerPlaySound?, timerVibrate?, timerFlash?, language?, schedule?, plan? }` |
+| PUT | `/api/auth/profile` | 更新 `{ email?, name?, gender?, bodyweight?, bodyweightUnit?, unit?, effortScale?, timerSound?, timerPlaySound?, timerVibrate?, timerFlash?, showMuscleBubbles?, language?, schedule?, plan? }` |
 | DELETE | `/api/auth/me` | 注销账号 |
 | GET | `/api/exercises` | 精简版动作列表（游客获得种子动作库；登录用户额外包含其自定义动作），完整详情见 `/api/exercises/:id` |
 | POST | `/api/exercises` | 创建自定义动作 `{ name, category, target, equipment?, gifUrl?, instructions?, instructionSteps?, instructionsLang? }` |
@@ -251,7 +256,7 @@ npm run preview
     │   └── templates/               # 页面骨架（AppShell、AuthTemplate、PlannerTemplate 等）
     ├── hooks/                       # 可复用 hook（抽屉、拖拽排序、滚动记忆等）
     ├── lib/                         # 领域逻辑（纯模块，可单元测试）
-    │   ├── api.js                   # API 客户端（fetch + JWT + 同源或 VITE_API_BASE）
+    │   ├── api.js                   # API 客户端（fetch + Cookie 会话 + CSRF 令牌 + 同源或 VITE_API_BASE）
     │   ├── muscles.js               # 层级构建、搜索（英/中/拼音）、媒体地址
     │   ├── exerciseIds.js           # 预设动作名 → 动作库 id 映射
     │   ├── planGenerator.js         # 问卷答案 -> 每周计划（每个训练日一个清单）
@@ -293,6 +298,45 @@ npm run preview
             ├── zh/translation.js    # 中文 UI 文案 + 肌肉/器械词典
             └── es/translation.js    # 西语 UI 文案 + 肌肉/器械词典
 ```
+
+### 架构约定
+
+**路由（`src/app/`）** —— 每个视图都是模板与业务组件的轻量组合。根状态机与全部数据编排留在 `src/app/App.jsx`；路由不抓取视图专属数据，也不定义新的 UI 原语。共享 atoms 之外禁止直接写 `.primary-button` / `.ghost-button` / `.nav-button` / `.text-input` 标记（由 ESLint 强制）。上述目录树中的每个文件夹对应一个视图：
+
+- `HomePage` —— 首页仪表盘 + 搜索入口 + 排程浮现
+- `PlannerPage` —— 动作库浏览（搜索 / 目标 / 分类 / A–Z）+ 动作库侧栏
+- `WorkoutsPage` —— 训练列表 + 恢复侧栏
+- `SessionPage` —— 实时训练记录（含旧版动作库侧栏）
+- `SummaryPage` —— `summary` 与 `history-summary` 两种模式
+- `HistoryPage` —— 单个列表的训练历史（含旧版动作库侧栏）
+- `WorkoutHistoryPage` —— 全部训练记录视图
+- `JournalPage` —— 日志日历 + 体重/力度卡片
+- `PersonalRecordsPage` —— 完整的个人记录页
+- `BalancePage` —— `balance` 与 `structural-balance` 两种模式
+- `PlanSchedulePage` —— 每周计划排程编辑器
+- `AccountPage` —— 账号设置（问卷、排程、计时器提醒）
+- `TimerAlertsPage` —— 计时器提醒设置
+- `AuthPage` —— 登录 / 注册入口（含新用户问卷引导）
+
+**模板（`src/components/templates/`）** —— 页面外壳 / 布局骨架，通过 props 与 children 提供插槽；不得抓取路由专属数据。每层通过桶文件 `index.js` 对外暴露。
+
+- `AppShell` —— 根外壳：header、主体、底部标签栏、浮层、错误提示；拥有 `geometric.css`
+- `PlannerTemplate` —— banner + 主体 + 动作库侧栏
+- `WorkoutsTemplate` —— banner + 主体 + 恢复侧栏
+- `JournalTemplate` —— banner + 日志 + 统计卡片，无侧栏
+- `AuthTemplate` —— banner + 单列居中内容
+
+依赖方向单向：模板 → 业务组件 → 分子 → 原子。低层不得反向引用高层。
+
+### 间距与布局令牌
+
+所有间距值定义在 `src/index.css` 的 `:root` 中；组件通过就近样式表消费令牌，不写裸 `px` 间距值。
+
+- **刻度** —— 8pt 基准 + 4px 半步（`--space-0p5` … `--space-24`），另有语义别名 `--gap-xs…xl`、`--padding-xs…lg`。
+- **网格** —— 移动端 / 平板 / 桌面 4 / 8 / 12 列，`--grid-gutter: 24px`；`.container` 与 `.grid` 工具类宽上限 1200px / 1440px，左右留白 16 / 32 / 48px。
+- **响应式** —— 移动优先的 `min-width` 覆盖，配对的 `-1px` 上界断点为 360/480/640/768/900/1024/1280/1440/1536px；跨宽度复用的组件优先使用容器查询。
+- **节奏** —— `clamp()` 字号配无单位行高，长文本限制 `65ch`，组件内部 padding 不大于同级元素间距。
+- **层叠** —— 只使用命名的 `--z-*` 令牌（header 20、tab bar 30、FAB 40、modal 50、panel 60、toast 9999 等）。
 
 ## 语言支持
 
@@ -363,7 +407,7 @@ npm run preview
 
 ## 安全说明
 
-密码绝不会以明文离开服务器 —— 在 `server/auth.js` 中使用 Web Crypto PBKDF2（10 万次迭代、SHA-256、16 字节每用户盐值）哈希。会话令牌为由服务端 `JWT_SECRET` 签名的 JWT（生产环境为 Worker secret，本地为 `server/.dev.vars` —— 两者均已 gitignore）；客户端只保存令牌并以 Bearer 头发送。CORS 通过 `CORS_ORIGIN` 配置（默认 `*` —— 生产环境建议限制为你的 Pages 域名）。没有第三方追踪器，种子动作库的 GIF、缩略图和器械照片均随应用本地打包。自定义动作可选粘贴 GIF 链接；封面由服务端通过 `/api/gif-cover` 解码（校验 http(s) 链接、大小与文件头，并做缓存）。
+密码绝不会以明文离开服务器 —— 在 `server/auth.js` 中使用 Web Crypto PBKDF2（10 万次迭代、SHA-256、16 字节每用户盐值）哈希。会话 JWT（由服务端 `JWT_SECRET` 签名）通过 `HttpOnly; Secure; SameSite` Cookie 下发，不再存入 `localStorage`；写操作会回传 CSRF 令牌，退出登录时递增服务端令牌版本号，使被盗 Cookie 立即失效。`CORS_ORIGIN` 必须是精确来源（禁止 `*`）；`PUBLIC_API_ORIGIN` 用于可信媒体 URL，`GIF_COVER_HOSTS` 配置允许的封面主机。同源部署（Cloudflare Pages）使用 `SameSite=Lax`；跨站前端需设置 `SESSION_SAME_SITE=None` 并精确配置 CORS。Worker 返回 `nosniff` / `no-referrer` / 禁止嵌套响应头；前端内置 CSP、自托管字体，生产构建移除 `console` 输出。`/api/gif-cover` 仅抓取允许列表内且 DNS 解析为公网地址的主机，逐跳校验重定向并做限流。种子媒体均本地打包，无第三方追踪器。
 
 ## 扩展项目
 
@@ -377,6 +421,46 @@ npm run preview
 ### 添加新预设训练
 
 编辑 `src/lib/presets/` 下的数据文件（`strength.js`、`build.js`、`slim.js`、`endurance.js`、`focus.js`，以及填补「目标 × 器械 × 重点部位」空白的 `coverage.js` 动作池），遵循现有结构，重新构建即可。名称与描述采用内联 `{ en, zh, es }` 结构（见 `localize.js`）；`goals.js` 的元数据将目标/器械/难度映射到对应的预设文件。
+
+### 添加对比图片
+
+训练总结的训练量趣味对比会显示达到的最高档位对应图片。将 `<slug>.<ext>` 文件放入 `public/comparisons/` —— 依次尝试 `.png` / `.jpg` / `.jpeg` / `.webp` / `.gif`，取第一个能加载的；缺图时仅显示文字。
+
+| 文件名（不含扩展名） | 档位（kg） | 档位（lbs） |
+| --- | --- | --- |
+| toilet | 30 | 66 |
+| washing-machine | 50 | 110 |
+| kangaroo | 80 | 176 |
+| giant-panda | 120 | 265 |
+| small-motorcycle | 150 | 330 |
+| upright-piano | 250 | 550 |
+| horse | 400 | 880 |
+| grand-piano | 500 | 1,100 |
+| dairy-cow | 700 | 1,540 |
+| small-car | 1,000 | 2,200 |
+| great-white-shark | 1,211 | 2,670 |
+| rhinoceros | 2,000 | 4,400 |
+| african-elephant | 4,000 | 8,800 |
+| school-bus | 8,000 | 17,600 |
+
+消耗卡路里趣味对比使用同样的 `<slug>.<ext>` 约定：
+
+| 文件名（不含扩展名） | 档位（kcal） |
+| --- | --- |
+| apple | 95 |
+| banana | 105 |
+| soda | 140 |
+| rice | 200 |
+| hamburger | 250 |
+| pizza-slice | 300 |
+| croissant | 350 |
+| blueberry-muffin | 400 |
+| burrito | 450 |
+| fries | 500 |
+| milkshake | 550 |
+| beef-lasagna | 700 |
+| steak-dinner | 900 |
+| nachos | 1,200 |
 
 ### 添加新语言
 
