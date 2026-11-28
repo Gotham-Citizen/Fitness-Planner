@@ -22,7 +22,11 @@ const QUESTIONNAIRE = JSON.stringify({
 })
 
 const DAY = 24 * 60 * 60 * 1000
-const HOUR = 60 * 60 * 1000
+
+// Nudge testing: keep the latest session old enough to trigger inactivity,
+// and choose whether today lands on a rotation workout or a rest slot.
+const NUDGE_MIN_INACTIVE_DAYS = 6
+const NUDGE_TEST_DAY = String(process.env.NUDGE_TEST_DAY ?? '').toLowerCase() === 'workout' ? 'workout' : 'rest'
 
 const sql = (value) => {
   if (value == null) return 'NULL'
@@ -30,6 +34,8 @@ const sql = (value) => {
 }
 
 const pad = (n) => String(n).padStart(2, '0')
+
+const localDateISO = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 
 const assert = (condition, message) => {
   if (!condition) throw new Error(`test-data assertion failed: ${message}`)
@@ -150,11 +156,13 @@ const sessionStartAt = (index) => {
     date.setUTCHours(13, 30, 0, 0)
     return date.toISOString()
   }
-  // Four sessions in the current Sunday-start week, all at or before `now`.
+  // Four sessions aged 6–9 local days so the inactivity nudge fires.
   const offset = index - WEEKLY_SESSIONS
-  const raw = now.getTime() - (RECENT_SESSIONS - offset) * HOUR
-  const time = Math.min(now.getTime(), Math.max(weekStart.getTime(), raw) + offset * 1000)
-  return new Date(time).toISOString()
+  const daysAgo = NUDGE_MIN_INACTIVE_DAYS + (RECENT_SESSIONS - 1 - offset)
+  const date = new Date(now)
+  date.setDate(date.getDate() - daysAgo)
+  date.setHours(12, 30, 0, 0)
+  return date.toISOString()
 }
 
 const LEGACY_RIR = [0, 0.5, 1]
@@ -234,10 +242,16 @@ for (const session of sessions) {
   const kg = comparisonFor(session.volumeKg, 'kg')
   const lbs = comparisonFor(Math.round(session.volumeKg * 2.2046226218), 'lbs')
   assert(kg?.slug === lbs?.slug, `kg/lbs rungs disagree for ${session.id}`)
-  const weekStartMs = weekStart.getTime()
   const startedMs = new Date(session.startedAt).getTime()
   if (session.index >= WEEKLY_SESSIONS) {
-    assert(startedMs >= weekStartMs, `${session.id} must be inside the current week`)
+    const started = new Date(startedMs)
+    const startedMidnight = new Date(started.getFullYear(), started.getMonth(), started.getDate()).getTime()
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+    const daysAgo = Math.round((todayMidnight - startedMidnight) / DAY)
+    assert(
+      daysAgo >= NUDGE_MIN_INACTIVE_DAYS,
+      `${session.id} must be at least ${NUDGE_MIN_INACTIVE_DAYS} local days old`,
+    )
   }
   assert(startedMs <= now.getTime(), `${session.id} must not be in the future`)
 }
@@ -306,8 +320,8 @@ const lines = [
   `-- Generated at:   ${now.toISOString()}`,
   '--',
   `-- Local dev test account (123456@gmail.com, password 123456) + ${sessions.length} weekly`,
-  '-- sessions across six months, with the last four inside the current',
-  '-- Sunday-start week so the 30d / 90d / 1Y / All tabs all have data:',
+  '-- sessions across six months, with the last four 6–9 local days old so the',
+  '-- inactivity nudge fires while 30d / 90d / 1Y / All tabs still have data:',
   '--   foundation (first 3)  — fully unrated, lightest',
   '--   legacy (next 5)       — hard RIR, effort_scale NULL',
   '--   mid (next 9)          — easy RIR bias, a few unrated sets',
@@ -319,8 +333,10 @@ const lines = [
   '--                 Unranked; weights never decrease, so new-best and',
   '--                 RANK UP! badges keep firing.',
   '--   bodyweight  — 26 weigh-ins trend 75.2 → 69.5 kg toward the 68 kg goal.',
-  '--   account     — questionnaire answers + a push/pull/legs rotation',
-  '--                 schedule and prescribed set/rep guidance on the lists.',
+  '--   account     — meme_mode cat, questionnaire answers, push/pull/legs',
+  '--                 rotation schedule, and prescribed set/rep guidance.',
+  `--   nudge test  — today is ${NUDGE_TEST_DAY === 'workout' ? 'a workout slot (Test Pull)' : 'a rest slot (button starts Test Push)'};`,
+  '--                 regenerate with NUDGE_TEST_DAY=workout to flip it.',
   '-- Idempotent: re-applying deletes the test user (cascading their old data',
   "-- via FK) and any 'test-' prefixed rows first, then re-inserts. Never",
   '-- touches seed library rows or any other user’s data.',
@@ -328,6 +344,11 @@ const lines = [
   '-- ---------- test user ----------',
   `DELETE FROM users WHERE id = '${USER_ID}';`,
 ]
+
+const todayRotationIndex = NUDGE_TEST_DAY === 'workout' ? 2 : 1
+const rotationStart = new Date(now)
+rotationStart.setHours(0, 0, 0, 0)
+rotationStart.setDate(rotationStart.getDate() - todayRotationIndex)
 
 const schedule = {
   mode: 'rotation',
@@ -341,13 +362,13 @@ const schedule = {
     { type: 'rest' },
     { type: 'rest' },
   ],
-  rotationStartedAt: sessions[0].startedAt.slice(0, 10),
+  rotationStartedAt: localDateISO(rotationStart),
 }
 
 const createdAt = new Date(new Date(sessions[0].startedAt).getTime() - 3 * DAY).toISOString()
 lines.push(
-  'INSERT INTO users (id, email, password_hash, created_at, gender, name, bodyweight, bodyweight_unit, unit, target_weight, effort_scale, timer_sound, timer_sound_on, timer_vibrate, timer_flash, language, questionnaire, questionnaire_updated_at, schedule) VALUES '
-  + `(${sql(USER_ID)}, '123456@gmail.com', ${sql(PASSWORD_HASH)}, ${sql(createdAt)}, 'female', 'Charlotte', 69.5, 'kg', 'kg', 68, 'rir', 'beep', 1, 1, 0, 'en', ${sql(QUESTIONNAIRE)}, ${sql(createdAt)}, ${sql(JSON.stringify(schedule))});`,
+  'INSERT INTO users (id, email, password_hash, created_at, gender, name, bodyweight, bodyweight_unit, unit, target_weight, effort_scale, timer_sound, timer_sound_on, timer_vibrate, timer_flash, language, questionnaire, questionnaire_updated_at, schedule, meme_mode) VALUES '
+  + `(${sql(USER_ID)}, '123456@gmail.com', ${sql(PASSWORD_HASH)}, ${sql(createdAt)}, 'female', 'Charlotte', 69.5, 'kg', 'kg', 68, 'rir', 'beep', 1, 1, 0, 'en', ${sql(QUESTIONNAIRE)}, ${sql(createdAt)}, ${sql(JSON.stringify(schedule))}, 'cat');`,
   '',
   'DELETE FROM workout_session_sets WHERE session_id LIKE \'test-session-%\';',
   'DELETE FROM workout_sessions WHERE id LIKE \'test-session-%\';',
