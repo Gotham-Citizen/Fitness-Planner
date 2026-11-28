@@ -43,7 +43,10 @@ All configuration values are optional for local development (see `.env.example`)
 | --- | --- |
 | `VITE_API_BASE` | Absolute Worker API URL when the frontend is hosted elsewhere (e.g. GitHub Pages); omit for same-origin |
 | `VITE_BASE` | Base path the app is served from — `/` by default, `/<repo-name>/` on GitHub Pages (set by the deploy workflow) |
-| `CORS_ORIGIN` | Server-side allowed API origin, `*` by default |
+| `CORS_ORIGIN` | Exact Worker-side origin(s) allowed to call the API, comma-separated — never `*` |
+| `PUBLIC_API_ORIGIN` | Trusted Worker URL used for uploaded-media links and as the default GIF-cover host |
+| `GIF_COVER_HOSTS` | Extra comma-separated hosts `/api/gif-cover` may fetch |
+| `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie policy — `Lax` for same-site, `None` for cross-site (implies Secure); `COOKIE_SECURE=off` only for plain-http local dev |
 | `API_TARGET` | Vite dev-proxy target for `/api` — defaults to the local wrangler dev server (`http://localhost:8787`) |
 
 ### Deploy the Worker
@@ -76,7 +79,7 @@ GitHub Pages is static-only, so the API stays on Cloudflare Workers:
 3. In **Settings → Pages**, set Source to **"GitHub Actions"**.
 4. Push to `main`. The [deploy workflow](.github/workflows/deploy-pages.yml) builds with `VITE_BASE=/<repo-name>/` and `VITE_API_BASE`, then publishes `dist/`.
 
-Cross-origin calls are permitted by the CORS middleware in `server/app.js` (controlled by `CORS_ORIGIN`).
+Cross-origin calls require an exact `CORS_ORIGIN` allowlist on the Worker (no wildcards), `SESSION_SAME_SITE=None`, and `PUBLIC_API_ORIGIN` set to the Worker URL. Browser calls send credentials and replay the CSRF token from `/api/auth/csrf` in `X-CSRF-Token`.
 
 ### Build for Production
 
@@ -94,13 +97,13 @@ npm run preview
 - **Weekly plan scheduling** — two modes in Account → Schedule: **Fixed** (pick a specific list for each weekday) or **Rotation** (ordered list of workouts + rest days that cycles automatically); the active day's list is surfaced on Home and in the session starter
 - **Equipment browser** — 23 photo cards (one PNG per equipment type in `public/equipment/`, "Other" pinned last) that drill down into that equipment's movements; sort by count, A→Z, or difficulty
 - **Custom exercises** — create, edit, and delete your own movements (name, category, target muscle, equipment); they merge into the library and are scoped to your account; upload custom GIFs (base64-encoded, capped at 1.4 MB raw to fit D1's 2 MB row limit) or paste a GIF URL; instructions can be written in English, Chinese, or Spanish
-- **Accounts** — email + password signup/login with JWT sessions; profile with display name, gender, bodyweight + bodyweight unit (kg/lb), general weight unit for exercise/set weights (kg/lb), effort scale, timer alert settings, and UI language
+- **Accounts** — email + password signup/login with cookie-based JWT sessions; profile with display name, gender, bodyweight + bodyweight unit (kg/lb), general weight unit for exercise/set weights (kg/lb), effort scale, timer alert settings, and UI language
 - **Workout lists** — named lists with add/remove exercises, per-exercise rest-timer settings, rename, and delete; duplicate names are caught case-insensitively; drag-to-reorder exercises in the list editor
 - **Live sessions** — start a workout from any list; log sets with reps, weight, kg/lb, and effort; edit or delete sets; **Finish** blocks sets that have weight but no reps
 - **RIR / RPE effort tracking** — rate sets as RIR (0–4, 0 = failure) or RPE (6–10, 10 = failure); averages, hard-set classification, and weekly effort stats require a minimum of rated sets; per-set scale is stored so legacy rows render correctly
 - **Rest timer** — per-exercise rest settings with sound (beep / chime / bell), vibrate, and flash alerts, all configurable in Account → Timer Alerts
 - **Session summary** — per-exercise set stats and rank progression after finishing (Iron → Challenger, calibrated on StrengthLevel entire-community 1RM averages), plus comparison against your previous sessions
-- **Comparison pictures** — one image per volume rung (`<slug>.<ext>` in `public/comparisons/`, any of `.png`/`.jpg`/`.jpeg`/`.webp`/`.gif`); the summary shows the picture for the highest rung reached, or text only if missing
+- **Comparison pictures** — one image per volume or calorie-burn rung (`<slug>.<ext>` in `public/comparisons/`, any of `.png`/`.jpg`/`.jpeg`/`.webp`/`.gif`); the summary shows the picture for the highest rung reached, or text only if missing
 - **Volume comparison fun** — total session volume (Σ reps × kg) mapped to whimsical objects (a toilet → 2× a school bus) shown in the summary and journal
 - **Per-list history** — revisit any past session's summary; delete single sessions or clear a list's history
 - **Training journal** — day-by-day session log with list filters, personal records (card + full page), plus bodyweight weigh-ins, a trend chart, and a target-weight goal
@@ -124,11 +127,13 @@ npm run preview
 | Method | Route | Description |
 | --- | --- | --- |
 | GET | `/api/health` | Liveness check |
+| GET | `/api/auth/csrf` | Issue the CSRF cookie/token (call before login or any write) |
 | POST | `/api/auth/signup` | Create account `{ email, password, name, gender?, language?, questionnaire? }` — language is `en`/`zh`/`es`; questionnaire answers can be saved during signup |
-| POST | `/api/auth/login` | Log in `{ email, password }` |
+| POST | `/api/auth/login` | Log in `{ email, password }`; session is set as an HttpOnly cookie |
+| POST | `/api/auth/logout` | Revoke the session server-side and clear cookies |
 | GET | `/api/auth/me` | Current user (includes `questionnaire` answers) |
 | PUT | `/api/auth/questionnaire` | Save goal questionnaire answers `{ answers: { goal, experience, daysPerWeek, equipment, focus?, sessionMinutes? } }` |
-| PUT | `/api/auth/profile` | Update `{ email?, name?, gender?, bodyweight?, bodyweightUnit?, unit?, effortScale?, timerSound?, timerPlaySound?, timerVibrate?, timerFlash?, language?, schedule?, plan? }` |
+| PUT | `/api/auth/profile` | Update `{ email?, name?, gender?, bodyweight?, bodyweightUnit?, unit?, effortScale?, timerSound?, timerPlaySound?, timerVibrate?, timerFlash?, showMuscleBubbles?, language?, schedule?, plan? }` |
 | DELETE | `/api/auth/me` | Delete account |
 | GET | `/api/exercises` | Slim exercise list (guests get the seed library; authed users also get their custom ones) — load full detail via `/api/exercises/:id` |
 | POST | `/api/exercises` | Create a custom exercise `{ name, category, target, equipment?, gifUrl?, instructions?, instructionSteps?, instructionsLang? }` |
@@ -251,7 +256,7 @@ npm run preview
     │   └── templates/               # Page shells (AppShell, AuthTemplate, PlannerTemplate, …)
     ├── hooks/                       # Reusable hooks (drawer, drag reorder, scroll memory, …)
     ├── lib/                         # Domain logic (pure modules, unit-testable)
-    │   ├── api.js                   # API client (fetch + JWT + same-origin or VITE_API_BASE)
+    │   ├── api.js                   # API client (fetch + cookie session + CSRF token + same-origin or VITE_API_BASE)
     │   ├── muscles.js               # Hierarchy builders, search (en/zh/pinyin), media URLs
     │   ├── exerciseIds.js           # Preset exercise-name → catalog id mapping
     │   ├── planGenerator.js         # Questionnaire answers -> weekly plan (one list per day)
@@ -293,6 +298,45 @@ npm run preview
             ├── zh/translation.js    # Chinese UI strings + muscle/equipment dictionary
             └── es/translation.js    # Spanish UI strings + muscle/equipment dictionary
 ```
+
+### Architecture conventions
+
+**Routes (`src/app/`)** — thin one-view compositions of templates and organisms. The root state machine and all data orchestration live in `src/app/App.jsx`; routes do not fetch route-specific data or define new UI primitives. No raw `.primary-button` / `.ghost-button` / `.nav-button` / `.text-input` markup outside the shared atoms (enforced by ESLint). Each folder above maps to a view:
+
+- `HomePage` — welcome + search entry and schedule surfacing.
+- `PlannerPage` — search / target / category / A–Z browser + library sidebar.
+- `WorkoutsPage` — workout lists + recovery sidebar.
+- `SessionPage` — active session logger (+ legacy library rail).
+- `SummaryPage` — `summary` and `history-summary` modes.
+- `HistoryPage` — per-workout session history (+ legacy library rail).
+- `WorkoutHistoryPage` — all-sessions history view.
+- `JournalPage` — journal calendar + bodyweight/effort cards.
+- `PersonalRecordsPage` — full personal-records page.
+- `BalancePage` — `balance` and `structural-balance` modes.
+- `PlanSchedulePage` — weekly plan schedule editor.
+- `AccountPage` — account settings (questionnaire, schedule, timer alerts).
+- `TimerAlertsPage` — timer alert settings.
+- `AuthPage` — login / signup gate (with onboarding questionnaire).
+
+**Templates (`src/components/templates/`)** — page shells / layout scaffolds with slots via props and children; they must not fetch route-specific data. Each layer exposes a barrel `index.js`.
+
+- `AppShell` — root shell: header, body, tab bar, overlays, error toast; owns `geometric.css`.
+- `PlannerTemplate` — banner + main + library sidebar.
+- `WorkoutsTemplate` — banner + main + recovery sidebar.
+- `JournalTemplate` — banner + journal + stat cards, no sidebar.
+- `AuthTemplate` — banner + single centered column.
+
+Dependency direction is one-way: templates → organisms → molecules → atoms. Lower layers never import from higher ones.
+
+### Spacing & layout tokens
+
+All spatial values live in `src/index.css` (`:root`); components consume them via co-located stylesheets and never write bare `px` spacing values.
+
+- **Scale** — 8pt base with 4px half-steps (`--space-0p5` … `--space-24`), plus semantic aliases `--gap-xs…xl` and `--padding-xs…lg`.
+- **Grid** — 4 / 8 / 12 columns at mobile / tablet / desktop, `--grid-gutter: 24px`; `.container` and `.grid` utilities cap at 1200px / 1440px with 16 / 32 / 48px side margins.
+- **Responsive** — mobile-first `min-width` overrides with paired `-1px` upper bounds at 360/480/640/768/900/1024/1280/1440/1536px; components reused at several widths prefer container queries.
+- **Rhythm** — `clamp()` type with unitless line-heights, long prose capped at `65ch`, and internal component padding kept ≤ the gap between siblings.
+- **Stacking** — named `--z-*` tokens only (header 20, tab bar 30, FAB 40, modal 50, panel 60, toast 9999, …).
 
 ## Language Support
 
@@ -363,7 +407,7 @@ Indexes support common query patterns: exercises by category/target/user, workou
 
 ## Security Note
 
-Passwords never leave the server in plain form — they are hashed with Web Crypto PBKDF2 (100k iterations, SHA-256, 16-byte per-user salt) in `server/auth.js`. Session tokens are JWTs signed with a server-side `JWT_SECRET` (a Worker secret in production, `server/.dev.vars` locally — both gitignored); the client only stores the token and sends it as a Bearer header. CORS is configurable via `CORS_ORIGIN` (default `*` — restrict it to your Pages domain in production). There are no third-party trackers, and the seed library's GIFs, thumbnails, and equipment photos are bundled with the app. Custom exercises may optionally reference a pasted GIF URL; covers are decoded server-side through `/api/gif-cover` (validated http(s) URL, size/magic-byte checks, cached).
+Passwords never leave the server in plain form — they are hashed with Web Crypto PBKDF2 (100k iterations, SHA-256, 16-byte per-user salt) in `server/auth.js`. Session JWTs (signed with a server-side `JWT_SECRET`) are delivered in an `HttpOnly; Secure; SameSite` cookie — never in `localStorage`; writes replay a CSRF token, and logout bumps the user's token version so stolen cookies are revoked server-side. Set `CORS_ORIGIN` to exact origin(s) (`*` is never allowed), `PUBLIC_API_ORIGIN` for trusted media URLs, and `GIF_COVER_HOSTS` for allowed cover hosts. Same-origin deploys (Cloudflare Pages) use `SameSite=Lax`; cross-site frontends need `SESSION_SAME_SITE=None` plus an exact CORS allowlist. The Worker emits `nosniff` / `no-referrer` / frame-denial headers; the frontend ships a CSP, self-hosted fonts, and no production `console` output. `/api/gif-cover` fetches only allowlisted hosts with public DNS answers, revalidates every redirect, and is rate-limited. Seed media is bundled locally and there are no third-party trackers.
 
 ## Extending the Project
 
@@ -377,6 +421,46 @@ Passwords never leave the server in plain form — they are hashed with Web Cryp
 ### Add a new preset workout
 
 Edit the data files in `src/lib/presets/` (`strength.js`, `build.js`, `slim.js`, `endurance.js`, `focus.js`, plus the `coverage.js` pools that fill remaining goal/equipment/focus gaps) following the existing schema, then rebuild. Names/descriptions are inline `{ en, zh, es }` (see `localize.js`); `goals.js` metadata maps goal/equipment/level to the appropriate preset file.
+
+### Add comparison pictures
+
+The session summary's volume fun fact shows the picture for the highest rung reached. Drop `<slug>.<ext>` files into `public/comparisons/` — `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif` are tried in that order and the first that loads wins. A missing picture simply falls back to text.
+
+| File (base name) | Rung (kg) | Rung (lbs) |
+| --- | --- | --- |
+| toilet | 30 | 66 |
+| washing-machine | 50 | 110 |
+| kangaroo | 80 | 176 |
+| giant-panda | 120 | 265 |
+| small-motorcycle | 150 | 330 |
+| upright-piano | 250 | 550 |
+| horse | 400 | 880 |
+| grand-piano | 500 | 1,100 |
+| dairy-cow | 700 | 1,540 |
+| small-car | 1,000 | 2,200 |
+| great-white-shark | 1,211 | 2,670 |
+| rhinoceros | 2,000 | 4,400 |
+| african-elephant | 4,000 | 8,800 |
+| school-bus | 8,000 | 17,600 |
+
+The calorie-burn fun fact uses the same convention:
+
+| File (base name) | Rung (kcal) |
+| --- | --- |
+| apple | 95 |
+| banana | 105 |
+| soda | 140 |
+| rice | 200 |
+| hamburger | 250 |
+| pizza-slice | 300 |
+| croissant | 350 |
+| blueberry-muffin | 400 |
+| burrito | 450 |
+| fries | 500 |
+| milkshake | 550 |
+| beef-lasagna | 700 |
+| steak-dinner | 900 |
+| nachos | 1,200 |
 
 ### Add a new language
 
