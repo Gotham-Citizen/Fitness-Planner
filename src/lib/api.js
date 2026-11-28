@@ -1,28 +1,66 @@
 const API_BASE = import.meta.env.VITE_API_BASE ?? ""
-const TOKEN_KEY = "fitplan_token"
+const REQUEST_TIMEOUT_MS = 15000
 
-export const getToken = () => {
-  return localStorage.getItem(TOKEN_KEY)
+// Session lives in an HttpOnly cookie. The CSRF token arrives in the auth
+// response and is replayed as a header on every state-changing request.
+let csrfToken = null
+
+export const setCsrfToken = (token) => {
+  csrfToken = typeof token === "string" && token ? token : null
 }
 
-export const setToken = (token) => {
-  if (token) localStorage.setItem(TOKEN_KEY, token)
-  else localStorage.removeItem(TOKEN_KEY)
-}
+export const getCsrfToken = () => csrfToken
 
-const request = async (path, { method, body, auth = true } = {}) => {
+const isWrite = (method) => ["POST", "PUT", "PATCH", "DELETE"].includes(String(method || "GET").toUpperCase())
+
+const authHeaders = (method) => {
   const headers = {}
-  if (body) headers["Content-Type"] = "application/json"
-  if (auth) {
-    const token = getToken()
-    if (token) headers["Authorization"] = `Bearer ${token}`
+  if (isWrite(method) && csrfToken) headers["X-CSRF-Token"] = csrfToken
+  return headers
+}
+
+const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value)
+
+const parseUser = (value) => {
+  if (!isObject(value) || typeof value.id !== "string" || !value.id) {
+    throw new Error("Invalid account response")
   }
-  const res = await fetch(`${API_BASE}/api${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  })
+  return value
+}
+
+const parseExerciseCollection = (value) => {
+  if (!Array.isArray(value)) throw new Error("Invalid exercise response")
+  return value.filter((item) => isObject(item) && typeof item.id === "string")
+}
+
+const notifyAuthLost = (path) => {
+  if (path.startsWith("/auth/login") || path.startsWith("/auth/signup")) return
+  window.dispatchEvent(new CustomEvent("fitplan:auth-lost"))
+}
+
+const request = async (path, { method, body } = {}) => {
+  const headers = { ...authHeaders(method) }
+  if (body) headers["Content-Type"] = "application/json"
+  const signal = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(REQUEST_TIMEOUT_MS) : undefined
+  let res
+  try {
+    res = await fetch(`${API_BASE}/api${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: "include",
+      signal,
+    })
+  } catch (err) {
+    if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+      const timeoutError = new Error("Request timed out. Please try again.")
+      timeoutError.code = "TIMEOUT"
+      throw timeoutError
+    }
+    throw err
+  }
   if (!res.ok) {
+    if (res.status === 401) notifyAuthLost(path)
     let message = `Request failed (${res.status})`
     let existing
     let code
@@ -51,15 +89,32 @@ const request = async (path, { method, body, auth = true } = {}) => {
 
 // --- Auth ---
 
-export const signup = (email, password, gender = null, name = null, language = null, questionnaire = null) =>
-  request("/auth/signup", { method: "POST", body: { email, password, gender, name, language, questionnaire }, auth: false })
+export const fetchCsrfToken = async () => {
+  const { csrfToken: token } = await request("/auth/csrf")
+  setCsrfToken(token)
+  return token
+}
 
-export const login = (email, password) =>
-  request("/auth/login", { method: "POST", body: { email, password }, auth: false })
+export const signup = async (email, password, gender = null, name = null, language = null, questionnaire = null, bodyweight = null, bodyweightUnit = "kg", memeMode = "off") => {
+  const data = await request("/auth/signup", { method: "POST", body: { email, password, gender, name, language, questionnaire, bodyweight, bodyweightUnit, memeMode } })
+  setCsrfToken(data.csrfToken)
+  return { user: parseUser(data.user) }
+}
 
-export const fetchMe = () => request("/auth/me")
+export const login = async (email, password) => {
+  const data = await request("/auth/login", { method: "POST", body: { email, password } })
+  setCsrfToken(data.csrfToken)
+  return { user: parseUser(data.user) }
+}
 
-export const updateProfile = ({ email, gender, name, bodyweight, bodyweightUnit, unit, effortScale, timerSound, timerPlaySound, timerVibrate, timerFlash, language, schedule } = {}) => {
+export const logout = () => request("/auth/logout", { method: "POST" })
+
+export const fetchMe = async () => {
+  const data = await request("/auth/me")
+  return { user: parseUser(data.user) }
+}
+
+export const updateProfile = ({ email, gender, name, bodyweight, bodyweightUnit, unit, effortScale, timerSound, timerPlaySound, timerVibrate, timerFlash, showMuscleBubbles, memeMode, language, schedule } = {}) => {
   const body = {}
   if (email !== undefined) body.email = email
   if (gender !== undefined) body.gender = gender
@@ -72,6 +127,8 @@ export const updateProfile = ({ email, gender, name, bodyweight, bodyweightUnit,
   if (timerPlaySound !== undefined) body.timerPlaySound = timerPlaySound
   if (timerVibrate !== undefined) body.timerVibrate = timerVibrate
   if (timerFlash !== undefined) body.timerFlash = timerFlash
+  if (showMuscleBubbles !== undefined) body.showMuscleBubbles = showMuscleBubbles
+  if (memeMode !== undefined) body.memeMode = memeMode
   if (language !== undefined) body.language = language
   if (schedule !== undefined) body.schedule = schedule
   return request("/auth/profile", { method: "PUT", body })
@@ -86,10 +143,19 @@ export const deleteAccount = () =>
 
 // --- Exercises (public library + own customs when logged in) ---
 
-export const fetchExercises = () => request("/exercises")
+export const fetchExercises = async () => parseExerciseCollection(await request("/exercises"))
 
 // The catalog list is intentionally compact; instruction bodies load on demand.
-export const fetchExercise = (id) => request(`/exercises/${id}`)
+export const fetchExercise = async (id) => {
+  const exercise = await request(`/exercises/${id}`)
+  if (!isObject(exercise) || typeof exercise.id !== "string") {
+    throw new Error("Invalid exercise response")
+  }
+  return exercise
+}
+
+// Cover images are produced by the API; cross-origin setups need the API base.
+export const gifCoverUrl = (url) => `${API_BASE}/api/gif-cover?url=${encodeURIComponent(url)}`
 
 export const createExercise = ({ name, category, target, equipment, gifUrl, instructionSteps, instructions, instructionsLang }) =>
   request("/exercises", { method: "POST", body: { name, category, target, equipment, gifUrl, instructionSteps, instructions, instructionsLang } })
@@ -107,16 +173,17 @@ export const MAX_GIF_BYTES = 1400000
 
 // Raw-body upload (the shared request() helper JSON-encodes bodies).
 export const uploadExerciseGif = async (file) => {
-  const token = getToken()
   const res = await fetch(`${API_BASE}/api/media`, {
     method: "POST",
     headers: {
       "Content-Type": file.type || "image/gif",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authHeaders("POST"),
     },
     body: file,
+    credentials: "include",
   })
   if (!res.ok) {
+    if (res.status === 401) notifyAuthLost("/auth/media")
     let message = `Upload failed (${res.status})`
     try {
       const data = await res.json()

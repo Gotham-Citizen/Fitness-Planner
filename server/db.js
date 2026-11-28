@@ -3,7 +3,10 @@ import { env } from 'cloudflare:workers'
 import exerciseNamesEs from './curated/exercise-names-es.json'
 import { isPositiveNumber } from './validate.js'
 import { hasReps, hasWeight } from '../shared/setRules.js'
-import { normalizeDisplayName, normalizeEffortScale, normalizeGender } from '../shared/normalize.js'
+import { normalizeDisplayName, normalizeEffortScale, normalizeGender, normalizeMemeMode } from '../shared/normalize.js'
+
+// The weekly demo reset preserves this QA account and all of its rows.
+const PERMANENT_TEST_EMAIL = 'permanent-test@example.com'
 
 function parseJson(text, fallback) {
   if (typeof text !== 'string' || text.length === 0) return fallback
@@ -249,6 +252,8 @@ function toUser(row) {
       : (Number(row.timer_sound_on) !== 0 ? 1 : 0),
     timerVibrate: row.timer_vibrate === null || row.timer_vibrate === undefined ? 1 : (Number(row.timer_vibrate) !== 0 ? 1 : 0),
     timerFlash: row.timer_flash === null || row.timer_flash === undefined ? 0 : (Number(row.timer_flash) !== 0 ? 1 : 0),
+    showMuscleBubbles: row.show_muscle_bubbles === null || row.show_muscle_bubbles === undefined ? 1 : (Number(row.show_muscle_bubbles) !== 0 ? 1 : 0),
+    memeMode: normalizeMemeMode(row.meme_mode),
     plan: parsePlan(row.plan),
   }
 }
@@ -523,18 +528,21 @@ const db = {
 
   // --- Users ---
 
-  async createUser(email, passwordHash, gender = null, name = null, language = null, questionnaire = null) {
+  async createUser(email, passwordHash, gender = null, name = null, language = null, questionnaire = null, bodyweight = null, bodyweightUnit = 'kg', memeMode = 'off') {
     const id = crypto.randomUUID()
     const createdAt = new Date().toISOString()
     const cleanGender = normalizeGender(gender)
     const cleanName = normalizeDisplayName(name)
     const cleanLanguage = normalizeLanguage(language)
+    const cleanMemeMode = normalizeMemeMode(memeMode)
+    // Older D1 files predate the meme-mode column; add it before the insert.
+    await this.ensureMemeModeColumn()
     // Expected to be pre-normalized by the signup route; store as JSON like
     // the retake endpoint does. Null = signup without survey answers.
     const questionnaireJson = questionnaire == null ? null : JSON.stringify(questionnaire)
     const insert = () => env.DB
-      .prepare('INSERT INTO users (id, email, password_hash, created_at, gender, name, language, questionnaire, questionnaire_updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-      .bind(id, email, passwordHash, createdAt, cleanGender, cleanName, cleanLanguage, questionnaireJson, questionnaireJson ? createdAt : null)
+      .prepare('INSERT INTO users (id, email, password_hash, created_at, gender, name, language, bodyweight, bodyweight_unit, questionnaire, questionnaire_updated_at, meme_mode) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+      .bind(id, email, passwordHash, createdAt, cleanGender, cleanName, cleanLanguage, bodyweight, bodyweightUnit, questionnaireJson, questionnaireJson ? createdAt : null, cleanMemeMode)
       .run()
     await insert()
     return this.getUserById(id)
@@ -548,6 +556,23 @@ const db = {
   async getUserByEmail(email) {
     const row = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first()
     return row ? { ...toUser(row), passwordHash: row.password_hash } : null
+  },
+
+  // Session revocation: every JWT carries the version it was issued with.
+  // Bumping the user's version invalidates all previously issued tokens.
+  async getUserTokenVersion(userId) {
+    await this.ensureTokenVersionColumn()
+    const row = await env.DB.prepare('SELECT token_version FROM users WHERE id = ?').bind(userId).first()
+    return row ? Number(row.token_version ?? 0) : null
+  },
+
+  async revokeUserTokens(userId) {
+    await this.ensureTokenVersionColumn()
+    const result = await env.DB
+      .prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?')
+      .bind(userId)
+      .run()
+    return result.meta.changes > 0
   },
 
   // --- Workout lists ---
@@ -942,6 +967,22 @@ const db = {
       .catch(() => {})
   },
 
+  async ensureShowMuscleBubblesColumn() {
+    await env.DB
+      .prepare('ALTER TABLE users ADD COLUMN show_muscle_bubbles INTEGER NOT NULL DEFAULT 1')
+      .run()
+      .catch(() => {})
+  },
+
+  // Meme-mode preference postdates the original users schema. Existing local
+  // D1 files get the column on the first write (reads default to 'off').
+  async ensureMemeModeColumn() {
+    await env.DB
+      .prepare("ALTER TABLE users ADD COLUMN meme_mode TEXT NOT NULL DEFAULT 'off'")
+      .run()
+      .catch(() => {})
+  },
+
   async ensurePlanColumn() {
     if (this._planColumnReady) return
     const { results } = await env.DB.prepare('PRAGMA table_info(users)').all()
@@ -949,6 +990,18 @@ const db = {
       await env.DB.prepare('ALTER TABLE users ADD COLUMN plan TEXT').run()
     }
     this._planColumnReady = true
+  },
+
+  // token_version postdates the original users schema. Existing databases get
+  // the column lazily on the first authenticated request (same pattern as the
+  // other ensure* migrations); fresh ones carry it via schema.sql.
+  async ensureTokenVersionColumn() {
+    if (this._tokenVersionColumnReady) return
+    const { results } = await env.DB.prepare('PRAGMA table_info(users)').all()
+    if (!results.some((c) => c.name === 'token_version')) {
+      await env.DB.prepare("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0").run()
+    }
+    this._tokenVersionColumnReady = true
   },
 
   // name_es postdates the original exercises schema. Existing D1 databases
@@ -1191,7 +1244,10 @@ const db = {
     return this.updateUserProfile(userId, { gender })
   },
 
-  async updateUserProfile(userId, { email, gender, name, bodyweight, bodyweightUnit, unit, effortScale, timerSound, timerPlaySound, timerVibrate, timerFlash, language, schedule, plan }) {
+  async updateUserProfile(userId, { email, gender, name, bodyweight, bodyweightUnit, unit, effortScale, timerSound, timerPlaySound, timerVibrate, timerFlash, showMuscleBubbles, memeMode, language, schedule, plan }) {
+    if (memeMode !== undefined) {
+      await this.ensureMemeModeColumn()
+    }
     if (schedule !== undefined) {
       // The schedule column postdates the original schema — older local D1
       // files need the ALTER before the first write (reads default to null).
@@ -1199,6 +1255,9 @@ const db = {
     }
     if (unit !== undefined) {
       await this.ensureUnitColumn()
+    }
+    if (showMuscleBubbles !== undefined) {
+      await this.ensureShowMuscleBubblesColumn()
     }
     if (bodyweight !== undefined || bodyweightUnit !== undefined) {
       let bw = bodyweight === null ? null : bodyweight !== undefined ? Number(bodyweight) : undefined
@@ -1305,6 +1364,18 @@ const db = {
       const update = () => env.DB.prepare(`UPDATE users SET ${sets.join(', ')} WHERE id = ?`).bind(...vals).run()
       await update()
     }
+    if (showMuscleBubbles !== undefined) {
+      await env.DB
+        .prepare('UPDATE users SET show_muscle_bubbles = ? WHERE id = ?')
+        .bind(showMuscleBubbles ? 1 : 0, userId)
+        .run()
+    }
+    if (memeMode !== undefined) {
+      await env.DB
+        .prepare('UPDATE users SET meme_mode = ? WHERE id = ?')
+        .bind(normalizeMemeMode(memeMode), userId)
+        .run()
+    }
     return this.getUserById(userId)
   },
 
@@ -1347,22 +1418,26 @@ const db = {
   },
 
   // Weekly demo maintenance (cron trigger in wrangler.jsonc): delete every
-  // registered user and all their data. Child-first like deleteUser so it
-  // works even without FK enforcement; the seeded exercise catalog
-  // (user_id IS NULL) is kept. Batched = one atomic transaction.
+  // registered user except PERMANENT_TEST_EMAIL, keeping that QA account and
+  // all of its data. Child-first like deleteUser so it works even without FK
+  // enforcement; the seeded exercise catalog (user_id IS NULL) is kept.
   async resetDemoData() {
+    const otherUsers = '(SELECT id FROM users WHERE email != ?)'
+    // Older DBs may predate these tables — never fail the reset over them.
+    // Run before the batch so the user lookup still sees the rows to delete.
+    await env.DB.prepare(`DELETE FROM bodyweight_log WHERE user_id IN ${otherUsers}`)
+      .bind(PERMANENT_TEST_EMAIL).run().catch(() => {})
+    await env.DB.prepare(`DELETE FROM exercise_media WHERE user_id IN ${otherUsers}`)
+      .bind(PERMANENT_TEST_EMAIL).run().catch(() => {})
+
     const results = await env.DB.batch([
-      env.DB.prepare('DELETE FROM workout_session_sets'),
-      env.DB.prepare('DELETE FROM workout_sessions'),
-      env.DB.prepare('DELETE FROM workout_list_exercises'),
-      env.DB.prepare('DELETE FROM workout_lists'),
-      env.DB.prepare('DELETE FROM exercises WHERE user_id IS NOT NULL'),
-      env.DB.prepare('DELETE FROM users'),
+      env.DB.prepare(`DELETE FROM workout_session_sets WHERE session_id IN (SELECT id FROM workout_sessions WHERE list_id IN (SELECT id FROM workout_lists WHERE user_id IN ${otherUsers}))`).bind(PERMANENT_TEST_EMAIL),
+      env.DB.prepare(`DELETE FROM workout_sessions WHERE list_id IN (SELECT id FROM workout_lists WHERE user_id IN ${otherUsers})`).bind(PERMANENT_TEST_EMAIL),
+      env.DB.prepare(`DELETE FROM workout_list_exercises WHERE list_id IN (SELECT id FROM workout_lists WHERE user_id IN ${otherUsers})`).bind(PERMANENT_TEST_EMAIL),
+      env.DB.prepare(`DELETE FROM workout_lists WHERE user_id IN ${otherUsers}`).bind(PERMANENT_TEST_EMAIL),
+      env.DB.prepare(`DELETE FROM exercises WHERE user_id IS NOT NULL AND user_id IN ${otherUsers}`).bind(PERMANENT_TEST_EMAIL),
+      env.DB.prepare('DELETE FROM users WHERE email != ?').bind(PERMANENT_TEST_EMAIL),
     ])
-    // Older DBs may predate bodyweight_log / exercise_media — never fail the
-    // reset over them.
-    await env.DB.prepare('DELETE FROM bodyweight_log').run().catch(() => {})
-    await env.DB.prepare('DELETE FROM exercise_media').run().catch(() => {})
     return { deletedUsers: results[results.length - 1]?.meta?.changes ?? 0 }
   },
 }

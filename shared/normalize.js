@@ -3,6 +3,9 @@
 
 export const GENDERS = ['male', 'female', 'other']
 
+/** Meme reactions: 'off' | 'cat' | 'dog' | 'both'. */
+export const MEME_MODES = ['off', 'cat', 'dog', 'both']
+
 export function normalizeEnum(value, allowed, fallback = null) {
   const v = String(value ?? '').trim().toLowerCase()
   return allowed.includes(v) ? v : fallback
@@ -17,6 +20,11 @@ export function normalizeDisplayName(value) {
   if (value === null || value === undefined) return null
   const trimmed = String(value).trim().slice(0, 30)
   return trimmed.length >= 2 ? trimmed : null
+}
+
+/** Meme mode preference — unknown values fall back to 'off'. */
+export function normalizeMemeMode(value) {
+  return normalizeEnum(value, MEME_MODES, 'off')
 }
 
 /** 'rir' | 'rpe' — user preference or per-set scale. Defaults to 'rir'. */

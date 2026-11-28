@@ -1,26 +1,82 @@
+import { env } from 'cloudflare:workers'
 import express from 'express'
 import { Image } from 'imagescript'
 import db, { normalizeQuestionnaire } from './db.js'
-import { hashPassword, verifyPassword, createToken } from './auth.js'
-import { requireAuth, optionalAuth } from './authMiddleware.js'
+import { hashPassword, verifyPassword, createToken, createCsrfToken } from './auth.js'
+import { requireAuth, optionalAuth, requireCsrf } from './authMiddleware.js'
+import { SESSION_COOKIE, CSRF_COOKIE, serializeCookie, clearCookie, isSecureRequest, cookieSameSite } from './cookies.js'
+import { fetchSafe, validateFetchUrl, configuredApiOrigin } from './ssrf.js'
+import { MEME_MODES } from '../shared/normalize.js'
 import { GENDERS, isPositiveNumber, isValidEmail } from './validate.js'
 
-const CORS_ORIGIN = process.env.CORS_ORIGIN ?? '*'
 const GOALS = ['strength', 'muscle', 'fat_loss', 'general'] // 按你的问卷选项改
 const EXPERIENCE = ['beginner', 'intermediate', 'advanced']
+const BODYWEIGHT_UNITS = ['kg', 'lbs']
+const SESSION_MAX_AGE_SECS = 7 * 24 * 60 * 60
+
+const setSessionCookies = (req, res, token, csrfToken) => {
+  const options = { maxAge: SESSION_MAX_AGE_SECS, httpOnly: true, secure: isSecureRequest(req), sameSite: cookieSameSite() }
+  res.setHeader('Set-Cookie', [
+    serializeCookie(SESSION_COOKIE, token, options),
+    serializeCookie(CSRF_COOKIE, csrfToken, options),
+  ])
+}
+
+const clearSessionCookies = (req, res) => {
+  const secure = isSecureRequest(req)
+  res.setHeader('Set-Cookie', [clearCookie(SESSION_COOKIE, secure), clearCookie(CSRF_COOKIE, secure)])
+}
+
+// Build absolute media URLs from configured origin, never from client-controlled
+// Host / X-Forwarded-Proto headers. Local dev falls back to a localhost Host.
+const buildMediaUrl = (req, id) => {
+  const path = `/api/media/${encodeURIComponent(id)}`
+  const configured = configuredApiOrigin()
+  if (configured) return new URL(path, configured).toString()
+  const host = String(req.get('host') ?? '').toLowerCase()
+  if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) {
+    return new URL(path, `${req.protocol}://${host}`).toString()
+  }
+  throw new Error('PUBLIC_API_ORIGIN must be configured to serve uploaded media URLs')
+}
+
+const isValidBodyweightForProfile = (value) => {
+  const n = Number(value)
+  return Number.isFinite(n) && n > 20 && n < 400
+}
 
 export function createApp() {
   const app = express()
+  app.disable('x-powered-by')
 
   app.use((req, res, next) => {
-    res.setHeader('Access-Control-Allow-Origin', CORS_ORIGIN)
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization')
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
-    res.setHeader('Access-Control-Max-Age', '86400')
+    res.setHeader('Vary', 'Origin')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    res.setHeader('Referrer-Policy', 'no-referrer')
+    res.setHeader('X-Frame-Options', 'DENY')
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()')
+    res.setHeader('Cache-Control', 'no-store')
+    // Exact origins only. "*" is never accepted for an authenticated API.
+    // Resolved per request: cloudflare:workers env has no module-level context.
+    const allowedOrigins = new Set(
+      String(env.CORS_ORIGIN ?? process.env.CORS_ORIGIN ?? '')
+        .split(',')
+        .map((item) => item.trim().replace(/\/$/, ''))
+        .filter(Boolean),
+    )
+    const origin = String(req.get('origin') ?? '')
+    if (origin && allowedOrigins.has(origin.replace(/\/$/, ''))) {
+      res.setHeader('Access-Control-Allow-Origin', origin.replace(/\/$/, ''))
+      res.setHeader('Access-Control-Allow-Credentials', 'true')
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-CSRF-Token, Authorization')
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS')
+      res.setHeader('Access-Control-Max-Age', '600')
+    }
     if (req.method === 'OPTIONS') return res.sendStatus(204)
     next()
   })
 
+  app.use(requireCsrf)
   app.use(express.json())
 
   app.get('/api/health', (_req, res) => {
@@ -42,14 +98,27 @@ export function createApp() {
       if (gender !== null && !GENDERS.includes(gender)) {
         return res.status(400).json({ error: 'Gender must be male, female, or other' })
       }
+      const bodyweight = Number(req.body?.bodyweight)
+      if (!isValidBodyweightForProfile(bodyweight)) {
+        return res.status(400).json({ error: 'bodyweight must be between 20 and 400' })
+      }
+      const bodyweightUnit = String(req.body?.bodyweightUnit || 'kg').toLowerCase()
+      if (!BODYWEIGHT_UNITS.includes(bodyweightUnit)) {
+        return res.status(400).json({ error: 'bodyweightUnit must be kg or lbs' })
+      }
+      const memeModeRaw = req.body?.memeMode
+      const memeMode = memeModeRaw == null ? 'off' : String(memeModeRaw).trim().toLowerCase()
+      if (!MEME_MODES.includes(memeMode)) {
+        return res.status(400).json({ error: 'memeMode must be off, cat, dog, or both' })
+      }
       const languageRaw = req.body?.language
       const language = languageRaw == null ? null : String(languageRaw).trim().toLowerCase()
       if (language !== null && language !== 'en' && language !== 'zh' && language !== 'es') {
         return res.status(400).json({ error: 'language must be en, zh, or es' })
       }
       // Survey answers collected in the signup wizard. Validated with the
-      // same rules as the retake endpoint; absent = signup without answers
-      // (older clients), which the account questionnaire can fill later.
+      // same rules as the retake endpoint; bodyweight is required for every
+      // signup so calorie estimates are available without a fallback.
       const questionnaireRaw = req.body?.questionnaire ?? null
       let questionnaire = null
       if (questionnaireRaw != null) {
@@ -62,9 +131,11 @@ export function createApp() {
       const existing = await db.getUserByEmail(email)
       if (existing) return res.status(409).json({ error: 'Email already registered' })
       const passwordHash = await hashPassword(password)
-      const user = await db.createUser(email, passwordHash, gender, displayName, language, questionnaire)
-      const token = await createToken(user.id)
-      res.status(201).json({ token, user })
+      const user = await db.createUser(email, passwordHash, gender, displayName, language, questionnaire, bodyweight, bodyweightUnit, memeMode)
+      const token = await createToken(user.id, 0)
+      const csrfToken = createCsrfToken()
+      setSessionCookies(req, res, token, csrfToken)
+      res.status(201).json({ user, csrfToken })
     } catch (err) {
       next(err)
     }
@@ -81,9 +152,35 @@ export function createApp() {
       if (!user || !(await verifyPassword(password, user.passwordHash))) {
         return res.status(401).json({ error: 'Invalid email or password' })
       }
-      const token = await createToken(user.id)
-      const safeUser = { id: user.id, email: user.email, name: user.name ?? null, createdAt: user.createdAt, gender: user.gender ?? null, bodyweight: user.bodyweight ?? null, bodyweightUnit: user.bodyweightUnit || 'kg', unit: user.unit || 'kg', targetWeight: user.targetWeight ?? null, effortScale: user.effortScale || 'rir', timerSound: user.timerSound || 'beep', timerPlaySound: user.timerPlaySound ?? 1, timerVibrate: user.timerVibrate ?? 1, timerFlash: user.timerFlash ?? 0, language: user.language || 'en', schedule: user.schedule ?? null, questionnaire: user.questionnaire ?? null, questionnaireUpdatedAt: user.questionnaireUpdatedAt ?? null }
-      res.json({ token, user: safeUser })
+      const version = await db.getUserTokenVersion(user.id) ?? 0
+      const token = await createToken(user.id, version)
+      const csrfToken = createCsrfToken()
+      setSessionCookies(req, res, token, csrfToken)
+      const safeUser = { id: user.id, email: user.email, name: user.name ?? null, createdAt: user.createdAt, gender: user.gender ?? null, bodyweight: user.bodyweight ?? null, bodyweightUnit: user.bodyweightUnit || 'kg', unit: user.unit || 'kg', targetWeight: user.targetWeight ?? null, effortScale: user.effortScale || 'rir', timerSound: user.timerSound || 'beep', timerPlaySound: user.timerPlaySound ?? 1, timerVibrate: user.timerVibrate ?? 1, timerFlash: user.timerFlash ?? 0, showMuscleBubbles: user.showMuscleBubbles ?? 1, memeMode: user.memeMode || 'off', language: user.language || 'en', schedule: user.schedule ?? null, questionnaire: user.questionnaire ?? null, questionnaireUpdatedAt: user.questionnaireUpdatedAt ?? null }
+      res.json({ user: safeUser, csrfToken })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // CSRF bootstrap: the token is returned in JSON and mirrored into an
+  // HttpOnly cookie. Client sends it back via X-CSRF-Token on every write.
+  app.get('/api/auth/csrf', (req, res) => {
+    const csrfToken = createCsrfToken()
+    res.setHeader('Set-Cookie', serializeCookie(CSRF_COOKIE, csrfToken, {
+      maxAge: SESSION_MAX_AGE_SECS,
+      httpOnly: true,
+      secure: isSecureRequest(req),
+      sameSite: cookieSameSite(),
+    }))
+    res.json({ csrfToken })
+  })
+
+  app.post('/api/auth/logout', requireAuth, async (req, res, next) => {
+    try {
+      await db.revokeUserTokens(req.userId)
+      clearSessionCookies(req, res)
+      res.json({ ok: true })
     } catch (err) {
       next(err)
     }
@@ -114,13 +211,15 @@ export function createApp() {
       const hasTimerPlaySound = has('timerPlaySound')
       const hasTimerVibrate = has('timerVibrate')
       const hasTimerFlash = has('timerFlash')
+      const hasShowMuscleBubbles = has('showMuscleBubbles')
+      const hasMemeMode = has('memeMode')
       const hasLanguage = has('language')
       const hasSchedule = has('schedule')
       const hasPlan = has('plan')
       if (
         !hasGender && !hasEmail && !hasName && !hasBw && !hasBwUnit && !hasUnit &&
         !hasEffort && !hasTimerSound && !hasTimerPlaySound && !hasTimerVibrate &&
-        !hasTimerFlash && !hasLanguage && !hasSchedule && !hasPlan
+        !hasTimerFlash && !hasShowMuscleBubbles && !hasMemeMode && !hasLanguage && !hasSchedule && !hasPlan
       ) {
         return res.status(400).json({ error: 'Nothing to update' })
       }
@@ -190,6 +289,16 @@ export function createApp() {
       }
       if (hasTimerFlash) {
         updates.timerFlash = body.timerFlash ? 1 : 0
+      }
+      if (hasShowMuscleBubbles) {
+        updates.showMuscleBubbles = body.showMuscleBubbles ? 1 : 0
+      }
+      if (hasMemeMode) {
+        const mode = String(body.memeMode ?? '').trim().toLowerCase()
+        if (!MEME_MODES.includes(mode)) {
+          return res.status(400).json({ error: 'memeMode must be off, cat, dog, or both' })
+        }
+        updates.memeMode = mode
       }
       if (hasLanguage) {
         const lang = String(body.language || '').toLowerCase()
@@ -269,7 +378,19 @@ export function createApp() {
   // GET /api/auth/me (user.questionnaire).
   app.put('/api/auth/questionnaire', requireAuth, async (req, res, next) => {
     try {
-      const answers = req.body?.answers
+      const rawAnswers = req.body?.answers
+      const bodyweight = Number(rawAnswers?.bodyweight)
+      if (!isValidBodyweightForProfile(bodyweight)) {
+        return res.status(400).json({ error: 'bodyweight must be between 20 and 400' })
+      }
+      const bodyweightUnit = String(rawAnswers?.bodyweightUnit || 'kg').toLowerCase()
+      if (!BODYWEIGHT_UNITS.includes(bodyweightUnit)) {
+        return res.status(400).json({ error: 'bodyweightUnit must be kg or lbs' })
+      }
+      const answers = { ...(rawAnswers || {}) }
+      delete answers.bodyweight
+      delete answers.bodyweightUnit
+      await db.updateUserProfile(req.userId, { bodyweight, bodyweightUnit })
       const user = await db.saveQuestionnaire(req.userId, answers)
       if (!user) return res.status(404).json({ error: 'User not found' })
       res.json({ user })
@@ -404,8 +525,7 @@ export function createApp() {
       }
       const media = await db.createMedia(req.userId, 'image/gif', buf.toString('base64'))
       // Absolute http(s) URL keeps exercises.gif_url validation/display untouched.
-      const proto = String(req.get('x-forwarded-proto') || req.protocol).split(',')[0].trim()
-      res.status(201).json({ id: media.id, url: `${proto}://${req.get('host')}/api/media/${media.id}` })
+      res.status(201).json({ id: media.id, url: buildMediaUrl(req, media.id) })
     } catch (err) {
       next(err)
     }
@@ -425,28 +545,42 @@ export function createApp() {
     }
   })
 
-    // --- GIF cover (first frame → PNG) ---
-  // User-pasted GIF URLs are decoded server-side (no CORS in Workers) and
-  // returned as a static PNG so <img> tags can show a cover without playing
-  // the animation. Cached in the Cache API; upstream cached at the edge via
-  // cf.cacheEverything so repeated requests don't re-decode.
+  // --- GIF cover (first frame → PNG) ---
+  // Only allowlisted hosts with public addresses are fetched; redirects are
+  // revalidated hop by hop. Best-effort per-IP limiter (per isolate) keeps the
+  // anonymous decode endpoint from being used as a free image proxy.
 
-  const MAX_GIF_FETCH_BYTES = 8 * 1024 * 1024 // raw GIF cap; RGBA decode inflates ~10x
+  const MAX_GIF_FETCH_BYTES = 4 * 1024 * 1024
+  const coverRequests = new Map()
+  const COVER_LIMIT = 30
+  const COVER_WINDOW_MS = 60_000
 
   app.get('/api/gif-cover', async (req, res, next) => {
     try {
-      const url = String(req.query.url || '').trim()
-      if (!/^https?:\/\/\S+$/i.test(url)) {
-        return res.status(400).json({ error: 'url must be an http(s) URL' })
+      const now = Date.now()
+      const ip = String(req.get('cf-connecting-ip') ?? req.ip ?? 'unknown')
+      const recent = (coverRequests.get(ip) ?? []).filter((at) => now - at < COVER_WINDOW_MS)
+      if (recent.length >= COVER_LIMIT) {
+        return res.status(429).json({ error: 'Too many cover requests' })
       }
-      if (url.length > 1000) {
-        return res.status(400).json({ error: 'url is too long' })
+      recent.push(now)
+      coverRequests.set(ip, recent)
+      if (coverRequests.size > 1000) coverRequests.delete(coverRequests.keys().next().value)
+
+      const rawUrl = String(req.query.url ?? '').trim()
+      if (!rawUrl || rawUrl.length > 1000) {
+        return res.status(400).json({ error: 'url must be an http(s) URL under 1000 characters' })
+      }
+      let url
+      try {
+        url = validateFetchUrl(rawUrl)
+      } catch {
+        return res.status(400).json({ error: 'url host is not allowed' })
       }
 
       // Cache API: one decode per unique URL, then pure cache hits.
-      const cacheKey = new Request(`https://gif-cover.internal/${encodeURIComponent(url)}`)
+      const cacheKey = new Request(`https://gif-cover.internal/${encodeURIComponent(url.toString())}`)
       const cache = typeof caches !== 'undefined' ? caches.default : null
-
       if (cache) {
         const hit = await cache.match(cacheKey)
         if (hit) {
@@ -458,11 +592,7 @@ export function createApp() {
         }
       }
 
-      // Server-side fetch — no browser CORS here.
-      const upstream = await fetch(url, {
-        headers: { 'User-Agent': 'FitnessApp/1.0 (+gif-cover)' },
-        cf: { cacheTtl: 86400, cacheEverything: true },
-      })
+      const upstream = await fetchSafe(url.toString())
       if (!upstream.ok) {
         return res.status(502).json({ error: `upstream ${upstream.status}` })
       }
@@ -471,8 +601,6 @@ export function createApp() {
       if (buf.byteLength > MAX_GIF_FETCH_BYTES) {
         return res.status(413).json({ error: 'gif is too large' })
       }
-
-      // Magic bytes: reject anti-hotlink HTML responses before decoding.
       const sig = String.fromCharCode(...new Uint8Array(buf.slice(0, 6)))
       if (sig !== 'GIF87a' && sig !== 'GIF89a') {
         return res.status(415).json({ error: 'not a gif' })
@@ -487,13 +615,16 @@ export function createApp() {
           headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=86400' },
         }))
       }
-
       res.setHeader('Content-Type', 'image/png')
       res.setHeader('Cache-Control', 'public, max-age=86400')
       res.setHeader('Content-Length', String(png.byteLength))
       res.send(Buffer.from(png))
     } catch (err) {
-      next(err)   // hits your existing error handler → 500 JSON
+      // Failed SSRF checks are client errors, never internal details.
+      if (/not allowed|dns|redirect|protocol|credentials/i.test(String(err?.message))) {
+        return res.status(400).json({ error: 'url is not allowed' })
+      }
+      next(err)
     }
   })
 
@@ -828,6 +959,13 @@ export function createApp() {
     } catch (err) {
       next(err)
     }
+  })
+
+  // GitHub Pages is the only frontend. This Worker serves API routes only, so
+  // opening the workers.dev origin directly gets a clean 404 instead of a
+  // second copy of the app.
+  app.use((req, res) => {
+    res.status(404).json({ error: 'Not found', path: req.path })
   })
 
   // eslint-disable-next-line no-unused-vars
