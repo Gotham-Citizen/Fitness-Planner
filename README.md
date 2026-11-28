@@ -46,7 +46,7 @@ All configuration values are optional for local development (see `.env.example`)
 | `CORS_ORIGIN` | Exact Worker-side origin(s) allowed to call the API, comma-separated — never `*` |
 | `PUBLIC_API_ORIGIN` | Trusted Worker URL used for uploaded-media links and as the default GIF-cover host |
 | `GIF_COVER_HOSTS` | Extra comma-separated hosts `/api/gif-cover` may fetch |
-| `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie policy — `Lax` for same-site, `None` for cross-site (implies Secure); `COOKIE_SECURE=off` only for plain-http local dev |
+| `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie policy — `Lax` for same-site, `None` for cross-site (adds `Secure; Partitioned` for CHIPS); `COOKIE_SECURE=off` only for plain-http local dev |
 | `API_TARGET` | Vite dev-proxy target for `/api` — defaults to the local wrangler dev server (`http://localhost:8787`) |
 
 ### Deploy the Worker
@@ -79,7 +79,7 @@ GitHub Pages is static-only, so the API stays on Cloudflare Workers:
 3. In **Settings → Pages**, set Source to **"GitHub Actions"**.
 4. Push to `main`. The [deploy workflow](.github/workflows/deploy-pages.yml) builds with `VITE_BASE=/<repo-name>/` and `VITE_API_BASE`, then publishes `dist/`.
 
-Cross-origin calls require an exact `CORS_ORIGIN` allowlist on the Worker (no wildcards), `SESSION_SAME_SITE=None`, and `PUBLIC_API_ORIGIN` set to the Worker URL. Browser calls send credentials and replay the CSRF token from `/api/auth/csrf` in `X-CSRF-Token`.
+Cross-origin calls require an exact `CORS_ORIGIN` allowlist on the Worker (no wildcards — browsers send `Origin` without a path), `SESSION_SAME_SITE=None`, and `PUBLIC_API_ORIGIN` set to the Worker URL. Browser calls send credentials and replay the CSRF token from `/api/auth/csrf` in `X-CSRF-Token`. Cross-site cookies are emitted as `SameSite=None; Secure; Partitioned` (CHIPS) so browsers keep them across the GitHub Pages → Worker boundary. **Redeploy the Worker** after changing any of these vars — the Pages workflow only builds the frontend. If a login still returns `CSRF token missing or invalid`, check in DevTools that `fitplan_csrf` is stored and attached to the login request.
 
 ### Build for Production
 
@@ -407,7 +407,7 @@ Indexes support common query patterns: exercises by category/target/user, workou
 
 ## Security Note
 
-Passwords never leave the server in plain form — they are hashed with Web Crypto PBKDF2 (100k iterations, SHA-256, 16-byte per-user salt) in `server/auth.js`. Session JWTs (signed with a server-side `JWT_SECRET`) are delivered in an `HttpOnly; Secure; SameSite` cookie — never in `localStorage`; writes replay a CSRF token, and logout bumps the user's token version so stolen cookies are revoked server-side. Set `CORS_ORIGIN` to exact origin(s) (`*` is never allowed), `PUBLIC_API_ORIGIN` for trusted media URLs, and `GIF_COVER_HOSTS` for allowed cover hosts. Same-origin deploys (Cloudflare Pages) use `SameSite=Lax`; cross-site frontends need `SESSION_SAME_SITE=None` plus an exact CORS allowlist. The Worker emits `nosniff` / `no-referrer` / frame-denial headers; the frontend ships a CSP, self-hosted fonts, and no production `console` output. `/api/gif-cover` fetches only allowlisted hosts with public DNS answers, revalidates every redirect, and is rate-limited. Seed media is bundled locally and there are no third-party trackers.
+Passwords never leave the server in plain form — they are hashed with Web Crypto PBKDF2 (100k iterations, SHA-256, 16-byte per-user salt) in `server/auth.js`. Session JWTs (signed with a server-side `JWT_SECRET`) are delivered in an `HttpOnly; Secure; SameSite` cookie — never in `localStorage`; writes replay a CSRF token, and logout bumps the user's token version so stolen cookies are revoked server-side. Set `CORS_ORIGIN` to exact origin(s) (`*` is never allowed), `PUBLIC_API_ORIGIN` for trusted media URLs, and `GIF_COVER_HOSTS` for allowed cover hosts. Same-origin deploys (Cloudflare Pages) use `SameSite=Lax`; cross-site frontends need `SESSION_SAME_SITE=None` plus an exact CORS allowlist and receive `Secure; Partitioned` cookies so third-party-cookie blocking does not drop the session. The Worker emits `nosniff` / `no-referrer` / frame-denial headers; the frontend ships a CSP, self-hosted fonts, and no production `console` output. `/api/gif-cover` fetches only allowlisted hosts with public DNS answers, revalidates every redirect, and is rate-limited. Seed media is bundled locally and there are no third-party trackers.
 
 ## Extending the Project
 

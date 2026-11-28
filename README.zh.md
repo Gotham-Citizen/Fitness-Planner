@@ -46,7 +46,7 @@ npm run dev              # Vite（网页端，:5173）+ wrangler dev --local（A
 | `CORS_ORIGIN` | Worker 允许调用 API 的精确来源，逗号分隔 —— 绝不使用 `*` |
 | `PUBLIC_API_ORIGIN` | 受信任的 Worker 地址，用于生成上传媒体链接及默认封面主机 |
 | `GIF_COVER_HOSTS` | `/api/gif-cover` 允许抓取的额外主机（逗号分隔） |
-| `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie 策略 —— 同站用 `Lax`，跨站用 `None`（强制 Secure）；`COOKIE_SECURE=off` 仅限本地 http 开发 |
+| `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie 策略 —— 同站用 `Lax`，跨站用 `None`（追加 `Secure; Partitioned`，即 CHIPS）；`COOKIE_SECURE=off` 仅限本地 http 开发 |
 | `API_TARGET` | Vite 开发代理 `/api` 的目标 —— 默认指向本地 wrangler 开发服务器（`http://localhost:8787`） |
 
 ### 部署 Worker
@@ -79,7 +79,7 @@ GitHub Pages 只能托管静态文件，因此 API 继续留在 Cloudflare Worke
 3. 在 **Settings → Pages** 中将 Source 设为 **"GitHub Actions"**。
 4. 推送到 `main` 分支。[部署工作流](.github/workflows/deploy-pages.yml) 会以 `VITE_BASE=/<仓库名>/` + `VITE_API_BASE` 构建，并发布 `dist/`。
 
-跨域请求要求 Worker 上配置精确的 `CORS_ORIGIN` 白名单（禁止通配符）、`SESSION_SAME_SITE=None`，并将 `PUBLIC_API_ORIGIN` 设为 Worker 地址。浏览器请求会携带凭证，并在 `X-CSRF-Token` 中回传 `/api/auth/csrf` 下发的令牌。
+跨域请求要求 Worker 上配置精确的 `CORS_ORIGIN` 白名单（禁止通配符 —— 浏览器发送的 `Origin` 不带路径）、`SESSION_SAME_SITE=None`，并将 `PUBLIC_API_ORIGIN` 设为 Worker 地址。浏览器请求会携带凭证，并在 `X-CSRF-Token` 中回传 `/api/auth/csrf` 下发的令牌。跨站 Cookie 会以 `SameSite=None; Secure; Partitioned`（CHIPS）下发，使浏览器在 GitHub Pages → Worker 之间保留它们。修改上述任一变量后**必须重新部署 Worker** —— Pages 工作流只构建前端。若登录仍返回 `CSRF token missing or invalid`，请在 DevTools 中确认 `fitplan_csrf` 已保存并随登录请求一起发送。
 
 ### 生产构建
 
@@ -407,7 +407,7 @@ npm run preview
 
 ## 安全说明
 
-密码绝不会以明文离开服务器 —— 在 `server/auth.js` 中使用 Web Crypto PBKDF2（10 万次迭代、SHA-256、16 字节每用户盐值）哈希。会话 JWT（由服务端 `JWT_SECRET` 签名）通过 `HttpOnly; Secure; SameSite` Cookie 下发，不再存入 `localStorage`；写操作会回传 CSRF 令牌，退出登录时递增服务端令牌版本号，使被盗 Cookie 立即失效。`CORS_ORIGIN` 必须是精确来源（禁止 `*`）；`PUBLIC_API_ORIGIN` 用于可信媒体 URL，`GIF_COVER_HOSTS` 配置允许的封面主机。同源部署（Cloudflare Pages）使用 `SameSite=Lax`；跨站前端需设置 `SESSION_SAME_SITE=None` 并精确配置 CORS。Worker 返回 `nosniff` / `no-referrer` / 禁止嵌套响应头；前端内置 CSP、自托管字体，生产构建移除 `console` 输出。`/api/gif-cover` 仅抓取允许列表内且 DNS 解析为公网地址的主机，逐跳校验重定向并做限流。种子媒体均本地打包，无第三方追踪器。
+密码绝不会以明文离开服务器 —— 在 `server/auth.js` 中使用 Web Crypto PBKDF2（10 万次迭代、SHA-256、16 字节每用户盐值）哈希。会话 JWT（由服务端 `JWT_SECRET` 签名）通过 `HttpOnly; Secure; SameSite` Cookie 下发，不再存入 `localStorage`；写操作会回传 CSRF 令牌，退出登录时递增服务端令牌版本号，使被盗 Cookie 立即失效。`CORS_ORIGIN` 必须是精确来源（禁止 `*`）；`PUBLIC_API_ORIGIN` 用于可信媒体 URL，`GIF_COVER_HOSTS` 配置允许的封面主机。同源部署（Cloudflare Pages）使用 `SameSite=Lax`；跨站前端需设置 `SESSION_SAME_SITE=None`、精确配置 CORS，并使用 `Secure; Partitioned` Cookie，避免浏览器拦截第三方 Cookie 导致会话丢失。Worker 返回 `nosniff` / `no-referrer` / 禁止嵌套响应头；前端内置 CSP、自托管字体，生产构建移除 `console` 输出。`/api/gif-cover` 仅抓取允许列表内且 DNS 解析为公网地址的主机，逐跳校验重定向并做限流。种子媒体均本地打包，无第三方追踪器。
 
 ## 扩展项目
 
