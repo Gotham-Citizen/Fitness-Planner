@@ -2,14 +2,15 @@
 
 import { useTranslation } from "react-i18next"
 
+import { StaggeredEntry } from "../../atoms/index.js"
+import { RangeTabs } from "../../molecules/index.js"
+
 import { exerciseName as localizedExName } from "../../../lib/muscles.js"
 import { computeBalance } from "../../../lib/structuralBalance.js"
 import { BALANCE_STATUSES,DEFAULT_TEMPLATE_ID, EVALUATION_MODES, TEMPLATE_LIST } from "../../../lib/structuralBalanceTemplates.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./StructuralBalance.css"
-
-import { RangeTabs } from "../../molecules/index.js"
 
 const exerciseName = (exercises, id, lang) => {
   const ex = (exercises || []).find((e) => e.id === id)
@@ -55,7 +56,7 @@ export const StructuralBalance = ({ sessions, exercises, bodyweightKg, gender })
         <p className="balance-hint">{t("structural.needBwHint")}</p>
       )}
       <ul className="balance-ratio-list">
-        {rows.map((row) => {
+        {rows.map((row, index) => {
           const role = template.roles.find((r) => r.id === row.roleId)
           const isReps = role.evaluationMode === EVALUATION_MODES.REP_COUNT
           // In zh the role label is English-only: show the Chinese exercise
@@ -63,7 +64,7 @@ export const StructuralBalance = ({ sessions, exercises, bodyweightKg, gender })
           const displayId = row.mappedExerciseId ?? row.configuredExerciseId
           const subName = (id) => exerciseName(exercises, id, lang)
           return (
-            <li key={row.roleId} className={`balance-ratio is-${row.status}`}>
+            <StaggeredEntry as="li" key={row.roleId} index={index} step={50} className={`balance-ratio is-${row.status}`}>
               <div className="balance-ratio-head">
                 <div>
                   <span className="balance-ratio-label">{lang === "zh" ? exerciseName(exercises, displayId, "zh") : role.label}</span>
@@ -87,7 +88,7 @@ export const StructuralBalance = ({ sessions, exercises, bodyweightKg, gender })
                     : t("structural.noDataFor", { name: subName(row.configuredExerciseId) })}
                 </span>
               </div>
-            </li>
+            </StaggeredEntry>
           )
         })}
       </ul>

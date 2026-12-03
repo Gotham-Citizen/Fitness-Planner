@@ -46,8 +46,11 @@ npm run dev              # Vite（网页端，:5173）+ wrangler dev --local（A
 | `CORS_ORIGIN` | Worker 允许调用 API 的精确来源，逗号分隔 —— 绝不使用 `*` |
 | `PUBLIC_API_ORIGIN` | 受信任的 Worker 地址，用于生成上传媒体链接及默认封面主机 |
 | `GIF_COVER_HOSTS` | `/api/gif-cover` 允许抓取的额外主机（逗号分隔） |
-| `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie 策略 —— 同站用 `Lax`，跨站用 `None`（强制 Secure）；`COOKIE_SECURE=off` 仅限本地 http 开发 |
+| `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie 策略 —— 同站用 `Lax`，跨站用 `None`（追加 `Secure; Partitioned`，即 CHIPS）；`COOKIE_SECURE=off` 仅限本地 http 开发 |
 | `API_TARGET` | Vite 开发代理 `/api` 的目标 —— 默认指向本地 wrangler 开发服务器（`http://localhost:8787`） |
+| `RESEND_API_KEY` | 月报邮件（Resend）的 Worker 密钥，绝不使用 `VITE_*` 变量 |
+| `REPORT_FROM_EMAIL` | Resend 已验证的发件地址，例如 `Fitness Planner <reports@yourdomain.com>` |
+| `MONTHLY_REPORTS` | 设为 `off` 即可停用每月 1 日的月报 cron，而无需删除它 |
 
 ### 部署 Worker
 
@@ -59,11 +62,19 @@ npx wrangler d1 create fitness-db
 npm run db:schema:remote
 npm run db:data:remote
 
+# 本次改动之前建好的数据库用迁移即可，不必重置表结构：
+npm run db:migrate:remote   # 0001_pk_throw.sql
+npx wrangler d1 execute fitness-db --config server/wrangler.jsonc \
+  --remote --file=server/sql/migrations/0002_points_shop.sql
+
 npx wrangler secret put JWT_SECRET --config server/wrangler.jsonc
+# 月报（每月 1 日 01:00 UTC）—— 两个都是 Worker 密钥：
+npx wrangler secret put RESEND_API_KEY --config server/wrangler.jsonc
+npx wrangler secret put REPORT_FROM_EMAIL --config server/wrangler.jsonc
 npm run deploy                     # 构建前端，并把整套应用部署为一个 Worker
 ```
 
-该 Worker 将前端产物、全部媒体和 API 部署在同一域名下（`nodejs_compat` + SPA 回退的静态资源）。也可以只运行网页端：
+该 Worker 将前端产物、全部媒体和 API 部署在同一域名下（`nodejs_compat` + SPA 回退的静态资源）。月报 cron 在每月 1 日 01:00 UTC 运行，用每位注册用户自己的界面语言发送其上个月的训练统计（训练次数、训练天数、组数、次数、总容量、估算消耗、体重变化、连续天数）；发送记录写入 `monthly_report_log`，因此 cron 重试不会重复发送同一个月，未配置上面两个密钥时该任务直接跳过。也可以只运行网页端：
 
 ```bash
 npm run dev:web   # 仅 Vite —— /api 走代理（默认本地 Worker，设置了 API_TARGET 则代理到已部署的 Worker）
@@ -79,7 +90,7 @@ GitHub Pages 只能托管静态文件，因此 API 继续留在 Cloudflare Worke
 3. 在 **Settings → Pages** 中将 Source 设为 **"GitHub Actions"**。
 4. 推送到 `main` 分支。[部署工作流](.github/workflows/deploy-pages.yml) 会以 `VITE_BASE=/<仓库名>/` + `VITE_API_BASE` 构建，并发布 `dist/`。
 
-跨域请求要求 Worker 上配置精确的 `CORS_ORIGIN` 白名单（禁止通配符）、`SESSION_SAME_SITE=None`，并将 `PUBLIC_API_ORIGIN` 设为 Worker 地址。浏览器请求会携带凭证，并在 `X-CSRF-Token` 中回传 `/api/auth/csrf` 下发的令牌。
+跨域请求要求 Worker 上配置精确的 `CORS_ORIGIN` 白名单（禁止通配符 —— 浏览器发送的 `Origin` 不带路径）、`SESSION_SAME_SITE=None`，并将 `PUBLIC_API_ORIGIN` 设为 Worker 地址。浏览器请求会携带凭证，并在 `X-CSRF-Token` 中回传 `/api/auth/csrf` 下发的令牌。跨站 Cookie 会以 `SameSite=None; Secure; Partitioned`（CHIPS）下发，使浏览器在 GitHub Pages → Worker 之间保留它们。修改上述任一变量后**必须重新部署 Worker** —— Pages 工作流只构建前端。若登录仍返回 `CSRF token missing or invalid`，请在 DevTools 中确认 `fitplan_csrf` 已保存并随登录请求一起发送。
 
 ### 生产构建
 
@@ -111,7 +122,12 @@ npm run preview
 - **恢复追踪** —— 根据近期训练计算每个目标肌肉的恢复状态，展示在训练页
 - **最近肌肉** —— 最近浏览/训练过的目标会重新出现在动作库的"最近"标签里，并标注"尚未探索"
 - **体重追踪** —— 打卡记录、趋势图、目标体重、单位切换（kg/lbs）；最新打卡自动同步到个人资料
-- **三语、主题、响应式** —— 中文 / English / Español 界面（浏览器检测，登录后跟随账号设置），动作库内置人工整理的西语名称、预设计划文案也已本地化；深色/浅色主题、移动端底部标签栏布局
+- **好友** —— 按邮箱或好友码查找、收发与同意好友请求、删除好友；面对面时用邀请链接或二维码添加训练伙伴（`qrcode` 生成、`jsqr` 从摄像头或相册图片识别）；待处理请求与新邀请会实时出现在头部徽标上
+- **PK 对战** —— 向好友发起对战，双方提议与反提议动作、准备，然后各自训练并对比；分数由**服务端**根据你记录的训练组对照段位基准计算，客户端无法上报没练出来的成绩（详见 [`docs/pk-scoring.md`](docs/pk-scoring.md)）
+- **积分商店** —— 训练赚积分（当天首次训练 20 分、每项个人记录 5 分、打开商店 1 分），用来兑换投掷道具（鸡蛋 2、番茄 3、卷心菜 5、玫瑰 5）；每一笔变化都是 `point_events` 中一条只追加的记录
+- **投掷** —— 向已是好友的人扔出 1–10 个已兑换的道具；道具横跨界面飞出、命中爆开，并停在对方的收件箱里等待开启 —— 兑换进行中只有被点的那张卡片处于忙碌状态
+- **实时更新** —— 一个 Durable Object 房间配合短时 websocket ticket，把好友请求、PK 邀请与进度、投掷和积分变化推送给双方，无需轮询
+- **三语、主题、响应式** —— 中文 / English / Español 界面（浏览器检测，登录后跟随账号设置），动作库内置人工整理的西语名称、预设计划文案也已本地化；六套主题（Azure、Ember、Forest、Violet、Rose、Night Iron）与移动端底部标签栏布局
 - **无追踪、媒体本地打包** —— 种子动作库无第三方追踪器、无外部媒体 CDN，全部 GIF、缩略图和器械照片均随应用本地打包（自定义动作可选粘贴 GIF 链接，封面通过 `/api/gif-cover` 解码）
 
 ## 工作原理
@@ -166,6 +182,28 @@ npm run preview
 | POST | `/api/bodyweight` | 记录体重 `{ weight, unit, loggedAt }` |
 | DELETE | `/api/bodyweight/:id` | 删除一条体重记录 |
 | PUT | `/api/bodyweight/goal` | 设置目标体重 |
+| GET | `/api/friends` | 已通过的好友，以及待处理的收/发请求 |
+| GET | `/api/friends/lookup?email=…` / `?code=…` | 发请求前按邮箱或好友二维码码返回资料卡 |
+| POST | `/api/friends/requests` | 发送好友请求 `{ email }` 或 `{ code }` |
+| POST | `/api/friends/requests/:id/accept` | 同意收到的请求 |
+| DELETE | `/api/friends/requests/:id` | 拒绝收到的请求，或撤回自己发出的请求 |
+| DELETE | `/api/friends/:id` | 删除好友 |
+| POST | `/api/pk/matches` | 向好友发起对战 `{ friendId }` |
+| GET | `/api/pk/matches` | 你的对战列表（进行中 + 已结束） |
+| GET | `/api/pk/matches/:id` | 单场对战：参与者、动作提议与比分 |
+| DELETE | `/api/pk/matches/:id` | 从双方的记录中移除已结束的对战 |
+| POST | `/api/pk/matches/:id/respond` | 同意或拒绝对战邀请 `{ accept }` |
+| POST | `/api/pk/matches/:id/cancel` | 取消自己发起的对战 |
+| POST | `/api/pk/matches/:id/exercises` | 提议一个动作 `{ exerciseId }` |
+| POST | `/api/pk/matches/:id/exercises/:proposalId/respond` | 通过或驳回提议 `{ approve }` |
+| POST | `/api/pk/matches/:id/ready` | 将自己标记为已准备；双方都准备后开赛 |
+| POST | `/api/pk/matches/:id/finish` | 提交已结束的训练 `{ sessionId }` —— 由服务端计分 |
+| POST | `/api/throws` | 向好友投掷 `{ toUserId, type, count, source?, matchId? }`，消耗库存 |
+| GET | `/api/throws/inbox` | 待开启的投掷 |
+| POST | `/api/throws/:id/played` | 标记一次投掷已开启 |
+| GET | `/api/points` | 积分余额、投掷库存与商店价格 |
+| POST | `/api/points/redeem` | 兑换道具 `{ type }` |
+| GET | `/api/realtime/ticket?room=…` | 用于 `/api/realtime` websocket 升级的短时 ticket |
 
 ## 技术栈
 
@@ -175,6 +213,7 @@ npm run preview
 - **Vite** —— 开发服务器、代理与构建工具
 - **i18next + react-i18next** —— 完整的国际化方案（`en`/`zh`/`es`），含浏览器语言检测与按账号记忆语言；翻译文件位于 `src/utils/locales/{en,zh,es}/translation.js`
 - **pinyin-pro** —— 拼音转换，使中文搜索也能匹配输入的拼音
+- **qrcode + jsqr** —— 生成好友邀请二维码，并从摄像头或相册图片中扫识别
 - **原子化组件架构** —— `src/components/` 按 atoms → molecules → organisms → templates 分层，每层提供桶文件 `index.js`
 - **原生 CSS** —— 组件样式随组件就近存放，全局主题变量在 `src/index.css`
 - **ESLint flat 配置** —— import 排序、React hooks、refresh 与 simple-import-sort 规则
@@ -182,11 +221,14 @@ npm run preview
 ### 后端 / 基础设施
 
 - **Express 5** —— API 路由，通过 `server/worker.js` 运行在 Cloudflare Workers（`nodejs_compat`）上
-- **Cloudflare D1**（SQLite）—— 动作、自定义动作、用户、训练列表、训练记录、组数、体重打卡（`server/sql/schema.sql`）
+- **Cloudflare D1**（SQLite）—— 动作、自定义动作、用户、训练列表、训练记录、组数、体重打卡、好友关系、PK 对战、投掷与积分流水（`server/sql/schema.sql`，迁移见 `server/sql/migrations/`）
 - **jose** —— JWT 签发/校验（HS256），密钥仅保存在服务端
 - **Web Crypto PBKDF2** —— 密码哈希（10 万次迭代，SHA-256，每用户独立盐值）
 - **imagescript** —— 将粘贴的 GIF 链接解码为缓存的 PNG 封面（`/api/gif-cover`）
-- **Wrangler** —— Workers/D1 命令行工具，用于本地开发（Miniflare）与部署
+- **Cloudflare Durable Objects** —— 一个 `RealtimeRoom` 类（绑定 `PK_REALTIME`，迁移 tag `v1-pk-realtime`）把 PK、投掷和好友事件分发到用户房间与对战房间；浏览器用短时 `/api/realtime/ticket` 完成升级
+- **Resend** —— 由 Worker 发送月报邮件；缺少 `RESEND_API_KEY` / `REPORT_FROM_EMAIL` 时 cron 会直接跳过
+- **Cron 定时任务** —— `0 3 * * 1` 每周示例数据重置与 `0 1 1 * *` 月报，按 `controller.cron` 分支
+- **Wrangler** —— Workers/D1 命令行工具，用于本地开发（Miniflare）与部署（`^4.170.0`）
 - **GitHub Actions** —— CI/CD 流水线，构建并部署到 GitHub Pages
 
 ## 项目结构
@@ -196,6 +238,9 @@ npm run preview
 ├── vite.config.js                   # Vite 配置（/api 开发代理、VITE_BASE）
 ├── eslint.config.js                 # ESLint flat 配置
 ├── .env.example                     # 可选 .env 配置模板
+├── AGENTS.md                        # Agent 约定：组件分层、设计令牌、验证要求
+├── docs/
+│   └── pk-scoring.md                # PK 计分规则（服务端）
 ├── .github/workflows/
 │   └── deploy-pages.yml             # GitHub Actions：构建并部署到 Pages
 ├── public/                          # 原样托管的静态媒体
@@ -212,17 +257,23 @@ npm run preview
 │   └── generate-test-data.mjs       # 生成 server/sql/generated/test-data.sql（生成文件，已 gitignore）
 ├── shared/                          # 客户端与服务端共用模块
 │   ├── normalize.js                 # 力度量表 / 语言 / 单位归一化
+│   ├── equipment.js                 # 客户端与服务端共用的器械 slug/卡片
 │   └── setRules.js                  # 组有效性规则（有重量无次数等）
 ├── server/
 │   ├── app.js                       # Express 应用：CORS、鉴权、全部 API 路由
 │   ├── worker.js                    # Cloudflare Workers 入口
-│   ├── db.js                        # D1 数据访问层（用户、动作、列表、训练、体重）
+│   ├── db.js                        # D1 数据访问层（用户、动作、列表、训练、体重、好友、PK、投掷、积分）
+│   ├── realtime.js                  # RealtimeRoom Durable Object + websocket ticket 升级
+│   ├── pkScoring.js                 # 服务端 PK 计分（对照段位基准）
+│   ├── email.js                     # 月报的 Resend 客户端
+│   ├── reporting.js                 # 月报聚合 + monthly_report_log 去重
 │   ├── auth.js                      # PBKDF2 哈希 + JWT 签发/校验（jose）
 │   ├── authMiddleware.js            # requireAuth / optionalAuth 鉴权中间件
 │   ├── validate.js                  # 邮箱 / 性别 / 数字校验
 │   ├── curated/                     # 已跟踪的人工本地化动作名（exercise-names-es.json）
 │   ├── sql/
 │   │   ├── schema.sql               # D1 表结构（破坏性重置 —— 仅用于全新数据库）
+│   │   ├── migrations/              # 0001_pk_throw.sql + 0002_points_shop.sql（用于已有数据库）
 │   │   └── generated/               # 生成的 seed.sql + test-data.sql（已 gitignore）
 │   ├── wrangler.jsonc               # Worker 配置（静态资源、D1 绑定、nodejs_compat）
 │   ├── .dev.vars                    # 本地密钥（gitignored）—— JWT_SECRET
@@ -230,6 +281,7 @@ npm run preview
 └── src/
     ├── main.jsx                     # React 挂载入口
     ├── index.css                     # 全局样式 + 主题变量
+    ├── styles/                      # 共用样式表（wheel-sheet.css：日期/休息滚轮）
     ├── app/                         # 轻量页面壳 —— 每个视图一个文件夹
     │   ├── App.jsx                  # 根状态机：鉴权、列表、训练、导航
     │   ├── HomePage/                # 首页仪表盘 + 搜索入口 + 排程浮现
@@ -245,16 +297,25 @@ npm run preview
     │   ├── PlanSchedulePage/        # 每周计划排程编辑器
     │   ├── AccountPage/             # 个人资料设置（问卷、排程、计时器提醒）
     │   ├── AuthPage/                # 登录 / 注册（含新用户问卷引导）
-    │   └── TimerAlertsPage/         # 休息计时器提醒设置
+    │   ├── TimerAlertsPage/         # 休息计时器提醒设置
+    │   ├── FriendsPage/             # 好友、请求、PK 邀请、投掷收件箱
+    │   ├── AddFriendPage/           # 邮箱 / 好友码 / 二维码 添加好友流程
+    │   ├── PkPage/                  # PK 对战：动作提议、准备、实时进度
+    │   ├── PkHistoryPage/           # 进行中与历史 PK 对战
+    │   ├── PkResultPage/            # 对战结果拆解（服务端计分）
+    │   └── PointsShopPage/          # 积分余额、商店与投掷库存
     ├── components/
     │   ├── atoms/                   # 单一职责 UI（Button、TextInput、LineChart、
-    │   │                            #   EquipmentImage、ThemeToggle、SegmentedToggle 等）
+    │   │                            #   EquipmentImage、ThemeToggle、SegmentedToggle、SegSelection、PagePush、Toast 等）
     │   ├── molecules/               # 原子组合（SearchBar、RestTimer、ExerciseBrowser、
-    │   │                            #   CustomExerciseForm、MuscleBodyMap、WeighInsModal 等）
+    │   │                            #   CustomExerciseForm、MuscleBodyMap、WeighInsModal、QrScanner、
+    │   │                            #   FriendRow、ThrowItemButtons 等）
     │   ├── organisms/               # 完整视图（ExerciseLibrary、MovementDetail、
-    │   │                            #   WorkoutSessionView、StructuralBalance、RecoveryPanel 等）
+    │   │                            #   WorkoutSessionView、StructuralBalance、RecoveryPanel、
+    │   │                            #   FriendsView、PkMatchView、PointsShopView、ThrowHitOverlay 等）
     │   └── templates/               # 页面骨架（AppShell、AuthTemplate、PlannerTemplate 等）
-    ├── hooks/                       # 可复用 hook（抽屉、拖拽排序、滚动记忆等）
+    ├── hooks/                       # 可复用 hook（抽屉、拖拽排序、滚动记忆、好友、PK、
+    │                                #   实时房间、投掷、入视计数字动画等）
     ├── lib/                         # 领域逻辑（纯模块，可单元测试）
     │   ├── api.js                   # API 客户端（fetch + Cookie 会话 + CSRF 令牌 + 同源或 VITE_API_BASE）
     │   ├── muscles.js               # 层级构建、搜索（英/中/拼音）、媒体地址
@@ -265,6 +326,8 @@ npm run preview
     │   │                            #   strength.js、build.js、slim.js、endurance.js、focus.js、
     │   │                            #   index.js（解析、分组、本地化、构建载荷）
     │   ├── equipmentGroups.js       # 器械归组（23 张卡片、"其他"桶）
+    │   ├── throwItems.js            # 投掷道具目录与单次上限（与服务端同一套规则）
+    │   ├── morph.js                 # 页面切换的共享元素变形辅助
     │   ├── effort.js                # RIR/RPE 换算 + 力度统计
     │   ├── ranks.js                 # 坚韧→王者 段位表（StrengthLevel 校准）
     │   ├── onerm.js                 # 1RM 估算公式（Epley、Brzycki 等）
@@ -291,6 +354,10 @@ npm run preview
         ├── i18n.js                  # i18next 初始化（en/zh/es）+ 语言持久化
         ├── locale.js                # 应用语言 → Intl 区域映射
         ├── themes.js                # 主题令牌
+        ├── spring.js                # 动效层的弹簧/插值工具
+        ├── friendInvite.js          # 邀请链接 + 好友码载荷辅助
+        ├── throwBurst.js            # 投掷道具的命中爆开效果
+        ├── throwFlight.js           # 投掷道具的飞行轨迹
         ├── format.js                # 数字/日期格式化
         ├── validation.js            # 客户端表单校验
         └── locales/
@@ -402,12 +469,22 @@ npm run preview
 | `workout_sessions` | 已完成会话（训练时的列表名与体重快照） |
 | `workout_session_sets` | 单组记录：次数、重量、单位、RIR、effort_scale |
 | `bodyweight_log` | 体重打卡历史（含单位与时间戳） |
+| `friendships` | 好友关系：`pending` 请求（发起人 → 接收人）与 `accepted` 配对，另含用于邮箱/二维码查找的用户 `friend_code` |
+| `monthly_report_log` | 每个用户每月一条记录，cron 重试不会重发同一月 |
+| `pk_matches` | 两位好友之间的 PK：状态、选定动作、保存的结果 `{ winnerId, reason }` 与时间戳 |
+| `pk_participants` | 对战成员、准备/结束状态与各自提交的训练 |
+| `pk_exercise_proposals` | 等待对方通过的动作提议与反提议 |
+| `throws` | 投掷记录：发送者昵称、道具类型、数量与收件人的 `played_at` |
+| `realtime_tickets` | 绑定用户与房间的短时 websocket ticket（含过期时间） |
+| `point_accounts` | 每个用户的当前积分余额（流水在 `point_events`） |
+| `point_events` | 只追加的积分流水：每日训练、个人记录、到店奖励、兑换 |
+| `user_throw_items` | 每个用户按道具类型统计的投掷库存，投掷时扣除 |
 
-索引覆盖常见查询：按分类/目标/用户查动作、按用户查列表、按列表查会话、按会话/动作查组数、按用户+日期查体重。
+索引覆盖常见查询：按分类/目标/用户查动作、按用户查列表、按列表查会话、按会话/动作查组数、按用户+日期查体重，以及按接收人查好友关系、按用户/对战查参与者与提议、投掷收件箱与日配额查询、realtime ticket 过期、按用户+日期查积分流水。
 
 ## 安全说明
 
-密码绝不会以明文离开服务器 —— 在 `server/auth.js` 中使用 Web Crypto PBKDF2（10 万次迭代、SHA-256、16 字节每用户盐值）哈希。会话 JWT（由服务端 `JWT_SECRET` 签名）通过 `HttpOnly; Secure; SameSite` Cookie 下发，不再存入 `localStorage`；写操作会回传 CSRF 令牌，退出登录时递增服务端令牌版本号，使被盗 Cookie 立即失效。`CORS_ORIGIN` 必须是精确来源（禁止 `*`）；`PUBLIC_API_ORIGIN` 用于可信媒体 URL，`GIF_COVER_HOSTS` 配置允许的封面主机。同源部署（Cloudflare Pages）使用 `SameSite=Lax`；跨站前端需设置 `SESSION_SAME_SITE=None` 并精确配置 CORS。Worker 返回 `nosniff` / `no-referrer` / 禁止嵌套响应头；前端内置 CSP、自托管字体，生产构建移除 `console` 输出。`/api/gif-cover` 仅抓取允许列表内且 DNS 解析为公网地址的主机，逐跳校验重定向并做限流。种子媒体均本地打包，无第三方追踪器。
+密码绝不会以明文离开服务器 —— 在 `server/auth.js` 中使用 Web Crypto PBKDF2（10 万次迭代、SHA-256、16 字节每用户盐值）哈希。会话 JWT（由服务端 `JWT_SECRET` 签名）通过 `HttpOnly; Secure; SameSite` Cookie 下发，不再存入 `localStorage`；写操作会回传 CSRF 令牌，退出登录时递增服务端令牌版本号，使被盗 Cookie 立即失效。`CORS_ORIGIN` 必须是精确来源（禁止 `*`）；`PUBLIC_API_ORIGIN` 用于可信媒体 URL，`GIF_COVER_HOSTS` 配置允许的封面主机。同源部署（Cloudflare Pages）使用 `SameSite=Lax`；跨站前端需设置 `SESSION_SAME_SITE=None`、精确配置 CORS，并使用 `Secure; Partitioned` Cookie，避免浏览器拦截第三方 Cookie 导致会话丢失。Worker 返回 `nosniff` / `no-referrer` / 禁止嵌套响应头；前端内置 CSP、自托管字体，生产构建移除 `console` 输出。`/api/gif-cover` 仅抓取允许列表内且 DNS 解析为公网地址的主机，逐跳校验重定向并做限流。种子媒体均本地打包，无第三方追踪器。
 
 ## 扩展项目
 

@@ -92,6 +92,57 @@ export const weekStats = (groups, now = new Date()) => {
   return { weekStreak: streakWeeks(groups, now), doneThisWeek, setsThisWeek, totalSessions }
 }
 
+// Consecutive trained days ending today (or yesterday when today is a rest
+// day). One tick per calendar date, regardless of how many sessions landed.
+export const streakDays = (groups, now = new Date()) => {
+  if (!groups?.has) return 0
+  const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0)
+  if (!groups.has(dateKeyLocal(cursor))) cursor.setDate(cursor.getDate() - 1)
+  let streak = 0
+  while (groups.has(dateKeyLocal(cursor))) {
+    streak += 1
+    cursor.setDate(cursor.getDate() - 1)
+  }
+  return streak
+}
+
+// Distinct calendar dates with at least one completed session.
+export const workoutDayTotal = (sessions) => groupCompletedByDate(sessions).size
+
+// Whole local calendar days since the most recent completed workout.
+// Null means the user has no completed sessions yet.
+export const daysSinceLastWorkout = (sessions, now = new Date()) => {
+  let lastMs = null
+  for (const session of sessions || []) {
+    const ms = session?.completedAt ? new Date(session.completedAt).getTime() : NaN
+    if (Number.isFinite(ms) && (lastMs === null || ms > lastMs)) lastMs = ms
+  }
+  if (lastMs === null) return null
+  const last = new Date(lastMs)
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const lastMidnight = new Date(last.getFullYear(), last.getMonth(), last.getDate()).getTime()
+  return Math.round((todayMidnight - lastMidnight) / 86400000)
+}
+
+// Globally distinct exercises ever logged in completed sessions.
+// The same exercise_id counts once no matter how many sessions it appears in.
+export const exerciseRecordTotal = (sessions) => {
+  const ids = new Set()
+  for (const s of sessions || []) {
+    if (!s?.completedAt) continue
+    for (const set of s?.sets || []) {
+      if (set?.exercise_id) ids.add(set.exercise_id)
+    }
+  }
+  return ids.size
+}
+
+// Snapshot for the streak page: consecutive weeks plus total workout days.
+export const streakSnapshotFromSessions = (sessions, now = new Date()) => {
+  const groups = groupCompletedByDate(sessions)
+  return { weeks: streakWeeks(groups, now), totalDays: groups.size }
+}
+
 export const monthStats = (groups, year, month) => {
   let trainedDays = 0
   let totalSessions = 0
@@ -104,16 +155,7 @@ export const monthStats = (groups, year, month) => {
       for (const s of list) totalSets += (s?.sets || []).length
     }
   }
-  // Current streak ending today (or yesterday if today is rest).
-  let streak = 0
-  const cursor = new Date()
-  cursor.setHours(12, 0, 0, 0)
-  if (!groups.has(dateKeyLocal(cursor))) cursor.setDate(cursor.getDate() - 1)
-  while (groups.has(dateKeyLocal(cursor))) {
-    streak += 1
-    cursor.setDate(cursor.getDate() - 1)
-  }
-  return { trainedDays, totalSessions, totalSets, streak }
+  return { trainedDays, totalSessions, totalSets, streak: streakDays(groups) }
 }
 
 // Trailing-30-day last minus first weigh-in, in the display unit (null when

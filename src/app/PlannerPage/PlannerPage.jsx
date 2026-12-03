@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { useScrollMemory } from "../../hooks/index.js"
 
+import { JellyRadio, SegSelection, TabSlide } from "../../components/atoms/index.js"
 import { OptionPickerSheet, SearchBar } from "../../components/molecules/index.js"
 import { AllExercisesView, CategoryMovementList, EquipmentMovementList, ExerciseLibrary, MovementList, ProgramsView, SearchResults } from "../../components/organisms/index.js"
 import { PlannerTemplate } from "../../components/templates/index.js"
@@ -41,15 +42,18 @@ export const PlannerPage = ({
   activeTab,
   onTabChange,
   exercises,
+  workoutLists = [],
   searchQuery,
   selectedTarget,
   selectedCategory,
   pendingAddList,
   pendingAddExerciseIds,
+  pkPick = false,
   hierarchy,
   selected,
   recentRows,
   recentLoading,
+  user,
   onSelectExercise,
   onSaveExercise,
   onClearSearch,
@@ -71,10 +75,15 @@ export const PlannerPage = ({
 
   const hasQuery = Boolean(searchQuery?.trim())
 
+  // PK planning borrows this browser: each card's add button sends that
+  // movement to the match, so nothing is accumulated locally.
+  const quickAddListId = pkPick ? "pk-pick" : pendingAddList?.id ?? null
+  const quickAddAddedIds = pkPick ? null : pendingAddExerciseIds
+
   // Planner tabs ("exercises" / "programs") are owned by App so other pages
   // can open the Programs tab directly.
 
-  // NEW — difficulty filter (null = show all)
+  // Difficulty filter (null = show all), picked from the bottom sheet.
   const [difficultyFilter, setDifficultyFilter] = useState(null)
   const [difficultyPickerOpen, setDifficultyPickerOpen] = useState(false)
 
@@ -185,6 +194,13 @@ export const PlannerPage = ({
       .sort((a, b) => a.label.localeCompare(b.label, normalizeLang(lang)))
   }, [scopedPool, lang])
 
+  const targetItems = useMemo(
+    () => poolTargets
+      .filter((tg) => Boolean(tg.label))
+      .map((tg) => ({ value: tg.name, label: tg.label })),
+    [poolTargets],
+  )
+
   // 在当前范围里搜索
   const scopedResults = useMemo(() => {
   const q = searchQuery?.trim()
@@ -287,18 +303,16 @@ export const PlannerPage = ({
             ? difficultyLabel(difficultyFilter)
             : t("library.filterDifficulty")}
         </button>
-        {chipScope &&
-          poolTargets.map((tg) => (
-            <button
-              key={tg.name}
-              type="button"
-              className="target-chip"
-              onClick={() => selectTargetFilter(targetFilter === tg.name ? null : tg.name)}
-              aria-pressed={targetFilter === tg.name}
-            >
-              {tg.label}
-            </button>
-          ))}
+        {chipScope && targetItems.length > 0 && (
+          <JellyRadio
+            ariaLabel={t("library.filterTarget", { defaultValue: "Muscle group" })}
+            items={targetItems}
+            value={targetFilter}
+            onChange={(next) => selectTargetFilter(next)}
+            allowDeselect
+            size="lg"
+          />
+        )}
       </div>
     )
   }, [
@@ -312,11 +326,15 @@ export const PlannerPage = ({
     difficultyLabel,
     sortAlpha,
     chipScope,
-    poolTargets,
+    targetItems,
     targetFilter,
     selectTargetFilter,
     t,
   ])
+
+  // Server-side sort/filter for the paginated flat lists (All / target /
+  // equipment). Category and search keep using the full in-memory catalog.
+  const pageSort = sortByDifficulty ? "difficulty" : sortAlpha ? "alpha" : "default"
 
   let main
   if (hasQuery && exercises) {
@@ -327,8 +345,8 @@ export const PlannerPage = ({
         toolbar={toolbar}
         onSelectExercise={onSelectExercise}
         onSaveExercise={onSaveExercise}
-        quickAddListId={pendingAddList?.id ?? null}
-        addedIds={pendingAddExerciseIds}
+        quickAddListId={quickAddListId}
+        addedIds={quickAddAddedIds}
         onClear={onClearSearch}
         scopeLabel={scopeLabel}
       />
@@ -340,10 +358,11 @@ export const PlannerPage = ({
         toolbar={toolbar}
         categoryLabel={selectedTarget.categoryLabel}
         exercises={sortedPool}
+        pageParams={{ target: selectedTarget.name, difficulty: difficultyFilter, sort: pageSort, lang }}
         onSelectExercise={onSelectExercise}
         onSaveExercise={onSaveExercise}
-        quickAddListId={pendingAddList?.id ?? null}
-        addedIds={pendingAddExerciseIds}
+        quickAddListId={quickAddListId}
+        addedIds={quickAddAddedIds}
       />
     )
   } else if (selectedCategory) {
@@ -354,8 +373,8 @@ export const PlannerPage = ({
         exercises={sortedPool}
         onSelectExercise={onSelectExercise}
         onSaveExercise={onSaveExercise}
-        quickAddListId={pendingAddList?.id ?? null}
-        addedIds={pendingAddExerciseIds}
+        quickAddListId={quickAddListId}
+        addedIds={quickAddAddedIds}
       />
     )
   } else if (selected?.equipment) {
@@ -364,21 +383,30 @@ export const PlannerPage = ({
         equipment={selected.equipment}
         toolbar={toolbar}
         exercises={sortedPool}
+        pageParams={{
+          equipment: selected.equipment,
+          custom: selected.equipment === CUSTOM_EQUIPMENT_KEY,
+          target: targetFilter,
+          difficulty: difficultyFilter,
+          sort: pageSort,
+          lang,
+        }}
         onSelectExercise={onSelectExercise}
         onSaveExercise={onSaveExercise}
-        quickAddListId={pendingAddList?.id ?? null}
-        addedIds={pendingAddExerciseIds}
+        quickAddListId={quickAddListId}
+        addedIds={quickAddAddedIds}
       />
     )
   } else if (exercises) {
     main = (
       <AllExercisesView
         exercises={sortedPool}
+        pageParams={{ target: targetFilter, difficulty: difficultyFilter, sort: pageSort, lang }}
         toolbar={toolbar}
         onSelectExercise={onSelectExercise}
         onSaveExercise={onSaveExercise}
-        quickAddListId={pendingAddList?.id ?? null}
-        addedIds={pendingAddExerciseIds}
+        quickAddListId={quickAddListId}
+        addedIds={quickAddAddedIds}
       />
     )
   } else {
@@ -392,6 +420,7 @@ export const PlannerPage = ({
   // Planner mode tabs (openGym-style segmented control). `--n` = segment
   // count, `--i` = active index; `.seg-sel` slides under the active button.
   const activeIndex = activeTab === "exercises" ? 0 : 1
+
   const tabbar = (
     <div
       className="seg plan-views planner-mode-tabs"
@@ -399,12 +428,12 @@ export const PlannerPage = ({
       aria-label={t("planner.tabsAria")}
       style={{ "--n": 2, "--i": activeIndex }}
     >
-      <span className="seg-sel" aria-hidden="true"></span>
+      <SegSelection index={activeIndex} count={2} />
       <button
         type="button"
         role="tab"
+        aria-selected={activeTab === "exercises"}
         className={activeTab === "exercises" ? "on" : ""}
-        aria-pressed={activeTab === "exercises"}
         onClick={() => onTabChange("exercises")}
       >
         <span>{t("planner.tabExercises")}</span>
@@ -412,8 +441,8 @@ export const PlannerPage = ({
       <button
         type="button"
         role="tab"
+        aria-selected={activeTab === "programs"}
         className={activeTab === "programs" ? "on" : ""}
-        aria-pressed={activeTab === "programs"}
         onClick={() => onTabChange("programs")}
       >
         <span>{t("planner.tabPrograms")}</span>
@@ -421,33 +450,40 @@ export const PlannerPage = ({
     </div>
   )
 
+  const renderTabPanel = (tab) => (
+    tab === "programs" ? (
+      <ProgramsView
+        exercises={exercises}
+        questionnaire={questionnaire}
+        workoutLists={workoutLists}
+        onAddPreset={onAddPreset}
+        onOpenExercise={onSelectExercise}
+      />
+    ) : (
+      <>
+        {exercises && (
+          <SearchBar
+            value={searchQuery}
+            onChange={onQueryChange}
+            placeholder={t("movement.searchPh")}
+            ariaLabel={t("movement.searchLabel")}
+            onClear={onClearSearch}
+            clearLabel={t("movement.clear")}
+            showClear={hasQuery}
+            barClassName="search-results-bar"
+          />
+        )}
+        {main}
+      </>
+    )
+  )
+
   const content = (
     <>
       {tabbar}
-      {activeTab === "programs" ? (
-        <ProgramsView
-          exercises={exercises}
-          questionnaire={questionnaire}
-          onAddPreset={onAddPreset}
-          onOpenExercise={onSelectExercise}
-        />
-      ) : (
-        <>
-          {exercises && (
-            <SearchBar
-              value={searchQuery}
-              onChange={onQueryChange}
-              placeholder={t("movement.searchPh")}
-              ariaLabel={t("movement.searchLabel")}
-              onClear={onClearSearch}
-              clearLabel={t("movement.clear")}
-              showClear={hasQuery}
-              barClassName="search-results-bar"
-            />
-          )}
-          {main}
-        </>
-      )}
+      <TabSlide activeKey={activeTab} activeIndex={activeIndex} className="planner-tab-stack">
+        {renderTabPanel(activeTab)}
+      </TabSlide>
     </>
   )
 
@@ -468,12 +504,13 @@ export const PlannerPage = ({
       onRequestRecent={onRequestRecent}
       sortByAlpha={sortAlpha}
       sortByDifficulty={sortByDifficulty}
+      showMuscleBubbles={user?.showMuscleBubbles ?? 1}
     />
   ) : null
 
   return (
     <>
-      <PlannerTemplate banner={banner} main={content} sidebar={sidebar} />
+      <PlannerTemplate banner={banner} pageTitle={t("library.title")} main={content} sidebar={sidebar} />
 
       {difficultyPickerOpen && (
         <OptionPickerSheet

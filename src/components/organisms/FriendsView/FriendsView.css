@@ -1,0 +1,84 @@
+.friends-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.friends-card {
+  padding: var(--space-4);
+}
+
+/* Back on the left, the one screen-level action on the right. */
+.friends-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.friends-top-row .balance-back {
+  align-self: center;
+}
+
+.friends-add-button {
+  flex: none;
+  width: auto;
+}
+
+.friends-card .account-section-title {
+  margin-top: 0;
+}
+
+/* PK history entry — same quiet card + primary action as the journal streak
+   card, so the archive stays one tap away without listing matches inline. */
+.friends-history-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.friends-history-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.friends-history-title {
+  color: var(--text-strong);
+  font-size: var(--font-size-ui);
+  font-weight: 700;
+}
+
+.friends-history-sub {
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+}
+
+.friends-history-open {
+  flex: none;
+  width: auto;
+}
+
+@media (max-width: 639px) {
+  .friends-history-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+.friends-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.friends-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

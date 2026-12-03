@@ -2,11 +2,11 @@ import { useMemo } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../atoms/index.js"
+
 import { computePersonalRecords } from "../../../lib/personalRecords.js"
 
 import "./PersonalRecordsCard.css"
-
-import { Button } from "../../atoms/index.js"
 
 /**
  * Personal records card — header only. The full list lives on

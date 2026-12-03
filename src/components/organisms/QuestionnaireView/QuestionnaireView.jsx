@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, TextInput } from "../../atoms/index.js"
+
+import { isValidBodyweight } from "../../../lib/bodyweight.js"
 import {
   bodyPartName,
   equipmentName,
@@ -16,15 +19,13 @@ import { normalizeLang } from "../../../utils/locale.js"
 
 import "./QuestionnaireView.css"
 
-import { Button } from "../../atoms/index.js"
-
 const EXPERIENCE_OPTIONS = [
   { id: "beginner", icon: "🌱" },
   { id: "intermediate", icon: "⚡" },
   { id: "advanced", icon: "🔥" },
 ]
 
-const STEP_COUNT = 7
+const STEP_COUNT = 8
 
 const SCHEDULE_MODES = ["fixed", "rotation"]
 const LOOP_MIN = 1
@@ -55,6 +56,8 @@ export const QuestionnaireView = ({
     restDays: initialAnswers?.restDays || 1,
     equipment: initialAnswers?.equipment || null,
     sessionMinutes: initialAnswers?.sessionMinutes || null,
+    bodyweight: initialAnswers?.bodyweight != null ? String(initialAnswers.bodyweight) : "",
+    bodyweightUnit: initialAnswers?.bodyweightUnit || "kg",
     generatePlan: false,
   }))
 
@@ -107,6 +110,7 @@ export const QuestionnaireView = ({
       : Boolean(answers.daysPerWeek)
     if (step === 5) return Boolean(answers.equipment)
     if (step === 6) return Boolean(answers.sessionMinutes !== undefined)
+    if (step === 7) return isValidBodyweight(answers.bodyweight)
     return false
   }
 
@@ -119,10 +123,11 @@ export const QuestionnaireView = ({
 const handleSave = async () => {
   const {
     goal, experience, focus, scheduleMode, daysPerWeek, workoutDays, restDays,
-    equipment, sessionMinutes, generatePlan,
+    equipment, sessionMinutes, bodyweight, bodyweightUnit, generatePlan,
   } = answers
   if (!goal || !experience || !equipment) return
   if (scheduleMode === "fixed" ? !daysPerWeek : (!workoutDays || !restDays)) return
+  if (!isValidBodyweight(bodyweight)) return
   try {
     await onSave?.({
       goal,
@@ -134,6 +139,8 @@ const handleSave = async () => {
       restDays,
       equipment,
       sessionMinutes,
+      bodyweight: Number(bodyweight),
+      bodyweightUnit,
       generatePlan,
     })
   } catch {
@@ -403,6 +410,41 @@ const handleSave = async () => {
         )}
 
         {step === 7 && (
+          <>
+            <label className="auth-label">
+              {t("questionnaire.bodyweightLabel")}
+              <TextInput
+                className="auth-input"
+                type="number"
+                inputMode="decimal"
+                min={20}
+                max={400}
+                step="0.1"
+                value={answers.bodyweight}
+                onChange={(e) => select("bodyweight", e.target.value)}
+                placeholder={t("questionnaire.bodyweightPh")}
+                autoFocus
+              />
+            </label>
+            {optionField(t("questionnaire.bodyweightUnit"), (
+              <div className="auth-options auth-options-row">
+                {["kg", "lbs"].map((unit) => optionButton({
+                  key: unit,
+                  selected: answers.bodyweightUnit === unit,
+                  onClick: () => select("bodyweightUnit", unit),
+                  children: (
+                    <span className="auth-option-inner auth-option-plain">
+                      <strong>{unit}</strong>
+                    </span>
+                  ),
+                }))}
+              </div>
+            ))}
+            <p className="auth-field-hint">{t("questionnaire.bodyweightHint")}</p>
+          </>
+        )}
+
+        {step === 8 && (
           <div className="questionnaire-generate">
             <div className="auth-options">
               {optionButton({
