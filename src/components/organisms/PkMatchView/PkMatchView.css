@@ -1,0 +1,146 @@
+.pk-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.pk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pk-title {
+  margin: 0;
+  color: var(--text-strong);
+}
+
+/* Opponent line and match state share one row, state trailing. */
+.pk-subtitle-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.pk-subtitle {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.pk-status {
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--bg-hover);
+  color: var(--accent);
+  font-size: var(--font-size-label);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.pk-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.pk-section-title {
+  margin: 12px 0 0;
+  color: var(--text-strong);
+  font-size: 14px;
+}
+
+.pk-exercise-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pk-exercise-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.pk-approved-mark {
+  color: #38a169;
+  font-weight: 800;
+}
+
+/* The name keeps the leftover width; the two controls never shrink below their
+   labels (a squeezed ghost button used to wrap its label one character per
+   line). */
+.pk-proposal-actions {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: 8px;
+}
+
+.pk-proposal-actions .primary-button,
+.pk-proposal-actions .ghost-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.pk-proposal-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Exercise choice happens in the planner browser, so this is a plain action. */
+.pk-propose-open {
+  align-self: flex-start;
+  width: auto;
+  margin-top: 12px;
+}
+
+/* Actions stay on one line on every width — never stack or wrap. */
+.pk-actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+  min-width: 0;
+}
+
+/* The hint takes the leftover width; the buttons keep their size. */
+.pk-actions > .pk-hint {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.pk-actions > .primary-button,
+.pk-actions > .ghost-button,
+.pk-actions > .secondary-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.pk-primary {
+  margin-top: 12px;
+}
+
+@media (max-width: 375px) {
+  .pk-actions {
+    gap: 6px;
+  }
+  .pk-actions .primary-button,
+  .pk-actions .ghost-button,
+  .pk-actions .secondary-button {
+    padding-inline: 12px;
+    font-size: 13px;
+  }
+}

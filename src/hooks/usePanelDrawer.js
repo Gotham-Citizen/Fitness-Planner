@@ -44,13 +44,18 @@ export const usePanelDrawer = () => {
 
   // Lock background scroll while the drawer covers a small screen.
   useEffect(() => {
-    if (!isSmall || !drawerOpen) return undefined
+    if (!panelOpen) return undefined
     const prev = document.body.style.overflow
     document.body.style.overflow = "hidden"
+    // The page-push layer carries will-change: transform, which traps
+    // position:fixed descendants inside it. Drop it while a panel is open so
+    // the drawer can cover the header and bottom tab bar (viewport-fixed).
+    document.body.classList.add("panel-open")
     return () => {
       document.body.style.overflow = prev
+      document.body.classList.remove("panel-open")
     }
-  }, [isSmall, drawerOpen])
+  }, [panelOpen])
 
   const touchStartRef = useRef(null)
 

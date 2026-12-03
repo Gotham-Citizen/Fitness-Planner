@@ -1,17 +1,19 @@
 /* MovementDetailCard styles ?co-located. Imported by MovementDetailCard.jsx; global cascade.
 
  The movement-detail-title / -gif-wrap / -instructions / .instruction-steps*
- rules below are the SHARED presentation block for a movement, identical to
- the ones organisms/MovementDetail/MovementDetail.css also declares. They are
+ rules below are the SHARED presentation block for a movement, matching the
+ ones organisms/MovementDetail/MovementDetail.css also declares. They are
  duplicated on purpose: each co-located sheet stays self-contained, and a
  session that forgot to load MovementDetail's sheet would silently render an
- unstyled movement. Keep the two blocks in sync ?if you change one, change
+ unstyled movement. The page header there is deliberately larger, centered and
+ carries the card-morph transition names; this in-session card stays compact.
+ Keep the shared GIF/instruction rules in sync ?if you change one, change
  both (see MovementDetail.css for the other copy). */
 
 .movement-detail-card {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .movement-detail-placeholder {
@@ -31,8 +33,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: var(--space-2p5);
+  margin-bottom: var(--space-3);
 }
 
 .detail-section-head h3 {
@@ -46,7 +48,7 @@
   margin: 0 auto;
   border-radius: 16px;
   overflow: hidden;
-  background: #1b1f28;
+  background: var(--surface-media);
   border: 1px solid var(--border);
 }
 
@@ -54,6 +56,9 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Matches the wrap's radius; the library page also needs it on the image
+     itself for the card morph snapshot (see organisms/MovementDetail). */
+  border-radius: 16px;
 }
 
 .movement-detail-title {
@@ -72,7 +77,7 @@
 .movement-detail-instructions h3 {
   color: var(--text-strong);
   font-size: var(--font-size-h4);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .instruction-steps {
@@ -81,13 +86,13 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .instruction-step {
   display: flex;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3p5);
 }
 
 .instruction-step-num {
@@ -117,10 +122,10 @@
   color: var(--accent-strong);
   background: var(--accent-soft);
   border-radius: 999px;
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-2p5);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 899px) {
   .movement-detail-gif-wrap {
     max-width: none;
   }

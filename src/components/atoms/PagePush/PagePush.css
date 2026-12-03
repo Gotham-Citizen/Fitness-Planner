@@ -1,0 +1,164 @@
+/* =========================================================
+   PagePush — depth-aware page transition.
+   Push/pop easing and duration are shared by every keyframe;
+   keep DURATION in PagePush.jsx (350ms) in sync with them.
+   ========================================================= */
+
+.page-push {
+  --page-push-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --page-push-offset: -90px;
+  --page-push-dim: 0.25;
+
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+/* Layers stack in the same grid cell: entering page first in the DOM, exit
+   page second. Each layer is opaque so the pages fully cover each other. */
+/* While a right-anchored panel is open, drop the containing-block effect of
+   will-change: transform so the drawer is fixed to the viewport (covering
+   the header and bottom tab bar) instead of the page-push layer. */
+.panel-open .page-push-layer {
+  will-change: auto !important;
+}
+
+.page-push-layer {
+  position: relative;
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+  will-change: transform;
+}
+
+/* Dimming is its own overlay, never `filter` on the page itself. */
+.page-push-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Entering page above the old one on push; below it on pop. */
+.page-push-enter { z-index: 2; }
+.page-push-exit { z-index: 1; }
+.page-push.is-back .page-push-enter { z-index: 1; }
+.page-push.is-back .page-push-exit { z-index: 2; }
+
+/* ---------- Back swipe ----------
+   The current page is moved by the gesture (inline transform), the snapshot
+   of the page underneath sits in its own layer below it and slides in from
+   the 60px parallax offset while its dim layer clears. */
+.page-push.is-swiping {
+  touch-action: pan-y;
+}
+
+.page-push.is-swiping .page-push-enter {
+  position: relative;
+  z-index: 2;
+  will-change: transform;
+}
+
+.page-push-back {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Static clone of the covered page: same layout rules as a real layer, but no
+   animations and nothing interactive. */
+.page-push-clone {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.page-push-back-dim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: #000;
+  pointer-events: none;
+}
+
+/* ---------- Push: new page in from the right, old page drifts left ---------- */
+.page-push.is-forward .page-push-enter {
+  animation: page-push-in-forward 350ms var(--page-push-ease) both;
+}
+
+.page-push.is-forward .page-push-exit {
+  animation: page-push-out-forward 350ms var(--page-push-ease) both;
+}
+
+.page-push.is-forward .page-push-exit::after {
+  animation: page-push-dim-in 350ms var(--page-push-ease) both;
+}
+
+/* ---------- Pop: leaving page out to the right, page below returns ---------- */
+.page-push.is-back .page-push-exit {
+  animation: page-push-out-back 350ms var(--page-push-ease) both;
+}
+
+.page-push.is-back .page-push-enter {
+  animation: page-push-in-back 350ms var(--page-push-ease) both;
+}
+
+.page-push.is-back .page-push-enter::after {
+  animation: page-push-dim-out 350ms var(--page-push-ease) both;
+}
+
+/* ---------- Keyframes ---------- */
+@keyframes page-push-in-forward {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes page-push-out-forward {
+  from { transform: translateX(0); }
+  to   { transform: translateX(var(--page-push-offset)); }
+}
+
+@keyframes page-push-in-back {
+  from { transform: translateX(var(--page-push-offset)); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes page-push-out-back {
+  from { transform: translateX(0); }
+  to   { transform: translateX(100%); }
+}
+
+@keyframes page-push-dim-in {
+  from { opacity: 0; }
+  to   { opacity: var(--page-push-dim); }
+}
+
+@keyframes page-push-dim-out {
+  from { opacity: var(--page-push-dim); }
+  to   { opacity: 0; }
+}
+
+/* ---------- Reduced motion: no slide, no dim ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .page-push .page-push-layer,
+  .page-push .page-push-layer::after {
+    animation: none;
+    will-change: auto;
+  }
+}

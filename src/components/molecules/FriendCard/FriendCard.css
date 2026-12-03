@@ -1,0 +1,59 @@
+.friend-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.friend-card-hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.friend-card-profile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.friend-card-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent, #4f7cff);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.friend-card-identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.friend-card-name {
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.friend-card-code {
+  color: var(--text-muted);
+  font-family: var(--font-family-mono, monospace);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.friend-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}

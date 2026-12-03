@@ -2,11 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, FieldError } from "../../atoms/index.js"
+
 import { MAX_GIF_BYTES } from "../../../lib/api.js"
 
 import "./GifPicker.css"
-
-import { Button, FieldError } from "../../atoms/index.js"
 
 // Pasted/dropped plain text that looks like an absolute link counts as a URL.
 const URL_LIKE_RE = /^https?:\/\//i

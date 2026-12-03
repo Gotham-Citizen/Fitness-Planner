@@ -1,11 +1,10 @@
-/* Planner page style overrides. Two-class selectors are required: a bare
-   `.planner-mode-tabs { … }` rule would tie with the global `.seg` rules
-   leaked from MuscleBalanceView.css and resolve by bundle order. */
+/* Planner page style overrides for the shared `.seg` control (global CSS).
+   The two-class selector avoids tying with its base rules. */
 
 /* Distance below the mode tabs — keeps the search bar clear of the
    segmented control instead of flush against it. */
 .seg.planner-mode-tabs {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 
 /* Desktop: hug the two short labels and center, instead of stretching

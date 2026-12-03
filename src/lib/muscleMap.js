@@ -2,11 +2,11 @@
 // (AGPL-3.0, by DuarteSantos8). Re-implemented for this app's shapes:
 // exercise = { id, name, category, target, equipment, secondary_muscles[] }
 // session  = { id, listId, startedAt, completedAt, sets: [{ exercise_id, reps, weight, weight_unit }] }
-import i18n from "../utils/i18n.js"
-import { normalizeLang } from "../utils/locale.js"
-
 import { startOfWeekSundayMs } from "./dates.js"
 import { resolveNowMs,trailingCutoffMs } from "./timeWindow.js"
+
+import i18n from "../utils/i18n.js"
+import { normalizeLang } from "../utils/locale.js"
 
 /** A set performed with no external load (reps carry bodyweight). */
 export const isBodyweightExercise = (ex) => {

@@ -1,0 +1,50 @@
+// React
+import { useEffect, useState } from "react"
+
+// Default run length of the journal's count-up numbers.
+const DEFAULT_DURATION = 900
+
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3)
+
+const prefersReducedMotion = () => (
+  typeof window !== "undefined"
+  && typeof window.matchMedia === "function"
+  && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+)
+
+/**
+ * Counts a displayed number from 0 up to `target` with ease-out, so a metric
+ * "wakes up" when its card enters the page. The value lands exactly on
+ * `target` and stays there. Non-finite targets settle at 0 (callers show a
+ * placeholder instead) and reduced-motion users get the final value at once.
+ * Pass `start: false` to hold the count until the card is scrolled into view.
+ */
+export const useCountUp = (target, { duration = DEFAULT_DURATION, delay = 0, start = true } = {}) => {
+  const to = Number.isFinite(target) ? target : 0
+  const [value, setValue] = useState(0)
+
+  useEffect(() => {
+    if (!start) return undefined
+    if (duration <= 0 || prefersReducedMotion()) {
+      const settle = window.setTimeout(() => setValue(to), 0)
+      return () => window.clearTimeout(settle)
+    }
+    let raf = 0
+    let beginAt = 0
+    const tick = (now) => {
+      if (!beginAt) beginAt = now
+      const t = Math.min(1, (now - beginAt) / duration)
+      setValue(to * easeOutCubic(t))
+      if (t < 1) raf = requestAnimationFrame(tick)
+    }
+    const kick = window.setTimeout(() => {
+      raf = requestAnimationFrame(tick)
+    }, delay)
+    return () => {
+      window.clearTimeout(kick)
+      cancelAnimationFrame(raf)
+    }
+  }, [to, duration, delay, start])
+
+  return value
+}

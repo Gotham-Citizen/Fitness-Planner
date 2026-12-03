@@ -7,10 +7,11 @@
 // This implementation is original code written for our session shape
 // ({ completedAt, sets: [{ reps, rir }] }).
 
-import { normalizeEffortScale } from "../../shared/normalize.js"
-import { hasReps } from "../../shared/setRules.js"
 import { startOfWeekSundayMs } from "./dates.js"
 import { resolveNowMs,trailingCutoffMs } from "./timeWindow.js"
+
+import { normalizeEffortScale } from "../../shared/normalize.js"
+import { hasReps } from "../../shared/setRules.js"
 
 export { normalizeEffortScale }
 
