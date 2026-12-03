@@ -81,7 +81,7 @@ export default defineConfig([
             "^(?!@hooks|@components|@utils|@constants|@services|@types)[^.]",
           ],
           ["^@hooks", "/hooks/"],
-          ["^@components", "/components/", "\\./App\\.jsx$", "App\\.jsx$"],
+          ["^@components", "/components/", "/atoms/", "/molecules/", "/organisms/", "/templates/", "^\\./(?!.*\\.(css|scss|sass)$)", "^\\.\\./(?!.*(?:^|/)(?:lib|utils|hooks|services|types|dto|app|constants|shared)(?:/|$))", "\\./App\\.jsx$", "App\\.jsx$"],
           ["/app/", "^@app", "^\\./[A-Za-z]+Page/"],
           ["^@utils", "/lib/", "/utils/", "/locales/", "^@lib"],
           ["^@constants", "/constants/"],
