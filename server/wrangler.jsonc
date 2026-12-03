@@ -6,10 +6,12 @@
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
-	"assets": {
-		"directory": "../dist",
-		"binding": "ASSETS",
-		"not_found_handling": "single-page-application"
+	// GitHub Pages is the only frontend. Cross-site fetch needs an exact CORS
+	// allowlist and a None cookie so the HttpOnly session is replayed.
+	"vars": {
+		"CORS_ORIGIN": "https://gotham-citizen.github.io",
+		"SESSION_SAME_SITE": "None",
+		"PUBLIC_API_ORIGIN": "https://fitness-planner.myenglishnameisbennie.workers.dev"
 	},
 	"d1_databases": [
 		{
@@ -19,8 +21,26 @@
 			"remote": false
 		}
 	],
-	// Weekly demo reset: delete all registered users, Mondays 03:00 UTC.
+	// Ephemeral websocket rooms for PK changes and throw effects. Room names are
+	// `pk:<matchId>` / `throw:<userId>`; access is gated by short-lived tickets.
+	"durable_objects": {
+		"bindings": [
+			{
+				"name": "PK_REALTIME",
+				"class_name": "RealtimeRoom"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"tag": "v1-pk-realtime",
+			"new_sqlite_classes": ["RealtimeRoom"]
+		}
+	],
+	// Scheduled jobs: weekly demo reset (Mondays 03:00 UTC) and the previous
+	// month's workout-report email on the 1st at 01:00 UTC — before Monday's
+	// reset in case the 1st falls on a Monday.
 	"triggers": {
-		"crons": ["0 3 * * 1"]
+		"crons": ["0 3 * * 1", "0 1 1 * *"]
 	}
 }

@@ -1,9 +1,10 @@
+import { env } from 'cloudflare:workers'
 import { SignJWT, jwtVerify } from 'jose'
 
 const encoder = new TextEncoder()
 
 function getSecret() {
-  const secret = process.env.JWT_SECRET
+  const secret = env.JWT_SECRET ?? process.env.JWT_SECRET
   if (!secret) {
     throw new Error('JWT_SECRET environment variable is not set')
   }
@@ -67,8 +68,8 @@ export async function verifyPassword(password, storedHash) {
   }
 }
 
-export async function createToken(userId) {
-  return new SignJWT({ sub: userId })
+export async function createToken(userId, tokenVersion = 0) {
+  return new SignJWT({ sub: userId, ver: tokenVersion, jti: crypto.randomUUID() })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('7d')
@@ -77,5 +78,15 @@ export async function createToken(userId) {
 
 export async function verifyToken(token) {
   const { payload } = await jwtVerify(token, getSecret())
-  return { userId: payload.sub }
+  if (!payload.sub) throw new Error('Invalid token subject')
+  return { userId: payload.sub, version: Number(payload.ver ?? 0) }
+}
+
+export const createCsrfToken = () => crypto.randomUUID()
+
+export const tokensMatch = (a, b) => {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
 }
