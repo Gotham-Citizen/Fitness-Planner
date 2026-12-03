@@ -34,7 +34,7 @@
 	"migrations": [
 		{
 			"tag": "v1-pk-realtime",
-			"new_classes": ["RealtimeRoom"]
+			"new_sqlite_classes": ["RealtimeRoom"]
 		}
 	],
 	// Scheduled jobs: weekly demo reset (Mondays 03:00 UTC) and the previous
