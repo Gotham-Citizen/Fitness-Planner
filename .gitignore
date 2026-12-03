@@ -31,9 +31,17 @@ dist-ssr
 .dev.vars
 *.dev.vars
 
+# curl cookie jars from manual API testing — may contain live session cookies
+cookies.txt
+proxy_cookies.txt
+*_cookies.txt
+
 # Generated data and local state
 server/data
 server/sql/generated/
 .wrangler
 *.db
 *.sqlite
+
+# Local Apple HIG design-review reference (not shipped)
+.design-rules/
