@@ -1,11 +1,10 @@
 import { WorkoutSessionView } from "../../components/organisms/index.js"
 import { PlannerTemplate } from "../../components/templates/index.js"
 
-import "./SessionPage.css"
-
-export const SessionPage = ({ banner, list, session, effortScale, timerSound, timerVibrate, timerFlash, defaultWeightUnit, invalidSetIds, onLogSet, onUpdateSet, onDeleteSet, onFinish, onBack }) => (
+export const SessionPage = ({ banner, pageTitle, list, session, effortScale, timerSound, timerVibrate, timerFlash, defaultWeightUnit, invalidSetIds, onLogSet, onUpdateSet, onDeleteSet, onFinish, onBack }) => (
   <PlannerTemplate
     banner={banner}
+    pageTitle={pageTitle}
     main={
       <WorkoutSessionView
         list={list}

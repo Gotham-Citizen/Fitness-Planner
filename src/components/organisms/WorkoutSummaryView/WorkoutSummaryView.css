@@ -1,5 +1,11 @@
 /* WorkoutSummaryView styles — co-located (atomic Phase 4). Imported by WorkoutSummaryView.jsx; global cascade. */
 
+/* Responsive fun-card spacing, set at the same breakpoints used across the app. */
+:root {
+  --summary-frame-pad-bottom: var(--padding-xs);
+  --summary-fun-img-max: min(260px, 100%);
+}
+
 /* ---------- Workout Summary ---------- */
 
 .summary-view {
@@ -9,7 +15,7 @@
 
 .summary-hero {
   text-align: center;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 
 .summary-title {
@@ -21,7 +27,8 @@
 .summary-subtitle {
   color: var(--text-muted);
   font-size: 14px;
-  margin-top: 4px;
+  max-width: 65ch;
+  margin: var(--space-1) auto 0;
 }
 
 /* Stat tiles — always 2×2 (2 top, 2 bottom), generously spaced. Width is
@@ -30,14 +37,14 @@
 .summary-stats {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 20px;
+  gap: var(--space-5);
 }
 
 /* ---------- Story-style carousel card (stats + fun pages) ---------- */
 
 /* Unified card frame — one surface holds both carousel pages. */
 .summary-carousel {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 
 /* Card frame — capped at 480px (hugging the stats grid + fun image) and
@@ -48,54 +55,137 @@
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   box-shadow: var(--card-shadow);
-  padding: 16px 16px 14px;
+  padding: var(--space-4) var(--space-4) var(--summary-frame-pad-bottom);
   max-width: 680px;
   margin-inline: auto;
+}
+
+/* Fun-style pages — let the title margin control the text offset, scaling
+   with the breakpoints already used across the app. */
+.summary-carousel .page-carousel-page-title {
+  margin-bottom: var(--gap-xs);
+}
+
+.summary-carousel .page-carousel-page:has(.summary-fun) .page-carousel-page-body {
+  margin-block: 0 auto;
+}
+
+@media (min-width: 640px) {
+  .summary-carousel .page-carousel-page-title {
+    margin-bottom: var(--gap-sm);
+  }
+}
+
+@media (min-width: 900px) {
+  .summary-carousel .page-carousel-page-title {
+    margin-bottom: var(--gap-md);
+  }
+}
+
+@media (min-width: 1024px) {
+  .summary-carousel .page-carousel-page-title {
+    margin-bottom: var(--gap-lg);
+  }
+}
+
+@media (min-width: 1440px) {
+  .summary-carousel .page-carousel-page-title {
+    margin-bottom: var(--gap-xl);
+  }
 }
 
 /* Fun comparison page — fills the frame; the frame provides the surface.
    The image is capped so the card does not balloon on wide screens. */
 .summary-fun {
   color: var(--text-strong);
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   font-size: 15px;
   font-weight: 600;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .summary-fun-text {
   margin: 0;
 }
 
+.summary-fun-note {
+  color: var(--text-muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin: calc(-1 * var(--space-1)) 0 0;
+}
+
 .summary-fun-img {
   width: 100%;
-  max-width: min(420px, 100%);
+  max-width: var(--summary-fun-img-max);
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: var(--r-md);
 }
 
+@media (min-width: 640px) {
+  :root {
+    --summary-frame-pad-bottom: 14px;
+    --summary-fun-img-max: min(360px, 100%);
+  }
+}
+
+/* iPad mini — tighten the fun-card bottom space. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  body .summary-carousel .page-carousel-frame {
+    padding-bottom: var(--padding-xs);
+  }
+
+  body .summary-fun-img {
+    max-width: min(560px, 100%);
+  }
+}
+
+/* Surface Pro 10 — tighten the fun-card bottom space. */
+@media (min-width: 900px) and (max-width: 1023px) {
+  body .summary-carousel .page-carousel-frame {
+    padding-bottom: var(--padding-xs);
+  }
+
+  body .summary-fun-img {
+    max-width: min(620px, 100%);
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --summary-frame-pad-bottom: 14px;
+    --summary-fun-img-max: min(560px, 100%);
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --summary-fun-img-max: min(640px, 100%);
+  }
+}
+
 .summary-exercises {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
 }
 
 .summary-exercise-card {
-  padding: 14px 16px;
+  padding: var(--space-3p5) var(--space-4);
 }
 
 .summary-exercise-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: var(--space-2p5);
+  margin-bottom: var(--space-2p5);
 }
 
 .summary-exercise-name {
@@ -113,11 +203,11 @@
 .summary-actions {
   display: flex;
   justify-content: center;
-  padding-bottom: 12px;
+  padding-bottom: var(--space-3);
 }
 
 .summary-back {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3p5);
 }
 
 
@@ -127,40 +217,40 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2p5);
 }
 
 .rank-badge {
   display: inline-block;
-  padding: 3px 12px;
+  padding: var(--space-1) var(--space-3);
   border-radius: 999px;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--letter-spacing-wider);
   text-transform: uppercase;
   border: 1px solid;
 }
 
-.rank-badge.is-iron { color: #9aa3ab; border-color: #9aa3ab; background: rgba(154, 163, 171, 0.12); }
+.rank-badge.is-iron { color: var(--rank-iron); border-color: var(--rank-iron); background: color-mix(in srgb, var(--rank-iron) 12%, transparent); }
 
-.rank-badge.is-bronze { color: #cd7f32; border-color: #cd7f32; background: rgba(205, 127, 50, 0.12); }
+.rank-badge.is-bronze { color: var(--rank-bronze); border-color: var(--rank-bronze); background: color-mix(in srgb, var(--rank-bronze) 12%, transparent); }
 
-.rank-badge.is-silver { color: #c0c0c0; border-color: #c0c0c0; background: rgba(192, 192, 192, 0.12); }
+.rank-badge.is-silver { color: var(--rank-silver); border-color: var(--rank-silver); background: color-mix(in srgb, var(--rank-silver) 12%, transparent); }
 
-.rank-badge.is-gold { color: #e6b800; border-color: #e6b800; background: rgba(230, 184, 0, 0.12); }
+.rank-badge.is-gold { color: var(--rank-gold); border-color: var(--rank-gold); background: color-mix(in srgb, var(--rank-gold) 12%, transparent); }
 
-.rank-badge.is-platinum { color: #4fd1c5; border-color: #4fd1c5; background: rgba(79, 209, 197, 0.12); }
+.rank-badge.is-platinum { color: var(--rank-platinum); border-color: var(--rank-platinum); background: color-mix(in srgb, var(--rank-platinum) 12%, transparent); }
 
-.rank-badge.is-emerald { color: #2ecc71; border-color: #2ecc71; background: rgba(46, 204, 113, 0.12); }
+.rank-badge.is-emerald { color: var(--rank-emerald); border-color: var(--rank-emerald); background: color-mix(in srgb, var(--rank-emerald) 12%, transparent); }
 
-.rank-badge.is-diamond { color: #5dade2; border-color: #5dade2; background: rgba(93, 173, 226, 0.14); }
+.rank-badge.is-diamond { color: var(--rank-diamond); border-color: var(--rank-diamond); background: color-mix(in srgb, var(--rank-diamond) 14%, transparent); }
 
-.rank-badge.is-master { color: #a569bd; border-color: #a569bd; background: rgba(165, 105, 189, 0.14); }
+.rank-badge.is-master { color: var(--rank-master); border-color: var(--rank-master); background: color-mix(in srgb, var(--rank-master) 14%, transparent); }
 
-.rank-badge.is-grandmaster { color: #e74c3c; border-color: #e74c3c; background: rgba(231, 76, 60, 0.12); }
+.rank-badge.is-grandmaster { color: var(--rank-grandmaster); border-color: var(--rank-grandmaster); background: color-mix(in srgb, var(--rank-grandmaster) 12%, transparent); }
 
-.rank-badge.is-challenger { color: #f1c40f; border-color: #f1c40f; background: linear-gradient(135deg, rgba(241,196,15,0.22), rgba(79,209,197,0.22)); }
+.rank-badge.is-challenger { color: var(--rank-challenger); border-color: var(--rank-challenger); background: linear-gradient(135deg, color-mix(in srgb, var(--rank-challenger) 22%, transparent), color-mix(in srgb, var(--rank-platinum) 22%, transparent)); }
 
 .rank-progress-label {
   color: var(--text-muted);
@@ -173,23 +263,23 @@
 }
 
 .rank-new-best {
-  color: #2ecc71;
+  color: var(--rank-new-best);
   font-size: 12px;
   font-weight: 700;
 }
 
 .rank-up {
-  color: #f1c40f;
+  color: var(--rank-up);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.04em;
   animation: rank-pop 0.6s ease;
 }
 
-.rank-dual { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rank-dual { display: flex; flex-wrap: wrap; gap: var(--space-1p5); align-items: center; }
 
 .rank-gender-tag { font-size: 11px; color: var(--text-muted); }
 
-.rank-flip-row { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--text-muted); }
+.rank-flip-row { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-3); font-size: var(--font-size-small); color: var(--text-muted); }
 
-.summary-removed-note { color: var(--text-muted); font-size: 13px; margin-top: 8px; }
+.summary-removed-note { color: var(--text-muted); font-size: var(--font-size-small); max-width: 65ch; margin: var(--space-2) auto 0; }

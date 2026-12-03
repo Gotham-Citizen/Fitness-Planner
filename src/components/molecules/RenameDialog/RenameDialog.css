@@ -1,0 +1,31 @@
+/* RenameDialog styles — dialog chrome + motion come from ModalShell. */
+
+.rename-dialog {
+  width: 420px;
+}
+
+/* No close icon: centre the title and drop the dividers around the body. */
+.rename-dialog .modal-header {
+  justify-content: center;
+  border-bottom: 0;
+}
+
+/* Center the name field in the card without stretching it edge to edge. */
+.rename-dialog .text-input {
+  display: block;
+  width: min(100%, 320px);
+  margin-inline: auto;
+}
+
+/* Cancel on the left, save on the right. */
+.rename-dialog .modal-footer {
+  justify-content: space-between;
+  border-top: 0;
+}
+
+.rename-dialog-conflict {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}

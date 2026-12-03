@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react"
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 import { pinyin } from "pinyin-pro"
+
+import { StaggeredEntry, TabSlide } from "../../atoms/index.js"
+import { PresetCard, SearchBar } from "../../molecules/index.js"
 
 import {
   bodyPartName,
@@ -9,8 +12,8 @@ import {
   focusLabel,
   getPreset,
   goalName,
-  groupPresetsByBodyPart,
   POPULAR_PRESET_IDS,
+  PRESET_BODY_PARTS,
   presetBodyPart,
   presetDesc,
   presetName,
@@ -22,18 +25,27 @@ import { normalizeLang } from "../../../utils/locale.js"
 
 import "./ProgramsView.css"
 
-import { PresetCard, SearchBar } from "../../molecules/index.js"
+const PROGRAM_TABS = [
+  { id: "popular", label: "Popular" },
+  { id: "recommended", label: "Recommend" },
+  { id: "goals", label: "Goals" },
+  { id: "bodyparts", label: "Body" },
+  { id: "cardio", label: "Cardio" },
+]
 
-/**
- * Programs tab of the planner (organism): the preset-workout library moved
- * off the home page. Sectioned carousel rows — popular first, then the
- * questionnaire-based recommendation, goal groups (build / strength / fat
- * loss), full-body programs, and finally per-body-part groups. A local
- * search switches the view to a flat results grid.
- */
+const GOAL_CHIPS = [
+  { id: "build", label: (lang) => goalName("build", lang) },
+  { id: "strength", label: (lang) => goalName("strength", lang) },
+  { id: "slim", label: (lang) => goalName("slim", lang) },
+]
 
-// Pinyin matching for Chinese preset names (mirrors exercise search).
-// Compute pinyin on the fly since presets don't have precomputed fields.
+const BODY_PART_CHIPS = () => {
+  const parts = PRESET_BODY_PARTS.filter((p) => p.id !== "cardio")
+  const full = parts.find((p) => p.id === "full-body")
+  const rest = parts.filter((p) => p.id !== "full-body")
+  return full ? [...rest, full] : rest
+}
+
 const getPinyinFields = (nameZh) => {
   if (!nameZh) return { full: "", initials: "" }
   const full = pinyin(nameZh, { toneType: "none", type: "array", v: true }).join("").toLowerCase()
@@ -50,9 +62,6 @@ const matchesPinyin = (preset, q) => {
   return false
 }
 
-// Searchable text of one preset: all language variants of the name/description
-// + localized focus labels + goal + body part + equipment + split. Lowercased
-// once per filter pass.
 const programHaystack = (preset, lang) => [
   presetName(preset, "en"),
   presetName(preset, "zh"),
@@ -69,57 +78,92 @@ const programHaystack = (preset, lang) => [
   equipmentName(preset.equipment, "en"),
   equipmentName(preset.equipment, "zh"),
   equipmentName(preset.equipment, "es"),
-  preset.split, // "full-body", "upper", "lower", "push", "pull"
+  preset.split,
   ...(preset.focus || []).map((f) => focusLabel(f, lang)),
 ].join(" ").toLowerCase()
 
-export const ProgramsView = ({ exercises, questionnaire, onAddPreset, onOpenExercise }) => {
+const sectionsCache = new WeakMap()
+
+const buildProgramSections = (exercises, lang) => {
+  const resolved = new Map()
+  const resolveAll = (list) => list.map((preset) => {
+    const hit = resolved.get(preset.id)
+    if (hit) return hit
+    const next = resolvePreset(preset, exercises || [], lang)
+    resolved.set(preset.id, next)
+    return next
+  })
+  return {
+    popular: resolveAll(POPULAR_PRESET_IDS.map(getPreset).filter(Boolean)),
+    recommended: resolveAll([]),
+  }
+}
+
+const readProgramSectionsCache = (exercises, lang) => {
+  if (!exercises) return undefined
+  return sectionsCache.get(exercises)?.get(lang)
+}
+
+const getProgramSections = (exercises, lang) => {
+  if (!exercises) return buildProgramSections(exercises, lang)
+  let byLang = sectionsCache.get(exercises)
+  if (!byLang) {
+    byLang = new Map()
+    sectionsCache.set(exercises, byLang)
+  }
+  const hit = byLang.get(lang)
+  if (hit) return hit
+  const built = buildProgramSections(exercises, lang)
+  byLang.set(lang, built)
+  return built
+}
+
+export const ProgramsView = ({ exercises, questionnaire, workoutLists = [], onAddPreset, onOpenExercise }) => {
   const { t, i18n } = useTranslation()
   const lang = normalizeLang(i18n.language)
   const [query, setQuery] = useState("")
   const [addingId, setAddingId] = useState(null)
+  const [activeTab, setActiveTab] = useState("popular")
+  const [goalChip, setGoalChip] = useState("build")
+  const [bodyPartChip, setBodyPartChip] = useState("chest")
 
-  const resolveAll = useMemo(
-    () => (list) => list.map((preset) => resolvePreset(preset, exercises || [], lang)),
+  const addedNames = useMemo(
+    () => new Set(
+      (workoutLists || [])
+        .map((list) => String(list?.name ?? "").trim().toLowerCase())
+        .filter(Boolean),
+    ),
+    [workoutLists],
+  )
+  const isPresetAdded = (preset) =>
+    ["en", "zh", "es"].some((locale) => addedNames.has(presetName(preset, locale).trim().toLowerCase()))
+
+  const cachedSections = useMemo(
+    () => readProgramSectionsCache(exercises, lang),
     [exercises, lang],
   )
+  const [builtSections, setBuiltSections] = useState(null)
+  useEffect(() => {
+    if (cachedSections) return undefined
+    const frame = window.requestAnimationFrame(() => {
+      setBuiltSections({ exercises, lang, data: getProgramSections(exercises, lang) })
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [cachedSections, exercises, lang])
 
-  // Section pools. Goal groups / body-part groups / full-body overlap by
-  // design — the same curated program can show under both its goal and its
-  // split, matching how the sections are titled.
-  const popular = useMemo(
-    () => resolveAll(POPULAR_PRESET_IDS.map(getPreset).filter(Boolean)),
-    [resolveAll],
-  )
+  const builtIsCurrent = builtSections
+    && builtSections.exercises === exercises
+    && builtSections.lang === lang
+  const sections = cachedSections || (builtIsCurrent ? builtSections.data : null)
 
   const recommended = useMemo(
-    () => resolveAll(recommendPresets(questionnaire)),
-    [resolveAll, questionnaire],
+    () => recommendPresets(questionnaire).map((preset) => resolvePreset(preset, exercises || [], lang)),
+    [exercises, lang, questionnaire],
   )
 
-  const buildPresets = useMemo(
-    () => resolveAll(PRESETS.filter((p) => p.goal === "build")),
-    [resolveAll],
-  )
-
-  const strengthPresets = useMemo(
-    () => resolveAll(PRESETS.filter((p) => p.goal === "strength")),
-    [resolveAll],
-  )
-
-  const slimPresets = useMemo(
-    () => resolveAll(PRESETS.filter((p) => p.goal === "slim")),
-    [resolveAll],
-  )
-
-  const fullBodyPresets = useMemo(
-    () => resolveAll(PRESETS.filter((p) => presetBodyPart(p) === "full-body")),
-    [resolveAll],
-  )
-
-  const partGroups = useMemo(
-    () => groupPresetsByBodyPart(PRESETS).map((g) => ({ ...g, presets: resolveAll(g.presets) })),
-    [resolveAll],
+  const popular = useMemo(
+    () => (sections?.popular || POPULAR_PRESET_IDS.map(getPreset).filter(Boolean).map((p) => resolvePreset(p, exercises || [], lang))),
+    [sections, exercises, lang],
   )
 
   const handleAdd = async (preset) => {
@@ -135,38 +179,84 @@ export const ProgramsView = ({ exercises, questionnaire, onAddPreset, onOpenExer
 
   const results = useMemo(
     () => hasQuery
-      ? resolveAll(
-          PRESETS.filter((p) => {
-            const q = query.trim().toLowerCase()
-            return programHaystack(p, lang).includes(q) || matchesPinyin(p, q)
-          })
-        )
+      ? PRESETS
+        .filter((p) => {
+          const q = query.trim().toLowerCase()
+          return programHaystack(p, lang).includes(q) || matchesPinyin(p, q)
+        })
+        .map((preset) => resolvePreset(preset, exercises || [], lang))
       : [],
-    [hasQuery, query, resolveAll, lang],
+    [exercises, hasQuery, query, lang],
   )
 
-  const renderRow = (key, title, presets) => (
-    presets.length === 0 ? null : (
-      <section key={key} className="programs-row-section">
-        <h3 className="programs-row-title">{title}</h3>
-        <div className="programs-row">
-          {presets.map((preset) => (
-            <PresetCard
-              key={preset.id}
-              preset={preset}
-              adding={addingId === preset.id}
-              onAdd={handleAdd}
-              onOpenExercise={onOpenExercise}
-            />
-          ))}
-        </div>
-      </section>
-    )
+  // Content presets for current tab/chip
+  const contentPresets = useMemo(() => {
+    if (hasQuery) return []
+    if (activeTab === "popular") return popular
+    if (activeTab === "recommended") return recommended
+    if (activeTab === "goals") {
+      return PRESETS.filter((p) => p.goal === goalChip).map((p) => resolvePreset(p, exercises || [], lang))
+    }
+    if (activeTab === "bodyparts") {
+      return PRESETS
+        .filter((p) => presetBodyPart(p) === bodyPartChip)
+        .map((p) => resolvePreset(p, exercises || [], lang))
+    }
+    if (activeTab === "cardio") {
+      return PRESETS.filter((p) => presetBodyPart(p) === "cardio").map((p) => resolvePreset(p, exercises || [], lang))
+    }
+    return []
+  }, [activeTab, goalChip, bodyPartChip, popular, recommended, exercises, lang, hasQuery])
+
+  const bodyPartChips = BODY_PART_CHIPS()
+
+  // --- indicator measurement ---
+  const tabsRef = useRef([])
+  const trackRef = useRef(null)
+  const indicatorRef = useRef(null)
+  const measureIndicator = useCallback(() => {
+    const btn = tabsRef.current[PROGRAM_TABS.findIndex((t) => t.id === activeTab)]
+    if (!btn || !indicatorRef.current) return
+    // offsetLeft/offsetWidth share the indicator's own origin (the tab strip's
+    // padding box). Rect deltas also included the strip's 1px border, which
+    // nudged the pill off its tab. Round so the border lands on whole pixels.
+    indicatorRef.current.style.left = `${Math.round(btn.offsetLeft)}px`
+    indicatorRef.current.style.width = `${Math.round(btn.offsetWidth)}px`
+  }, [activeTab])
+  useLayoutEffect(() => {
+    measureIndicator()
+    const track = trackRef.current
+    if (!track || typeof ResizeObserver === "undefined") return undefined
+    // Switching tabs swaps the panel, which can add or remove the page's
+    // vertical scrollbar and so resize the tab strip after this render. Watch
+    // the strip and the tabs themselves so the pill always matches its tab.
+    const observer = new ResizeObserver(() => measureIndicator())
+    observer.observe(track)
+    tabsRef.current.forEach((btn) => {
+      if (btn) observer.observe(btn)
+    })
+    return () => observer.disconnect()
+  }, [activeTab, measureIndicator])
+
+  const renderCardList = (list) => (
+    <div className="programs-row">
+      {list.map((preset, i) => (
+        <StaggeredEntry as="div" key={preset.id} index={Math.min(i, 6)} className="programs-card-entry">
+          <PresetCard
+            preset={preset}
+            adding={addingId === preset.id}
+            isAdded={isPresetAdded(preset)}
+            onAdd={handleAdd}
+            onOpenExercise={onOpenExercise}
+          />
+        </StaggeredEntry>
+      ))}
+    </div>
   )
 
   const resultsGrid = hasQuery ? (
     <section className="programs-results">
-      <h3 className="programs-row-title">
+      <h3 className="programs-results-title">
         {t("presets.resultsCount", { count: results.length })}
       </h3>
       {results.length === 0 ? (
@@ -178,6 +268,7 @@ export const ProgramsView = ({ exercises, questionnaire, onAddPreset, onOpenExer
               key={preset.id}
               preset={preset}
               adding={addingId === preset.id}
+              isAdded={isPresetAdded(preset)}
               onAdd={handleAdd}
               onOpenExercise={onOpenExercise}
             />
@@ -187,19 +278,7 @@ export const ProgramsView = ({ exercises, questionnaire, onAddPreset, onOpenExer
     </section>
   ) : null
 
-  const rows = hasQuery ? null : (
-    <>
-      {renderRow("popular", t("presets.popularTitle"), popular)}
-      {renderRow("recommended", t("presets.recommendedTitle"), recommended)}
-      {renderRow("build", t("presets.sectionBuild"), buildPresets)}
-      {renderRow("strength", t("presets.sectionStrength"), strengthPresets)}
-      {renderRow("slim", t("presets.sectionSlim"), slimPresets)}
-      {renderRow("full-body", t("presets.sectionFullBody"), fullBodyPresets)}
-      {partGroups.map((group) =>
-        renderRow(group.part, bodyPartName(group.part, lang), group.presets),
-      )}
-    </>
-  )
+  const contentKey = `${activeTab}-${activeTab === "goals" ? goalChip : activeTab === "bodyparts" ? bodyPartChip : ""}`
 
   return (
     <section className="programs-view">
@@ -213,8 +292,73 @@ export const ProgramsView = ({ exercises, questionnaire, onAddPreset, onOpenExer
         showClear={hasQuery}
         barClassName="programs-search-bar"
       />
+
+      {!hasQuery && (
+        <>
+          <div className="programs-tabs" role="tablist" aria-label={t("presets.tabsAria")}>
+            {/* The track scrolls with the strip; the indicator lives inside it
+                so it travels with the tabs instead of pinning to the strip. */}
+            <div className="programs-tabs-track" ref={trackRef}>
+              <span ref={indicatorRef} className="programs-tabs-indicator" aria-hidden="true" />
+              {PROGRAM_TABS.map((tb, i) => (
+                <button
+                  key={tb.id}
+                  ref={(el) => { tabsRef.current[i] = el }}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === tb.id}
+                  className={`programs-tab ${activeTab === tb.id ? "is-selected" : ""}`}
+                  onClick={() => setActiveTab(tb.id)}
+                >
+                  <span className="programs-tab-label">{tb.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {(activeTab === "goals" || activeTab === "bodyparts") && (
+            <div className="programs-chips">
+              {(activeTab === "goals" ? GOAL_CHIPS : bodyPartChips).map((chip) => {
+                const id = typeof chip === "string" ? chip : chip.id
+                const label = typeof chip === "string"
+                  ? bodyPartName(chip, lang)
+                  : typeof chip.label === "function"
+                    ? chip.label(lang)
+                    : (chip.label ?? bodyPartName(chip.id, lang))
+                if (!label) return null
+                const selected = activeTab === "goals" ? goalChip === id : bodyPartChip === id
+                const onClick = () => {
+                  if (activeTab === "goals") setGoalChip(id)
+                  else setBodyPartChip(id)
+                }
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    className="target-chip"
+                    aria-pressed={selected}
+                    onClick={onClick}
+                  >
+                    {label}
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          <TabSlide activeKey={contentKey} activeIndex={PROGRAM_TABS.findIndex((t) => t.id === activeTab)} className="programs-tab-slide">
+            <div className="programs-tab-panel">
+              {contentPresets.length === 0 ? (
+                <p className="programs-empty">{t("presets.searchEmpty", { query: "" })}</p>
+              ) : (
+                renderCardList(contentPresets)
+              )}
+            </div>
+          </TabSlide>
+        </>
+      )}
+
       {resultsGrid}
-      {rows}
     </section>
   )
-}
+}

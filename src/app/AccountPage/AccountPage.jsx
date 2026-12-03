@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next"
+
 import { AccountView } from "../../components/organisms/index.js"
 import { AuthTemplate } from "../../components/templates/index.js"
 
@@ -17,8 +19,10 @@ export const AccountPage = ({
   onOpenQuestionnaire,
   onOpenPlanSchedule,
 }) => {
+  const { t } = useTranslation()
+
   return (
-    <AuthTemplate banner={banner}>
+    <AuthTemplate banner={banner} pageTitle={user?.name?.trim() || t("nav.accountSettings")}>
       <AccountView
         user={user}
         theme={theme}

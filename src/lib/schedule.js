@@ -68,3 +68,30 @@ export const todayEntry = (schedule, now = new Date()) => {
   }
   return null
 }
+
+// First configured workout in a schedule, before applying today's position.
+// Fixed schedules follow the user's chosen week start; rotation schedules
+// follow the stored loop order. Rest/blank slots and deleted lists are skipped.
+export const firstScheduledWorkout = (schedule, workoutLists = []) => {
+  if (!schedule || typeof schedule !== "object") return null
+  const lists = Array.isArray(workoutLists) ? workoutLists : []
+  const findList = (listId) => (listId ? lists.find((list) => list?.id === listId) ?? null : null)
+
+  if (schedule.mode === "fixed") {
+    for (const weekday of orderedWeekdays(schedule.weekStartsOn)) {
+      const list = findList(schedule.fixed?.[String(weekday)])
+      if (list) return list
+    }
+    return null
+  }
+
+  if (schedule.mode === "rotation") {
+    const entries = Array.isArray(schedule.rotation) ? schedule.rotation : []
+    for (const entry of entries) {
+      const list = entry?.type === "workout" ? findList(entry.listId) : null
+      if (list) return list
+    }
+  }
+
+  return null
+}

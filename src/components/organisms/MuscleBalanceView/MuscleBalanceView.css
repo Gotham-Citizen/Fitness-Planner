@@ -1,40 +1,49 @@
-/* MuscleBalanceView styles — co-located (atomic Phase 4). Imported by MuscleBalanceView.jsx; global cascade. */
-.balance-view { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+/* MuscleBalanceView styles — co-located. Imported by MuscleBalanceView.jsx; global cascade.
+   Desktop layout: ONE scrollbar (the page). The body map is sticky, the list flows naturally. */
 
-.balance-card { background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px 14px; }
+.balance-view { display: flex; flex-direction: column; gap: var(--space-3p5); min-width: 0; }
 
-/* --- Segmented control (openGym-style, mode tabs only) --- */
-.seg { position: relative; display: flex; flex-wrap: nowrap; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 999px; padding: 3px; gap: 0; width: 100%; max-width: 100%; min-width: 0; overflow: hidden; }
+.balance-card { background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--space-3) var(--space-3p5); }
 
-.seg-sel { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 2)); transform: translateX(calc(var(--i, 0) * 100%)); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: 999px; transition: transform 0.25s ease; pointer-events: none; }
+/* Segmented control styles now live in the shared global stylesheet. */
 
-.seg button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; background: transparent; color: var(--text-muted); border-radius: 999px; padding: 6px clamp(4px, 1.5vw, 10px); font-size: clamp(10px, 3.2vw, 13px); cursor: pointer; white-space: nowrap; overflow: hidden; }
-
-.seg button > span { display: block; width: 100%; text-align: center; position: relative; z-index: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
-
-.seg button.on { color: var(--accent); font-weight: 700; }
-
-.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-@media (max-width: 480px) {
-  .seg button { padding-top: 6px; padding-bottom: 6px; font-size: clamp(10px, 3.2vw, 12px); }
+/* Phones: five labels in one row are tight. The track keeps the page's content
+   width — it lines up with the cards above and below, so it cannot drift off
+   centre — and the buttons take a tighter gutter and a smaller face so
+   "Recovering" (and its bold active state) stays on one line. */
+@media (max-width: 639px) {
+  .balance-view .seg button {
+    padding-inline: 2px;
+    /* Bold "Recovering" is the widest label: 11px needs ~61px, which is the
+       slot minus the padding at 375px. Narrower screens step down with vw. */
+    font-size: clamp(10px, 2.95vw, 11px);
+  }
 }
 
-@media (max-width: 360px) {
-  .seg button { letter-spacing: 0; font-size: 10px; padding-left: 4px; padding-right: 4px; }
+/* The 10px floor plus the widest bold label needs the whole slot. */
+@media (max-width: 339px) {
+  .balance-view .seg button {
+    padding-inline: 0;
+  }
 }
 
-.balance-grid { display: grid; grid-template-columns: minmax(280px, 420px) 1fr; gap: 16px; align-items: stretch; min-height: 0; }
+/* --- Map + list grid (mobile-first: single column) --- */
+/* In the volume view the window tabs sit inside the slide layer directly above
+   the grid, where .balance-view's gap cannot reach; keep a small space so the
+   two groups do not stick together. */
+.balance-tabs + .balance-grid { margin-top: var(--space-3); }
 
-.balance-map-wrap { display: flex; flex-direction: column; gap: 8px; align-items: stretch; background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--r-md); padding: 12px; min-height: 0; }
+.balance-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); align-items: start; min-height: 0; }
+
+.balance-map-wrap { display: flex; flex-direction: column; gap: var(--space-2); align-items: stretch; background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--space-3); min-height: 0; order: -1; }
 
 [data-scheme='light'] .balance-map-wrap { background: var(--map-wrap-bg); border-color: var(--map-wrap-border); }
 
 .balance-flip { align-self: center; }
 
-.balance-open-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.balance-open-card { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 
-.balance-open-text h3 { margin: 0 0 2px; }
+.balance-open-text h3 { margin: 0 0 var(--space-0p5); }
 
 .balance-open-text .panel-subtitle { margin: 0; }
 
@@ -42,18 +51,12 @@
 
 .balance-back { align-self: flex-start; }
 
-.balance-lists {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
+.balance-lists { display: flex; flex-direction: column; min-width: 0; }
 
-.balance-lists h3 { margin: 0 0 8px; font-size: 14px; }
+.balance-lists h3 { margin: 0 0 var(--space-2); font-size: 14px; }
 
 /* Prevent click handlers on recovery-row from blocking touch scroll */
-.balance-lists .recovery-row {
-  touch-action: manipulation;
-}
+.balance-lists .recovery-row { touch-action: manipulation; }
 
 .recovery-row-button {
   width: 100%;
@@ -66,7 +69,52 @@
   flex-direction: column;
 }
 
-@media (max-width: 860px) {
-  .balance-grid { grid-template-columns: 1fr; }
-  .balance-map-wrap { order: -1; }
+.recovery-row-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-md); }
+
+/* --- Desktop: map pinned on the left, list flows with the page (no inner scrollbars) --- */
+@media (min-width: 861px) {
+  .balance-grid {
+    grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+    height: auto;
+    align-items: start;
+  }
+
+  .balance-map-wrap {
+    order: 0;
+    position: sticky;
+    top: 16px;
+    align-self: start;
+  }
+
+  /* Keep the whole figure (plus legend and button) inside one viewport */
+  .balance-map-wrap .bodymap { display: flex; justify-content: center; }
+
+  .balance-map-wrap .bm-v {
+    display: block;
+    width: auto;
+    max-width: 100%;
+    height: calc(100vh - 210px);
+    min-height: 360px;
+    max-height: 760px;
+  }
+
+  .balance-lists { overflow: visible; min-height: 0; }
+
+  .balance-lists .recovery-list {
+    overflow: visible;
+    max-height: none;
+    flex: none;
+  }
+}
+
+/* --- Wide desktop: rank list in two columns so the page stays short --- */
+@media (min-width: 1280px) {
+  .balance-grid { grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: var(--space-6); }
+
+  .balance-lists .recovery-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--space-5);
+    row-gap: var(--space-1);
+  }
 }

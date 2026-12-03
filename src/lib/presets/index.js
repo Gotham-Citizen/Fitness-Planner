@@ -2,10 +2,6 @@
 // the live exercise catalog. Barrel for the preset data modules plus the
 // resolution/filter/payload logic used by the Presets browser, the Home
 // showcase, and the plan generator.
-import i18n from "../../utils/i18n.js"
-import { normalizeLang } from "../../utils/locale.js"
-
-import { titleCase } from "../muscles.js"
 import {
   BODY_PART_TARGETS,
   bodyPartName,
@@ -27,6 +23,10 @@ import {
 } from "./goals.js"
 import { SLIM_PRESETS } from "./slim.js"
 import { STRENGTH_PRESETS } from "./strength.js"
+import { titleCase } from "../muscles.js"
+
+import i18n from "../../utils/i18n.js"
+import { normalizeLang } from "../../utils/locale.js"
 
 export {
   BODY_PART_TARGETS,
@@ -243,12 +243,21 @@ export const adjustSlots = (slots, { experience = null, sessionMinutes = null } 
 }
 
 // Build the POST /api/workoutlists payload for one resolved preset day.
+// Accepts both raw presets (slot.exercise is a catalog name) and presets
+// already resolved by resolvePreset (slot.exercise is an exercise object and
+// the original name lives in slot.exerciseName).
+const slotExercise = (slot, catalog) => {
+  const reference = slot?.exercise
+  if (reference && typeof reference === "object") return reference
+  return resolveExercise(catalog, slot?.exerciseName ?? reference)
+}
+
 export const buildListPayload = (preset, exercises, { experience = null, sessionMinutes = null, name = null, lang = "en" } = {}) => {
   const slots = adjustSlots(preset.slots || [], { experience, sessionMinutes })
   const resolved = slots
     .map((slot) => {
-      const ex = resolveExercise(exercises, slot.exercise)
-      if (!ex) return null
+      const ex = slotExercise(slot, exercises)
+      if (!ex?.id) return null
       return {
         exerciseId: ex.id,
         prescribedSets: slot.sets,

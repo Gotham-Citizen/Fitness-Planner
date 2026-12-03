@@ -19,6 +19,9 @@ import "./PageCarousel.css"
 const TAP_SLOP_PX = 10
 // Outer fraction of the track width where a tap pages backwards/forwards.
 const EDGE_TAP_FRACTION = 0.25
+// A tap on a control belongs to that control, not to the carousel's edge tap.
+// Buttons in a page's outer quarter (e.g. PK throw items) must stay clickable.
+const INTERACTIVE_SELECTOR = "button, a, input, textarea, select, label, summary, [role='button'], [contenteditable='true']"
 
 // Outline stroke chevron (16x16 in a 24x24 box, stroke=currentColor) matching
 // the TabIcon aesthetic in MobileTabBar.jsx.
@@ -43,9 +46,11 @@ const ChevronIcon = ({ dir }) => {
 
 // pageLabels — per-dot aria labels (falls back to "n / count").
 // pageTitles — optional per-page heading pinned at the top of the card.
+// frameClassName — extra classes on the card frame, so dots can stay outside it.
 export const PageCarousel = ({
   children,
   className = "",
+  frameClassName = "",
   ariaLabel,
   pageLabels = [],
   pageTitles = [],
@@ -101,6 +106,7 @@ export const PageCarousel = ({
 
   const handlePointerUp = (e) => {
     if (e.pointerType !== "touch" || !multi) return
+    if (e.target?.closest?.(INTERACTIVE_SELECTOR)) return
     const moved = Math.abs(e.clientX - tapRef.current.x) + Math.abs(e.clientY - tapRef.current.y)
     if (moved > TAP_SLOP_PX) return
     const track = trackRef.current
@@ -134,7 +140,7 @@ export const PageCarousel = ({
 
   return (
     <div className={`page-carousel ${className}`.trim()} {...regionProps}>
-      <div className="page-carousel-frame">
+      <div className={`page-carousel-frame${frameClassName ? ` ${frameClassName}` : ""}`}>
         <div
           ref={trackRef}
           className="page-carousel-track"
