@@ -108,8 +108,11 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
   const [memeMode, setMemeMode] = useState("")
   const [error, setError] = useState(null)
   const [loading, setLoading] = useState(false)
+  // Bumped on every submit, so repeating the same error shakes again.
+  const [shakeTick, setShakeTick] = useState(0)
   const previouslyFocusedRef = useRef(null)
   const subtitleRef = useRef(null)
+  const formRef = useRef(null)
 
   // Save focused element on mount, restore on unmount
   useEffect(() => {
@@ -120,6 +123,21 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
       }
     }
   }, [])
+
+  // A failed submit shakes the invalid fields: the class is re-applied each
+  // time so the 420ms animation restarts even for an identical error message.
+  useEffect(() => {
+    if (!error) return
+    const fields = formRef.current?.querySelectorAll('.auth-input[aria-invalid="true"]')
+    if (!fields) return
+    fields.forEach((el) => {
+      el.classList.remove("is-shaking")
+      // Forces a reflow between removal and re-add; without it a repeated
+      // error would leave the finished animation in place.
+      void el.offsetWidth
+      el.classList.add("is-shaking")
+    })
+  }, [error, shakeTick])
 
   // Escape leaves the auth page; it must not silently wipe typed credentials.
   useEffect(() => {
@@ -370,6 +388,8 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
+    // Counts attempts, so failing twice with the same message shakes again.
+    setShakeTick((n) => n + 1)
     if (mode === "login") {
       await handleLogin()
       return
@@ -421,7 +441,9 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
         </section>
 
         <section className="auth-form-panel">
-          <form className="auth-form" onSubmit={handleSubmit}>
+          {/* noValidate: the app owns the error text below the fields (and the
+              shake), instead of the browser's floating validation bubble. */}
+          <form ref={formRef} className="auth-form" onSubmit={handleSubmit} noValidate>
             {!isSignup ? (
               <>
                 <label className="auth-label">

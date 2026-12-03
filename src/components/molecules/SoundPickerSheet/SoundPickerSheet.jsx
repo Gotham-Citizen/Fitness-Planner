@@ -20,8 +20,8 @@ export const SoundPickerSheet = ({ value, onSelect, onClose }) => {
 
   return (
     <BottomSheet label={t("timer.chooseSound")} onClose={onClose}>
-      <h3 className="rir-sheet-title" style={{ marginBottom: "2px" }}>{t("timer.sheetTitle")}</h3>
-        <div className="muted small" style={{ marginBottom: "10px" }}>{t("timer.tapToHear")}</div>
+      <h3 className="rir-sheet-title">{t("timer.sheetTitle")}</h3>
+        <div className="rir-sheet-subtitle">{t("timer.tapToHear")}</div>
         <div className="list menu-list effpick">
           {TIMER_SOUNDS.map((s) => {
             const active = current === s

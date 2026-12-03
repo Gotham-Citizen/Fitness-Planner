@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import { Button } from "../../atoms/index.js"
+import { Button, HoldToDeleteButton } from "../../atoms/index.js"
 import { ModalShell } from "../ModalShell/ModalShell.jsx"
 
 import { deltaColor, formatWeighInDate } from "../../../lib/bodyweightChart.js"
@@ -19,8 +19,8 @@ export const WeighInsModal = ({ groups, unit, deletingId, onDeleteWeighIn, onClo
       titleAs="h3"
       onClose={onClose}
       closeLabel={t("weighins.close")}
-      footer={(
-        <Button onClick={onClose}>
+      footer={(close) => (
+        <Button onClick={close}>
           {t("weighins.done")}
         </Button>
       )}
@@ -45,16 +45,17 @@ export const WeighInsModal = ({ groups, unit, deletingId, onDeleteWeighIn, onClo
                       <li key={w.id} className="bw-history-row">
                         <span className="bw-history-date">{fmt(w.loggedAt)}</span>
                         <span className="bw-history-value">{w.weight} {w.unit}</span>
-                        <Button
+                        <HoldToDeleteButton
                           variant="ghost"
                           size="detail-small"
-                          tone="danger"
-                          onClick={() => onDeleteWeighIn(w.id)}
-                          disabled={deletingId === w.id}
-                          aria-label={t("weighins.deleteAria", { date: fmt(w.loggedAt) })}
+                          tone="danger-text"
+                          onConfirm={() => onDeleteWeighIn(w.id)}
+                          disabled={deletingId != null && deletingId !== w.id}
+                          busy={deletingId === w.id}
+                          ariaLabel={t("weighins.deleteAria", { date: fmt(w.loggedAt) })}
                         >
                           {deletingId === w.id ? t("weighins.deleting") : t("weighins.delete")}
-                        </Button>
+                        </HoldToDeleteButton>
                       </li>
                     ))}
                   </ul>

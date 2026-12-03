@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { Button, GifFrame, TextInput } from "../../atoms/index.js"
+import { BurstButton, Button, GifFrame, TextInput } from "../../atoms/index.js"
 
 import { exerciseName, mediaUrl } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
@@ -10,7 +10,7 @@ import { normalizeLang } from "../../../utils/locale.js"
 import "./WorkoutListsView.css"
 
 
-export const WorkoutListsView = ({ workoutLists, onRemoveList, onOpenExercise, onCreateList, onRenameList, onEditWorkout, onAddExercises, onStartSession, onHistory, startingSession, showGoalsPrompt, onOpenQuestionnaire, onOpenPresets }) => {
+export const WorkoutListsView = ({ workoutLists, onOpenExercise, onCreateList, onRenameList, onEditWorkout, onAddExercises, onStartSession, onHistory, startingSession, showGoalsPrompt, onOpenQuestionnaire, onOpenPresets }) => {
   const { t, i18n } = useTranslation()
   const lang = normalizeLang(i18n.language)
   const [showCreate, setShowCreate] = useState(false)
@@ -173,12 +173,15 @@ export const WorkoutListsView = ({ workoutLists, onRemoveList, onOpenExercise, o
                   </Button>
                   {list.exercises.length > 0 && (
                     <>
-                      <Button
-                        onClick={() => onStartSession(list)}
+                      <BurstButton
+                        burstDelay={750}
                         disabled={startingSession}
+                        onClick={() => onStartSession(list)}
                       >
-                        {startingSession ? t("lists.starting") : (<><span className="wl-full">{t("lists.start")}</span><span className="wl-short" aria-hidden="true">{t("lists.startShort")}</span></>)}
-                      </Button>
+                        {startingSession
+                          ? t("lists.starting")
+                          : (<><span className="wl-full">{t("lists.start")}</span><span className="wl-short" aria-hidden="true">{t("lists.startShort")}</span></>)}
+                      </BurstButton>
                       <Button
                         variant="ghost"
                         onClick={() => onHistory(list)}
@@ -188,14 +191,6 @@ export const WorkoutListsView = ({ workoutLists, onRemoveList, onOpenExercise, o
                       </Button>
                     </>
                   )}
-                  <Button
-                    variant="icon"
-                    tone="danger"
-                    onClick={() => onRemoveList(list.id)}
-                    aria-label={t("lists.deleteAria", { name: list.name })}
-                  >
-                    ✕
-                  </Button>
                 </div>
               </div>
               {list.exercises.length === 0 ? (

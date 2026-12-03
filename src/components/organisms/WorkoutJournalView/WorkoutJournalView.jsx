@@ -2,7 +2,10 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { Button } from "../../atoms/index.js"
+// Hooks
+import { useCountUp } from "../../../hooks/index.js"
+
+import { Button, StaggeredEntry } from "../../atoms/index.js"
 import { PersonalRecordsCard } from "../PersonalRecordsCard/PersonalRecordsCard.jsx"
 
 import { sessionEffortBadge } from "../../../lib/effort.js"
@@ -13,6 +16,9 @@ import { localeFromI18n } from "../../../utils/locale.js"
 import "./WorkoutJournalView.css"
 
 const WEEKDAY_SEED_SUNDAY = new Date(2024, 0, 7, 12, 0, 0)
+
+// Counters land on one decimal; values arrive from the journal already rounded.
+const round1 = (v) => Math.round(v * 10) / 10
 
 // Tile header icons (24x24). sets/weight/progressed are stroke-based paths
 // vendored from openGym's frontend/src/components/Icon.jsx (AGPL-3.0, by
@@ -120,6 +126,12 @@ export const WorkoutJournalView = ({
   const week = useMemo(() => weekStats(groups), [groups])
   const delta30 = useMemo(() => trailing30dWeightDelta(weighIns, weightUnit), [weighIns, weightUnit])
   const progressed = useMemo(() => trailing30dProgressedCount(sessions), [sessions])
+
+  // Data awakening: the four tiles' metrics climb from 0, one after another.
+  const setsCount = useCountUp(week.setsThisWeek, { duration: 760, delay: 120 })
+  const doneCount = useCountUp(week.doneThisWeek, { duration: 760, delay: 200 })
+  const deltaCount = useCountUp(delta30 ?? 0, { duration: 760, delay: 280 })
+  const progressedCount = useCountUp(progressed, { duration: 760, delay: 360 })
   const weekdays = useMemo(
     () =>
       Array.from({ length: 7 }, (_, i) => {
@@ -155,29 +167,32 @@ export const WorkoutJournalView = ({
         <h2 className="workouts-title journal-title">{t("journal.title")}</h2>
       </div>
 
+      <StaggeredEntry index={0} step={50}>
       <div className="journal-tiles" role="status">
         <div className="journal-cal-card journal-tile">
           <span className="journal-tile-top"><TileIcon name="sets" /><span>{t("journal.sets")}</span></span>
-          <span className="journal-tile-value">{week.setsThisWeek}</span>
+          <span className="journal-tile-value">{Math.round(setsCount)}</span>
           <span className="journal-tile-sub">{t("journal.setsWeek")}</span>
         </div>
         <div className="journal-cal-card journal-tile">
           <span className="journal-tile-top"><TileIcon name="workouts" /><span>{t("journal.workouts")}</span></span>
-          <span className="journal-tile-value">{week.doneThisWeek}</span>
+          <span className="journal-tile-value">{Math.round(doneCount)}</span>
           <span className="journal-tile-sub">{t("journal.workoutsWeek")}</span>
         </div>
         <div className="journal-cal-card journal-tile">
           <span className="journal-tile-top"><TileIcon name="weight" /><span>{t("journal.bodyWeight")}</span></span>
-          <span className="journal-tile-value">{delta30 === null ? "—" : `${delta30 > 0 ? "+" : ""}${delta30} ${weightUnit}`}</span>
+          <span className="journal-tile-value">{delta30 === null ? "—" : `${deltaCount > 0 ? "+" : ""}${round1(deltaCount)} ${weightUnit}`}</span>
           <span className="journal-tile-sub">{t("journal.in30d")}</span>
         </div>
         <div className="journal-cal-card journal-tile">
           <span className="journal-tile-top"><TileIcon name="progressed" /><span>{t("journal.progressed")}</span></span>
-          <span className="journal-tile-value">{progressed}</span>
+          <span className="journal-tile-value">{Math.round(progressedCount)}</span>
           <span className="journal-tile-sub">{t("journal.progressedSub")}</span>
         </div>
       </div>
+      </StaggeredEntry>
 
+      <StaggeredEntry index={1} step={50}>
       <div className="journal-cal-card journal-calendar-card">
         <div className="journal-cal-nav">
           <span className="journal-month-label">{monthLabel}</span>
@@ -248,7 +263,9 @@ export const WorkoutJournalView = ({
           </div>
         )}
       </div>
+      </StaggeredEntry>
 
+      <StaggeredEntry index={2} step={50}>
       <div className="journal-cal-card journal-streak-card" role="status">
         <div className="journal-streak-main">
           <span className="journal-streak-icon" aria-hidden="true">🔥</span>
@@ -265,7 +282,9 @@ export const WorkoutJournalView = ({
           {t("journal.streakViewMore")}
         </Button>
       </div>
+      </StaggeredEntry>
 
+      <StaggeredEntry index={3} step={50}>
       <div className="journal-day-detail">
         {!selectedDateKey ? (
           <div className="journal-cal-card">
@@ -307,13 +326,17 @@ export const WorkoutJournalView = ({
           </>
         )}
       </div>
+      </StaggeredEntry>
 
+      <StaggeredEntry index={4} step={50}>
       <PersonalRecordsCard
         sessions={sessions}
         exercises={exercises}
         onViewMore={onOpenPersonalRecords}
       />
+      </StaggeredEntry>
 
+      <StaggeredEntry index={5} step={50}>
       <div className="balance-card balance-open-card journal-history-card">
         <div className="balance-open-text">
           <h3>{t("journal.workoutHistory")}</h3>
@@ -323,6 +346,7 @@ export const WorkoutJournalView = ({
           {t("journal.historyAction")}
         </Button>
       </div>
+      </StaggeredEntry>
     </section>
   )
 }

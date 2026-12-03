@@ -2,6 +2,9 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+// Hooks
+import { useCountUp, useInView } from "../../../hooks/index.js"
+
 import { Button, FieldError, LineChart, TextInput } from "../../atoms/index.js"
 import { ChartPanel, RangeTabs, WeighInsModal } from "../../molecules/index.js"
 
@@ -24,6 +27,8 @@ const RANGES = [
   { id: 365, key: "bw.range1Y" },
   { id: 0, key: "bw.rangeAll" },
 ]
+
+const round1 = (v) => Math.round(v * 10) / 10
 
 export const BodyweightCard = ({
   user,
@@ -51,6 +56,9 @@ export const BodyweightCard = ({
   const points = useMemo(() => weighInPoints(weighIns, unit), [weighIns, unit])
   const windowed = useMemo(() => pointsInRange(points, range), [points, range])
   const current = points.length ? points[points.length - 1] : null
+  // Data awakening: the run starts when the card is scrolled into view.
+  const [cardRef, awake] = useInView()
+  const currentCount = useCountUp(current?.y ?? 0, { duration: 950, delay: 160, start: awake })
   const groups = useMemo(() => weeklyGroups(weighIns, unit), [weighIns, unit])
   // Week-over-week change of the current week's average (null until 2 weeks).
   const change = groups.length > 0 ? groups[0].delta : null
@@ -126,7 +134,11 @@ export const BodyweightCard = ({
   }
 
   return (
-    <section className="balance-card metric-card" aria-label={t("bw.title")}>
+    <section
+      ref={cardRef}
+      className={`balance-card metric-card${awake ? " is-awake" : ""}`}
+      aria-label={t("bw.title")}
+    >
       <div className="metric-card-head">
         <div>
           <h3>{t("bw.title")}</h3>
@@ -134,7 +146,7 @@ export const BodyweightCard = ({
             <p className="panel-subtitle">{t("bw.loading")}</p>
           ) : current ? (
             <p className="panel-subtitle">
-              <span className="metric-current">{current.y} {unit}</span>
+              <span className="metric-current">{round1(currentCount)} {unit}</span>
               {change !== null && (
                 <span className="metric-delta" style={{ color: deltaColor(change) }}>
                   {" "}({change > 0 ? "+" : ""}{change} {unit}{t("bw.perWeek")})
@@ -250,7 +262,7 @@ export const BodyweightCard = ({
           />
           {windowed.length > 0 ? (
             <ChartPanel ariaLabel={t("bw.chartAria", { n: windowed.length })}>
-              <LineChart points={windowed} goal={goalDisplay} unit={unit} locale={locale} />
+              <LineChart points={windowed} goal={goalDisplay} unit={unit} locale={locale} animate={awake} />
             </ChartPanel>
           ) : (
             <p className="balance-hint">{t("bw.noInRange")}</p>

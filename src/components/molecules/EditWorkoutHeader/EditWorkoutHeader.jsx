@@ -1,130 +1,101 @@
+// React
 import { useState } from "react"
 
+// Libraries
 import { useTranslation } from "react-i18next"
 
-import { Button, TextInput } from "../../atoms/index.js"
-import { ConfirmDialog } from "../ConfirmDialog/ConfirmDialog.jsx"
+// Components
+import { RenameDialog } from "../RenameDialog/RenameDialog.jsx"
 
+// Styles
 import "./EditWorkoutHeader.css"
 
-export const EditWorkoutHeader = ({ list, onClose, onRename }) => {
+export const EditWorkoutHeader = ({ list, onBack, onRename }) => {
   const { t } = useTranslation()
   const [renaming, setRenaming] = useState(false)
-  const [nameDraft, setNameDraft] = useState("")
-  const [busy, setBusy] = useState(false)
-  const [pendingConflict, setPendingConflict] = useState(null)
-
-  const startRename = () => {
-    setNameDraft(list.name)
-    setPendingConflict(null)
-    setRenaming(true)
-  }
-
-  const cancelRename = () => {
-    setRenaming(false)
-    setNameDraft("")
-    setPendingConflict(null)
-  }
-
-  const commitRename = async () => {
-    const trimmed = nameDraft.trim()
-    if (!trimmed || !onRename || busy) return
-    if (trimmed === list.name) {
-      cancelRename()
-      return
-    }
-    setBusy(true)
-    try {
-      const result = await onRename(list.id, trimmed, {
-        checkConflict: true,
-        ignoreId: list.id,
-      })
-      if (result?.status === "conflict") {
-        setPendingConflict(result)
-        return
-      }
-      if (result) cancelRename()
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const confirmConflict = async () => {
-    const pending = pendingConflict
-    if (!pending || !onRename || busy) return
-    setBusy(true)
-    try {
-      const updated = await onRename(list.id, pending.proposed)
-      if (updated) cancelRename()
-      else setPendingConflict(null)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  const handleNameKeyDown = (event) => {
-    if (event.nativeEvent?.isComposing || event.nativeEvent?.keyCode === 229) return
-    if (event.key === "Enter") {
-      event.preventDefault()
-      commitRename()
-    } else if (event.key === "Escape") {
-      event.preventDefault()
-      cancelRename()
-    }
-  }
 
   return (
     <header className="edit-workout-header">
       <button
         type="button"
         className="edit-workout-back"
-        onClick={onClose}
-        aria-label={t("editWorkout.closeEditor")}
+        onClick={onBack}
+        aria-label={t("common.back")}
       >
-        ←
-      </button>
-      {renaming ? (
-        <div className="edit-workout-rename">
-          <TextInput
-            autoFocus
-            value={nameDraft}
-            onChange={(event) => setNameDraft(event.target.value)}
-            onKeyDown={handleNameKeyDown}
-            aria-label={t("editWorkout.renameAria")}
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          width="1.2em"
+          height="1.2em"
+          fill="none"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path
+            d="M15 4.5 7.5 12l7.5 7.5"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           />
-          <Button onClick={commitRename} disabled={!nameDraft.trim() || busy}>
-            {busy ? t("lists.renaming") : t("editWorkout.saveName")}
-          </Button>
-          <Button variant="ghost" onClick={cancelRename} disabled={busy}>
-            {t("lists.cancel")}
-          </Button>
-        </div>
-      ) : (
-        <>
-          <h1 id="edit-workout-title" className="edit-workout-title">
-            {t("editWorkout.title", { name: list.name })}
-          </h1>
-          <Button
-            variant="ghost"
-            onClick={startRename}
-            aria-label={t("editWorkout.renameAria")}
+        </svg>
+      </button>
+
+      <div className="edit-workout-title-group">
+        <h1 id="edit-workout-title" className="edit-workout-title">
+          {list.name}
+        </h1>
+        {/* 纯图标按钮：只留 SVG */}
+        <button
+          type="button"
+          className="edit-workout-rename-button"
+          onClick={() => setRenaming(true)}
+          aria-label={t("editWorkout.renameAria")}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="-1 -1 26 26"
+            width="1.15em"
+            height="1.15em"
+            fill="none"
+            aria-hidden="true"
+            focusable="false"
           >
-            {t("editWorkout.rename")}
-          </Button>
-        </>
-      )}
-      {pendingConflict && (
-        <ConfirmDialog
-          title={t("editWorkout.rename")}
-          message={t("lists.wantRename", {
-            from: list.name,
-            to: pendingConflict.proposed,
-          })}
-          confirmLabel={busy ? t("lists.renaming") : t("lists.yesRename")}
-          cancelLabel={t("lists.keepName", { name: list.name })}
-          busy={busy}
-          onConfirm={confirmConflict}
-          onCancel={() => setPendingConflict(null)}
+            <path
+              d="M11 4H5C3.34315 4 2 5.34315 2 7V19C2 20.6569 3.34315 22 5 22H17C18.6569 22 20 20.6569 20 19V13"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+
+            <g transform="translate(15.5, 8.5) rotate(-45) translate(-15.5, -8.5)">
+              <path
+                d="M7.5 6.3H18.5V10.7H7.5L4.5 8.5L7.5 6.3Z"
+                fill="currentColor"
+                stroke="currentColor"
+                strokeWidth="0.6"
+                strokeLinejoin="round"
+              />
+              <path
+                d="M20.2 6.3H22C23.215 6.3 24.2 7.28497 24.2 8.5C24.2 9.71503 23.215 10.7 22 10.7H20.2V6.3Z"
+                fill="currentColor"
+                stroke="currentColor"
+                strokeWidth="0.6"
+                strokeLinejoin="round"
+              />
+            </g>
+          </svg>
+        </button>
+      </div>
+
+      {renaming && (
+        <RenameDialog
+          currentName={list.name}
+          onRename={(name, options) =>
+            onRename?.(list.id, name, { ...options, ignoreId: list.id })
+          }
+          onClose={() => setRenaming(false)}
         />
       )}
     </header>

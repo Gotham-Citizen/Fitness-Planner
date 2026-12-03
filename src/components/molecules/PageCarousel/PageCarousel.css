@@ -5,9 +5,14 @@
   position: relative;
 }
 
-/* Frame — chevron anchor; consumers style this as the card surface. */
+/* Frame — chevron anchor; consumers style this as the card surface. The
+   pages past the first sit to the right of the visible page, and Chrome counts
+   that layout overflow towards the page's horizontal scroll width even inside
+   the track's own scroller. Clipping the frame keeps the card's width from
+   widening the document. */
 .page-carousel-frame {
   position: relative;
+  overflow: clip;
 }
 
 /* Track — native scroll-snap paging; the scrollbar stays invisible. */

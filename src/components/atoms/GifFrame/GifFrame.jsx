@@ -57,7 +57,7 @@ const GifCanvas = ({ src, alt = "" }) => {
     }
   }, [src])
 
-  if (failed) return <img className="gif-frame" src={src} alt={alt} loading="lazy" />
+  if (failed) return <img className="gif-frame" src={src} alt={alt} loading="lazy" draggable={false} />
 
   return (
     <canvas
@@ -105,6 +105,6 @@ export const GifFrame = ({ src, alt = "" }) => {
 
   if (!src) return null
   if (state.frame === CANVAS_FLAG) return <GifCanvas src={src} alt={alt} />
-  if (state.frame) return <img className="gif-frame" src={state.frame} alt={alt} />
+  if (state.frame) return <img className="gif-frame" src={state.frame} alt={alt} draggable={false} />
   return null
 }

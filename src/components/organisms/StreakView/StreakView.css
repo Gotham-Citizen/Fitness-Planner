@@ -75,10 +75,31 @@
 }
 .streak-done:focus-visible { outline: 3px solid var(--streak-accent); outline-offset: 3px; }
 
+/* Opened from the journal: a back button in the upper left instead of the
+   post-workout Done, mirroring the history workout summary. It sits above the
+   card, not inside it. */
+/* No horizontal padding: the button's left edge lines up with the card's
+   outer left border, not with the content inside it. The page's top padding
+   moves to the card instead, which keeps the topbar right under the app
+   header. */
+.streak-topbar {
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 0 var(--space-3);
+  display: flex;
+  align-items: center;
+}
+
+.streak-back {
+  flex: 0 0 auto;
+}
+.streak-back:focus-visible { outline: 3px solid var(--streak-accent); outline-offset: 3px; }
+
 /* 640px and up: card floats on the page with gutters left and right. */
 @media (min-width: 640px) {
-  .streak-page { padding: var(--space-8) var(--space-6); }
-  .streak-wrap { max-width: 600px; padding: var(--space-10) var(--space-8) var(--space-8); border: 1px solid var(--streak-border); border-radius: var(--r-lg); box-shadow: var(--card-shadow); }
+  .streak-page { padding: 0 var(--space-6) var(--space-8); }
+  .streak-topbar { max-width: 600px; }
+  .streak-wrap { max-width: 600px; margin-top: var(--space-8); padding: var(--space-10) var(--space-8) var(--space-8); border: 1px solid var(--streak-border); border-radius: var(--r-lg); box-shadow: var(--card-shadow); }
   .streak-num { font-size: 96px; }
   .streak-sub { max-width: 359px; }
   .streak-fact { max-width: 420px; }
@@ -87,6 +108,7 @@
 
 /* 900px and up: two columns, hero left, progress right. */
 @media (min-width: 900px) {
+  .streak-topbar { max-width: 860px; }
   .streak-wrap { max-width: 860px; padding: var(--space-12) var(--space-12) var(--space-10); grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-12); align-items: center; }
   .streak-foot { grid-column: 1 / -1; }
   .streak-fact { max-width: 520px; }
@@ -94,8 +116,9 @@
 
 /* 1024px and up: roomier cards, larger dots. */
 @media (min-width: 1024px) {
-  .streak-page { padding: var(--space-12) var(--space-10); }
-  .streak-wrap { max-width: 960px; column-gap: var(--space-16); }
+  .streak-page { padding: 0 var(--space-10) var(--space-12); }
+  .streak-topbar { max-width: 960px; }
+  .streak-wrap { max-width: 960px; margin-top: var(--space-12); column-gap: var(--space-16); }
   .streak-num { font-size: 112px; }
   .streak-card { padding: var(--space-6) var(--space-5); }
   .streak-dot { width: 52px; height: 52px; }
@@ -104,8 +127,9 @@
 
 /* 1440px and up: content stays centered with wide empty margins. */
 @media (min-width: 1440px) {
-  .streak-page { padding: var(--space-16) var(--space-20); }
-  .streak-wrap { max-width: 1120px; column-gap: var(--space-20); padding: var(--space-16) 72px var(--space-14); }
+  .streak-page { padding: 0 var(--space-20) var(--space-16); }
+  .streak-topbar { max-width: 1120px; }
+  .streak-wrap { max-width: 1120px; margin-top: var(--space-16); column-gap: var(--space-20); padding: var(--space-16) 72px var(--space-14); }
   .streak-num { font-size: 128px; }
   .streak-unit { font-size: 24px; }
   .streak-sub { max-width: 400px; font-size: 18px; }

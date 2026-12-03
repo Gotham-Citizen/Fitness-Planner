@@ -13,3 +13,10 @@
 }
 
 .journal-cards .metric-card { max-width: none; margin: 0; }
+
+/* Desktop drops the tab-bar clearance from .app-main, which left the last
+   card (effort) touching the bottom edge. Give the column its own breathing
+   room there. */
+@media (min-width: 1024px) {
+  .journal-cards { padding-bottom: var(--space-6); }
+}

@@ -193,8 +193,8 @@ export const SavePanel = ({ exercise, workoutLists, onAddToList, onCreateList, o
       titleClassName="save-panel-exercise"
       onClose={onClose}
       closeLabel={t("save.close")}
-      footer={(
-        <Button onClick={onClose}>
+      footer={(close) => (
+        <Button onClick={close}>
           {t("save.done")}
         </Button>
       )}

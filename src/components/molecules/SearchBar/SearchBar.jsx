@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
 import { Button, TextInput } from "../../atoms/index.js"
 
@@ -26,9 +26,21 @@ export const SearchBar = ({
   autoFocus = false,
   barClassName = "",
   inputRef = null,
+  error = "",
 }) => {
   const [draft, setDraft] = useState(value)
+  const errorId = useId()
   const composingRef = useRef(false)
+  const [shaking, setShaking] = useState(false)
+  useEffect(() => {
+    if (!error) {
+      const t0 = setTimeout(() => setShaking(false), 0)
+      return () => clearTimeout(t0)
+    }
+    const t1 = setTimeout(() => setShaking(true), 0)
+    const t2 = setTimeout(() => setShaking(false), 420)
+    return () => { clearTimeout(t1); clearTimeout(t2) }
+  }, [error])
 
   // Follow external resets (clear button, view switches) when not composing.
   useEffect(() => {
@@ -39,7 +51,7 @@ export const SearchBar = ({
     <div className={["planner-search", barClassName].filter(Boolean).join(" ")}>
       <TextInput
         type="text"
-        className="planner-search-input"
+        className={`planner-search-input${error ? " is-error" : ""}${shaking ? " is-shaking" : ""}`}
         inputRef={inputRef}
         value={draft}
         onChange={(e) => {
@@ -59,12 +71,15 @@ export const SearchBar = ({
         placeholder={placeholder}
         aria-label={ariaLabel}
         autoFocus={autoFocus}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
       />
       {showClear && (
         <Button variant="ghost" onClick={onClear}>
           {clearLabel}
         </Button>
       )}
+      {error && <p id={errorId} className="planner-search-error" role="alert">{error}</p>}
     </div>
   )
 }

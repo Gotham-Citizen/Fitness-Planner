@@ -11,6 +11,7 @@ import { streakSnapshotFromSessions } from "../lib/journal.js"
  * synthetic list so the shared summary renderer has exercise metadata.
  */
 export const useHistoryActions = ({
+  reportPkFinish,
   allSessions,
   setAllSessions,
   setSessionTick,
@@ -114,8 +115,21 @@ export const useHistoryActions = ({
     setView("streak")
   }
 
-  // Bottom Done on the streak page: back to where the page was opened from.
-  const handleDoneStreak = () => {
+  // Bottom Done on the streak page: report the PK result first when this
+  // workout belongs to a match, then back to where the page was opened from.
+  const handleDoneStreak = async () => {
+    if (streakReturnView === "pk-result") {
+      try {
+        await reportPkFinish?.()
+        setView("pk-result")
+      } catch (err) {
+        console.error(err)
+        showError(translate("pk.finishError"))
+        setPostFinishGuard(false)
+        setView("workouts")
+      }
+      return
+    }
     setStreakSnapshot({ weeks: 0, totalDays: 0 })
     setPostFinishGuard(false)
     setView(streakReturnView === "journal" ? "journal" : "workouts")

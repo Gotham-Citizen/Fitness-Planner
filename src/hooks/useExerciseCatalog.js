@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 
 // Utils
 import { fetchExercise, fetchExercises } from "../lib/index.js"
+import { forgetMorphSource, runMorphUpdate, runReturnMorph } from "../lib/morph.js"
 import { buildHierarchy, findExercise, searchExercises, titleCase } from "../lib/muscles.js"
 import { appendViewedTarget, loadViewedTargets } from "../lib/recent.js"
 import { normalizeLang } from "../utils/index.js"
@@ -129,16 +130,28 @@ export const useExerciseCatalog = ({ authenticated, language, showError, transla
 
   const handleSelectExercise = async (ex) => {
     if (!ex) return
-    openPlannerExercises()
-    setSelectedExercise(ex)
+    // Every state change belongs inside the morph update. Flushing the tab
+    // switch before startViewTransition would re-render (and re-mount) the
+    // card list before the old snapshot is taken, so the tapped card — and
+    // the names it carries — would be gone and the first tap would just cut
+    // to the detail page. The fetch below stays outside the transition so it
+    // never delays the snapshot.
+    runMorphUpdate(() => {
+      openPlannerExercises()
+      setSelectedExercise(ex)
+    })
     if (ex.category && ex.target) logViewedTarget(ex.category, ex.target)
     const full = await withExerciseDetails(ex)
     if (full !== ex) setSelectedExercise((prev) => (prev && prev.id === ex.id ? full : prev))
   }
 
-  const handleCloseDetail = () => setSelectedExercise(null)
+  // Back is the same morph, reversed: the detail shrinks into the card it grew
+  // out of. PagePush reads the pending mark and swaps layers without sliding.
+  const handleCloseDetail = () => runReturnMorph(() => setSelectedExercise(null))
 
   const handleOpenFromWorkout = async (snapshot) => {
+    // Opened from a session, not from a card: there is no card to shrink into.
+    forgetMorphSource()
     const base = findExercise(exercises || [], snapshot.id) || snapshot
     setSelectedExercise(base)
     const full = await withExerciseDetails(base)

@@ -86,9 +86,75 @@ const TabIcon = ({ name }) => {
  * on larger viewports. `active` is one of the tab ids; `onNavigate` receives
  * the tab id and maps to the App's existing view navigation.
  */
+// Horizontal travel (px) before a press on the bar turns into a drag.
+const DRAG_START_PX = 6
+// Vertical travel that means "this was a page scroll, not a tab drag".
+const DRAG_CANCEL_PX = 24
+
+const clampIndex = (n, max) => Math.min(max, Math.max(0, n))
+
 export const MobileTabBar = ({ active, onNavigate }) => {
   const { t } = useTranslation()
   const tabsRef = useRef([])
+  const barRef = useRef(null)
+  const dragRef = useRef(null)
+
+  // Segment under the pointer: the buttons share the bar width equally, so the
+  // index is just the horizontal position scaled by the tab count.
+  const indexAt = (clientX) => {
+    const rect = barRef.current?.getBoundingClientRect()
+    if (!rect || rect.width <= 0) return null
+    return clampIndex(Math.floor(((clientX - rect.left) / rect.width) * TABS.length), TABS.length - 1)
+  }
+
+  // Press and drag: the selection follows the pointer, crossing Home → Build →
+  // Workouts (and back) without waiting for a release. Taps still navigate
+  // through the button's own click handler.
+  const handlePointerDown = (event) => {
+    if (event.button != null && event.button > 0) return
+    dragRef.current = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      index: indexAt(event.clientX),
+      active: false,
+    }
+  }
+
+  const handlePointerMove = (event) => {
+    const drag = dragRef.current
+    if (!drag || event.pointerId !== drag.id) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    if (!drag.active) {
+      // Vertical movement keeps the page scroll; abandon the drag.
+      if (Math.abs(dy) > DRAG_CANCEL_PX && Math.abs(dy) > Math.abs(dx)) {
+        dragRef.current = null
+        return
+      }
+      if (Math.abs(dx) < DRAG_START_PX || Math.abs(dx) <= Math.abs(dy)) return
+      drag.active = true
+      try {
+        barRef.current?.setPointerCapture?.(event.pointerId)
+      } catch {
+        // Capture is optional: the drag keeps tracking without it.
+      }
+    }
+    const next = indexAt(event.clientX)
+    if (next == null || next === drag.index) return
+    drag.index = next
+    onNavigate(TABS[next].id)
+  }
+
+  const endDrag = (event) => {
+    const drag = dragRef.current
+    if (!drag) return
+    if (event && event.pointerId !== drag.id) return
+    dragRef.current = null
+    if (barRef.current?.hasPointerCapture?.(drag.id)) {
+      barRef.current.releasePointerCapture(drag.id)
+    }
+  }
 
   const handleKeyDown = (e, index) => {
     let newIndex
@@ -109,7 +175,16 @@ export const MobileTabBar = ({ active, onNavigate }) => {
   }
 
   return (
-    <nav className="mobile-tabbar" role="tablist" aria-label={t("common.primary")}>
+    <nav
+      ref={barRef}
+      className="mobile-tabbar"
+      role="tablist"
+      aria-label={t("common.primary")}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+    >
       {TABS.map((tab, index) => {
         const isSelected = active === tab.id
         return (

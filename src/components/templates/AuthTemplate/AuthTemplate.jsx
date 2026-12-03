@@ -1,4 +1,5 @@
-import { BackToTop } from "../../atoms/index.js"
+// Components
+import { BackToTop, ScrollArea } from "../../atoms/index.js"
 
 /**
  * Single-column layout (template): banner + centered content, no sidebar.
@@ -8,11 +9,11 @@ import { BackToTop } from "../../atoms/index.js"
 export const AuthTemplate = ({ banner, pageTitle, children }) => {
   return (
     <div className="app-body">
-      <main className="app-main" id="main-content">
+      <ScrollArea id="main-content">
         {pageTitle ? <h1 className="visually-hidden">{pageTitle}</h1> : null}
         {banner}
         {children}
-      </main>
+      </ScrollArea>
       <BackToTop />
     </div>
   )

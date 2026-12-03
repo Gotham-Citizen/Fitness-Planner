@@ -1,5 +1,5 @@
 // React
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 
 // Utils
 import { fetchAllSessions as fetchAllUserSessions, fetchSessionsForList } from "../lib/index.js"
@@ -11,6 +11,11 @@ import { classifySets } from "../lib/setValidation.js"
 
 // Constants
 const RECOVERY_VIEWS = ["workouts", "journal", "balance", "structural-balance", "personal-records", "streak"]
+
+// The randomly picked nudge media is cached for the lifetime of the mounted
+// app. Navigating between tabs reuses it; a full reload (or app restart) picks
+// a new one. Keyed by user so logout/login never leaks a reaction across users.
+let loadedNudge = null
 
 /**
  * Shared session cache: recovery data, inactivity nudge, recent-muscle rows,
@@ -36,7 +41,7 @@ export const useSessionData = ({
   const [sessionTick, setSessionTick] = useState(0)
   const [recoveryKey, setRecoveryKey] = useState(null)
   const [inactiveNudge, setInactiveNudge] = useState(null)
-  const nudgeStartedRef = useRef(false)
+  const [sessionNudgeStarted, setSessionNudgeStarted] = useState(false)
 
   // Actions
   const fetchAllSessions = useCallback(() => {
@@ -53,6 +58,21 @@ export const useSessionData = ({
 
   // Values
   const recoveryCacheKey = `${workoutLists.map((l) => l.id).join(",")}#${sessionTick}`
+  // Leaving a session flips `view`, so the flag derives false without an
+  // effect and without reading a ref during render.
+  const nudgeStarted = view === "session" && sessionNudgeStarted
+  // A finished workout bumps sessionTick. Keying the cache to it means the
+  // nudge is re-evaluated after training but survives ordinary tab switches.
+  const cachedReaction = loadedNudge
+    && loadedNudge.userId === user?.id
+    && loadedNudge.sessionTick === sessionTick
+    ? loadedNudge.reaction
+    : null
+  const visibleInactiveNudge = inactiveNudge ?? (
+    view === "home" && authenticated && !nudgeStarted && cachedReaction
+      ? { userId: user.id, reaction: cachedReaction }
+      : null
+  )
 
   useEffect(() => {
     if (!RECOVERY_VIEWS.includes(view) || recoveryKey === recoveryCacheKey) return
@@ -72,16 +92,17 @@ export const useSessionData = ({
     }
   }, [view, recoveryCacheKey, recoveryKey, fetchAllSessions])
 
-  // Leaving an unfinished session (any exit path) restores the nudge.
-  // Declared before the nudge effect so a same-render exit to Home re-shows it.
-  useEffect(() => {
-    if (view !== "session") nudgeStartedRef.current = false
-  }, [view])
-
   // Inactivity nudge — rechecked every time Home is entered, until a workout
-  // is started. No per-day suppression: an ignored nudge comes back on visit.
+  // is started. The media itself is picked once per app load: tab switches
+  // reuse the cached reaction instead of reshuffling it on every visit.
   useEffect(() => {
-    if (!authLoaded || !authenticated || view !== "home" || nudgeStartedRef.current) return
+    if (!authLoaded || !authenticated || view !== "home" || nudgeStarted) return
+    // A cached reaction is exposed by `visibleInactiveNudge` during render;
+    // re-entering Home must not reshuffle it or trigger a cascading render.
+    if (loadedNudge
+      && loadedNudge.userId === user?.id
+      && loadedNudge.sessionTick === sessionTick
+      && loadedNudge.reaction) return
     let cancelled = false
     fetchAllSessions()
       .then((sessions) => {
@@ -90,6 +111,7 @@ export const useSessionData = ({
         const reaction = days !== null && days >= INACTIVITY_DAYS
           ? buildInactiveReaction(user?.memeMode)
           : null
+        loadedNudge = reaction ? { userId: user.id, reaction, sessionTick } : null
         setInactiveNudge(reaction ? { userId: user.id, reaction } : null)
       })
       .catch((err) => {
@@ -99,7 +121,7 @@ export const useSessionData = ({
     return () => {
       cancelled = true
     }
-  }, [view, authLoaded, authenticated, user?.id, user?.memeMode, sessionTick, fetchAllSessions])
+  }, [view, authLoaded, authenticated, nudgeStarted, user?.id, user?.memeMode, sessionTick, fetchAllSessions])
 
   // Lazy sessions load for the library's Recent tab (first open only).
   useEffect(() => {
@@ -157,7 +179,8 @@ export const useSessionData = ({
   )
 
   const resetNudge = () => {
-    nudgeStartedRef.current = false
+    setSessionNudgeStarted(false)
+    loadedNudge = null
   }
 
   return {
@@ -167,9 +190,10 @@ export const useSessionData = ({
     setSessionTick,
     recoveryKey,
     setRecoveryKey,
-    inactiveNudge,
+    inactiveNudge: visibleInactiveNudge,
     setInactiveNudge,
-    nudgeStartedRef,
+    nudgeStarted,
+    setNudgeStarted: setSessionNudgeStarted,
     resetNudge,
     recentLoading,
     recoveryLoading,

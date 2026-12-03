@@ -5,6 +5,28 @@
 
 .mrow .bar { flex: 1; height: 8px; background: var(--bg-hover); }
 
-.mrow .bar i { display: block; min-width: 3px; }
+.mrow .bar i {
+  display: block;
+  min-width: 3px;
+  transform-origin: left center;
+}
+
+/* Each bar grows from its left edge, one after another, once the card has
+   been scrolled into view (useInView adds .is-awake). */
+.metric-card.is-awake .mrow .bar i {
+  animation: metric-bar-grow 700ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: calc(420ms + var(--bar-index, 0) * 55ms);
+}
+
+@keyframes metric-bar-grow {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metric-card.is-awake .mrow .bar i {
+    animation: none;
+  }
+}
 
 .mrow .v { flex: 0 0 84px; text-align: right; font-size: 12px; font-weight: 600; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; align-self: center; }

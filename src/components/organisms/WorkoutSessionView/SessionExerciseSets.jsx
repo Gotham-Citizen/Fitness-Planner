@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button } from "../../atoms/index.js"
+import { Button, HoldToDeleteButton } from "../../atoms/index.js"
 import { RestTimer } from "../../molecules/index.js"
 
 // Utils
@@ -47,7 +47,7 @@ export const SessionExerciseSets = ({
   onRestApi,
 }) => {
   const { t } = useTranslation()
-  const showRir = exercise.rirEnabled && isRirEligible(exercise)
+  const showRir = userScale !== "off" && exercise.rirEnabled && isRirEligible(exercise)
 
   return (
     <>
@@ -167,15 +167,16 @@ export const SessionExerciseSets = ({
                     </div>
                   )}
                 </div>
-                <Button
+                <HoldToDeleteButton
                   variant="icon"
                   tone="danger"
                   className="set-delete"
-                  onClick={() => onDeleteSet(exercise.id, s.id)}
-                  aria-label={t("session.removeSet", { n: i + 1 })}
+                  onConfirm={() => onDeleteSet(exercise.id, s.id)}
+                  ariaLabel={t("session.removeSet", { n: i + 1 })}
+                  title={t("session.removeSet", { n: i + 1 })}
                 >
                   &times;
-                </Button>
+                </HoldToDeleteButton>
               </div>
               {invalidIds.has(s.id) && (
                 <div className="set-invalid-hint" role="alert">{t("session.needsReps")}</div>

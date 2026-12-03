@@ -2,7 +2,7 @@ import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { Button, FieldError, TextInput } from "../../atoms/index.js"
+import { Button, FieldError, HoldToDeleteButton, TextInput } from "../../atoms/index.js"
 import { OptionPickerSheet, SaveCancelRow } from "../../molecules/index.js"
 
 import { convertWeightValue } from "../../../lib/bodyweight.js"
@@ -79,7 +79,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
   const initial = displayName.charAt(0).toUpperCase() || "?"
 
   const currentGeneralUnit = user?.unit === "lbs" ? "lbs" : "kg"
-  const currentEffort = user?.effortScale === "rpe" ? "rpe" : "rir"
+  const currentEffort = user?.effortScale === "rpe" ? "rpe" : user?.effortScale === "off" ? "off" : "rir"
   const currentThemeId = normalizeTheme(theme)
   const currentThemeLabel = (() => {
     const th = THEMES.find((x) => x.id === currentThemeId)
@@ -249,7 +249,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
   }
 
   const pickEffort = async (picked) => {
-    const next = picked === "rpe" ? "rpe" : "rir"
+    const next = picked === "rpe" ? "rpe" : picked === "off" ? "off" : "rir"
     if (next === currentEffort || savingField !== null) return
     try {
       setSavingField("effort")
@@ -338,19 +338,21 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
   }
 
   const confirmDelete = async () => {
-    if (deleting) return
+    if (deleting) return false
     if (String(deleteDraft || "").trim().toLowerCase() !== String(user?.email || "").trim().toLowerCase()) {
       setDeleteError(t("account.emailMismatch"))
-      return
+      return false
     }
     try {
       setDeleting(true)
       setDeleteError(null)
       await onDeleteAccount()
       // Success unmounts this view via logout -> main page; do not reset state.
+      return true
     } catch (err) {
       setDeleteError(err?.message || t("account.failedDelete"))
       setDeleting(false)
+      return false
     }
   }
 
@@ -555,7 +557,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
             aria-label={t("account.effortPerSet")}
           >
             <span className="account-label">{t("account.effortPerSet")}</span>
-            <span className="account-value">{currentEffort.toUpperCase()}</span>
+            <span className="account-value">{currentEffort === "off" ? t("common.off") : currentEffort.toUpperCase()}</span>
             <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
           </button>
         </div>
@@ -695,9 +697,17 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
             </label>
             {deleteError && <p className="account-inline-error">{deleteError}</p>}
             <div className="account-edit-row">
-              <Button variant="ghost" tone="danger" size="detail-small" onClick={confirmDelete} disabled={deleting}>
+              <HoldToDeleteButton
+                variant="ghost"
+                tone="danger-text"
+                size="detail-small"
+                onConfirm={confirmDelete}
+                disabled={deleting}
+                busy={deleting}
+                ariaLabel={t("account.confirmDelete")}
+              >
                 {deleting ? t("account.deleting") : t("account.confirmDelete")}
-              </Button>
+              </HoldToDeleteButton>
               <Button variant="ghost" size="detail-small" onClick={cancelDelete} disabled={deleting}>
                 {t("account.cancel")}
               </Button>
@@ -739,6 +749,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
           options={[
             { value: "rir", label: "RIR" },
             { value: "rpe", label: "RPE" },
+            { value: "off", label: t("common.off") },
           ]}
           value={currentEffort}
           onPick={pickEffort}

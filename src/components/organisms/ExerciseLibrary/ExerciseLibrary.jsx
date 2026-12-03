@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 
 import { usePanelDrawer } from "../../../hooks/index.js"
 
+import { TabSlide } from "../../atoms/index.js"
 import { ExerciseBrowser } from "../../molecules/index.js"
 
 import { alphaCompare, localizedCategory, localizedTarget, mediaUrl } from "../../../lib/muscles.js"
@@ -69,6 +70,9 @@ export const ExerciseLibrary = ({
   const lang = normalizeLang(i18n.language)
   const bubblesEnabled = Boolean(showMuscleBubbles)
   const [tab, setTab] = useState(loadTab)
+  const tabsContainerRef = useRef(null)
+  const tabRefs = useRef([])
+  const indicatorRef = useRef(null)
   const panelRef = useRef(null)
   const requestedRef = useRef(false)
   const bubbleCardRef = useRef(null)
@@ -240,6 +244,7 @@ export const ExerciseLibrary = ({
   const selectTab = (id) => {
     setTab(id)
     if (id === "parts") resetBubble()
+    else setBubblesVisible(false)
     try {
       localStorage.setItem(TAB_KEY, id)
     } catch {
@@ -261,103 +266,37 @@ export const ExerciseLibrary = ({
     (isSmall && drawerOpen) || (!isSmall && libraryOpen) ? "is-drawer-open" : "",
   ].filter(Boolean).join(" ")
 
-  return (
-    <>
-      {!libraryOpen && (
-        <button
-          type="button"
-          className="panel-fab"
-          onClick={openLibrary}
-          aria-expanded={libraryOpen}
-          aria-controls="exercise-library-drawer"
-          aria-label={t("library.openMenu")}
-          title={t("library.title")}
-        >
-          <span aria-hidden="true" className="panel-fab-icon">☰</span>
-          <span className="panel-fab-label">{t("library.fabLabel")}</span>
-        </button>
-      )}
-      {libraryOpen && (
-        <div
-          className="panel-backdrop"
-          onClick={close}
-          aria-hidden="true"
-        />
-      )}
-      <aside
-        id="exercise-library-drawer"
-        className={drawerClass}
-        aria-label={t("library.title")}
-        aria-hidden={isSmall && !drawerOpen ? true : undefined}
-        ref={panelRef}
-        role={isSmall ? "dialog" : undefined}
-        aria-modal={isSmall && drawerOpen ? true : undefined}
-        onTouchStart={isSmall && drawerOpen ? onTouchStart : undefined}
-        onTouchEnd={isSmall && drawerOpen ? onTouchEnd : undefined}
-      >
-        <div className="panel-title-row">
-          <h2 className="panel-title">{t("library.title")}</h2>
-          <button
-            type="button"
-            className="panel-drawer-close"
-            onClick={close}
-            aria-label={t("library.closeMenu")}
-          >
-            ✕
-          </button>
+  const activeTabIndex = Math.max(0, TABS.findIndex((tb) => tb.id === tab))
+
+  const measureIndicator = useCallback(() => {
+    const container = tabsContainerRef.current
+    const btn = tabRefs.current[activeTabIndex]
+    if (!container || !btn || !indicatorRef.current) return
+    const cRect = container.getBoundingClientRect()
+    const bRect = btn.getBoundingClientRect()
+    indicatorRef.current.style.left = `${bRect.left - cRect.left}px`
+    indicatorRef.current.style.width = `${bRect.width}px`
+  }, [activeTabIndex])
+
+  useLayoutEffect(() => {
+    measureIndicator()
+    const onResize = () => measureIndicator()
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [activeTabIndex, tab, measureIndicator])
+
+  const renderTabPanel = (currentTab) => {
+    if (currentTab === "equipment") {
+      return (
+        <div role="tabpanel" aria-label={t("library.panelEquipment")} className="equipment-tabpanel">
+          <ExerciseBrowser exercises={sortedExercises} onSelectEquipment={handleSelectEquipment} />
         </div>
-        <p className="panel-subtitle">{subtitle}</p>
+      )
+    }
 
-        <div className="panel-tabs" role="tablist" aria-label={t("library.browseBy")}>
-          {TABS.map((tb) => (
-            <button
-              key={tb.id}
-              type="button"
-              role="tab"
-              aria-selected={tab === tb.id}
-              className={`panel-tab ${tab === tb.id ? "is-selected" : ""}`}
-              onClick={() => selectTab(tb.id)}
-            >
-              {t(tb.key)}
-            </button>
-          ))}
-        </div>
-
-        {tab === "parts" && (
-          <div role="tabpanel" aria-label={t("library.panelParts")} className="parts-tabpanel">
-            <ul className="part-grid" ref={partGridRef}>
-              {partCards.map((part) => (
-                <li key={part.name}>
-                  <button
-                    type="button"
-                    ref={part.name === forgottenPartName ? bubbleCardRef : null}
-                    className={`part-card ${part.name === selectedCategory ? "is-active" : ""}`}
-                    onClick={() => handleSelectCategory(part.name)}
-                    aria-label={t("library.partPickAria", { name: part.label, n: part.count })}
-                  >
-                    <span className="part-card-thumb">
-                      {part.image ? (
-                        <img src={mediaUrl(part.image)} alt="" loading="lazy" />
-                      ) : (
-                        <span aria-hidden="true">💪</span>
-                      )}
-                    </span>
-                    <span className="part-card-name">{part.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {tab === "equipment" && (
-          <div role="tabpanel" aria-label={t("library.panelEquipment")} className="equipment-tabpanel">
-            <ExerciseBrowser exercises={sortedExercises} onSelectEquipment={handleSelectEquipment} />
-          </div>
-        )}
-
-        {tab === "recent" && (
-          <div role="tabpanel" aria-label={t("library.panelRecent")} className="recent-tabpanel">
+    if (currentTab === "recent") {
+      return (
+        <div role="tabpanel" aria-label={t("library.panelRecent")} className="recent-tabpanel">
           <div className="recent-wrap">
             {recentLoading ? (
               <section className="loading">
@@ -424,9 +363,118 @@ export const ExerciseLibrary = ({
               </div>
             )}
           </div>
-          </div>
-        )}
+        </div>
+      )
+    }
+
+    return (
+      <div role="tabpanel" aria-label={t("library.panelParts")} className="parts-tabpanel">
+        <ul className="part-grid" ref={partGridRef}>
+          {partCards.map((part) => (
+            <li key={part.name}>
+              <button
+                type="button"
+                ref={part.name === forgottenPartName ? bubbleCardRef : null}
+                className={`part-card ${part.name === selectedCategory ? "is-active" : ""}`}
+                onClick={() => handleSelectCategory(part.name)}
+                aria-label={t("library.partPickAria", { name: part.label, n: part.count })}
+              >
+                <span className="part-card-thumb">
+                  {part.image ? (
+                    <img src={mediaUrl(part.image)} alt="" loading="lazy" />
+                  ) : (
+                    <span aria-hidden="true">💪</span>
+                  )}
+                </span>
+                <span className="part-card-name">{part.label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+
+  return (
+    <>
+      {!libraryOpen && (
+        <button
+          type="button"
+          className="panel-fab"
+          onClick={openLibrary}
+          aria-expanded={libraryOpen}
+          aria-controls="exercise-library-drawer"
+          aria-label={t("library.openMenu")}
+          title={t("library.title")}
+        >
+          <span aria-hidden="true" className="panel-fab-icon">☰</span>
+          <span className="panel-fab-label">{t("library.fabLabel")}</span>
+        </button>
+      )}
+      {typeof document !== "undefined"
+        ? createPortal(
+            <>
+              {libraryOpen && (
+                <div
+                  className="panel-backdrop"
+                  onClick={close}
+                  aria-hidden="true"
+                />
+              )}
+              <aside
+                id="exercise-library-drawer"
+                className={drawerClass}
+                aria-label={t("library.title")}
+                aria-hidden={isSmall && !drawerOpen ? true : undefined}
+                ref={panelRef}
+                role={isSmall ? "dialog" : undefined}
+                aria-modal={isSmall && drawerOpen ? true : undefined}
+                onTouchStart={isSmall && drawerOpen ? onTouchStart : undefined}
+                onTouchEnd={isSmall && drawerOpen ? onTouchEnd : undefined}
+              >
+        <div className="panel-title-row">
+          <h2 className="panel-title">{t("library.title")}</h2>
+          <button
+            type="button"
+            className="panel-drawer-close"
+            onClick={close}
+            aria-label={t("library.closeMenu")}
+          >
+            ✕
+          </button>
+        </div>
+        <p className="panel-subtitle">{subtitle}</p>
+
+        <div
+          ref={tabsContainerRef}
+          className="panel-tabs"
+          role="tablist"
+          aria-label={t("library.browseBy")}
+        >
+          <span ref={indicatorRef} className="panel-tabs-indicator" aria-hidden="true" />
+          {TABS.map((tb, i) => (
+            <button
+              key={tb.id}
+              ref={(el) => { tabRefs.current[i] = el }}
+              type="button"
+              role="tab"
+              aria-selected={tab === tb.id}
+              className={`panel-tab ${tab === tb.id ? "is-selected" : ""}`}
+              onClick={() => selectTab(tb.id)}
+            >
+              {t(tb.key)}
+            </button>
+          ))}
+        </div>
+
+        <TabSlide activeKey={tab} activeIndex={activeTabIndex} className="panel-tab-slide">
+          {renderTabPanel(tab)}
+        </TabSlide>
       </aside>
+            </>,
+            document.body,
+          )
+        : null}
       {bubblesEnabled && bubblesVisible && forgottenPartName && bubblePos && typeof document !== "undefined"
         ? createPortal(
             <span

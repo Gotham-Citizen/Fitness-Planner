@@ -5,7 +5,7 @@
 }
 
 /* Desktop: overlay drawer sliding in from the right, covering main content. */
-.app-body > .exercise-panel {
+.exercise-panel {
   position: fixed;
   top: 0;
   right: 0;
@@ -26,7 +26,19 @@
   border-radius: 18px 0 0 18px;
 }
 
-.app-body > .exercise-panel.is-drawer-open {
+.exercise-panel.is-drawer-open {
+  /* Right-anchored drawer: full viewport height so it covers the header and
+     the bottom tab bar, but stays on the right instead of stretching left. */
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: 100vh;
+  height: 100dvh;
+  /* z-index must exceed --z-header (20) and --z-tabbar (30); --z-panel is 60. */
+  z-index: var(--z-panel);
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
   transform: none;
   visibility: visible;
   box-shadow: var(--shadow);
@@ -39,13 +51,25 @@
   gap: var(--space-2);
 }
 
-.app-body > .exercise-panel > .panel-title-row,
-.app-body > .exercise-panel > p.panel-subtitle,
-.app-body > .exercise-panel > .panel-tabs {
+.exercise-panel > .panel-title-row,
+.exercise-panel > p.panel-subtitle,
+.exercise-panel > .panel-tabs {
   flex: none;
 }
 
-.app-body > .exercise-panel > [role="tabpanel"] {
+.exercise-panel > .panel-tab-slide {
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.exercise-panel > .panel-tab-slide > .tab-slide-layer {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.exercise-panel [role="tabpanel"] {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -63,7 +87,7 @@
   scrollbar-width: thin;
   list-style: none;
   margin: 0;
-  padding: var(--space-0p5) var(--space-0p5) var(--space-0p5) 0;
+  padding: var(--space-0p5) var(--space-0p5) var(--space-3) 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: auto;
@@ -206,7 +230,7 @@
   -webkit-box-orient: vertical;
 }
 
-.app-body > .exercise-panel .recent-list {
+.exercise-panel .recent-list {
   flex: 1;
   min-height: 0;
   max-height: calc(100dvh - 40px);   /* ← 从 none 改成具体高度 */
@@ -217,8 +241,9 @@
 /* ---------- Exercise library tabs ---------- */
 
 .panel-tabs {
+  position: relative;
   display: flex;
-  gap: var(--space-1);
+  gap: 0;
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -226,8 +251,23 @@
   margin-bottom: var(--space-3p5);
 }
 
+.panel-tabs-indicator {
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  width: 0;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 7px;
+  transition: left 525ms var(--tab-spring), width 525ms var(--tab-spring);
+  pointer-events: none;
+}
+
 .panel-tab {
-  flex: 1;
+  position: relative;
+  z-index: var(--z-raised);
+  flex: 1 1 0;
   min-width: 0;
   background: none;
   border: 0;
@@ -240,10 +280,22 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: color 200ms ease;
 }
 
 .panel-tab:hover {
   color: var(--text-strong);
+}
+
+.panel-tab.is-selected {
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-tabs-indicator,
+  .panel-tab {
+    transition: none;
+  }
 }
 
 /* ---------- Recent muscles ---------- */
@@ -350,7 +402,7 @@
     border-left: 1px solid var(--border);
     border-top: 0;
     margin-top: 0;
-    padding: var(--space-3) var(--space-3p5) calc(var(--space-5) + env(safe-area-inset-bottom));
+    padding: var(--space-3) var(--space-3p5) calc(var(--tabbar-clearance) + var(--space-3) + env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -364,7 +416,19 @@
 
   /* Every tab scrolls inside its own box; the aside chrome
      (title, subtitle, tabs) never moves. */
-  .exercise-panel.is-drawer > [role="tabpanel"] {
+  .exercise-panel.is-drawer > .panel-tab-slide {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .exercise-panel.is-drawer > .panel-tab-slide > .tab-slide-layer {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .exercise-panel.is-drawer [role="tabpanel"] {
     flex: 1;
     min-height: 0;
     display: flex;
@@ -378,16 +442,21 @@
   }
 
   .exercise-panel.is-drawer.is-drawer-open {
+    /* Right-anchored drawer: full viewport height so it covers the header and
+       the bottom tab bar, but stays on the right instead of stretching left. */
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    height: 100vh;
+    height: 100dvh;
+    /* z-index must exceed --z-header (20) and --z-tabbar (30); --z-panel is 60. */
+    z-index: var(--z-panel);
+    overflow: hidden;
+    padding-bottom: env(safe-area-inset-bottom);
     transform: none;
     visibility: visible;
     box-shadow: var(--shadow);
-  }
-
-  .exercise-panel.is-drawer > [role="tabpanel"] {
-    flex: 1;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
   }
 
   .recent-wrap {

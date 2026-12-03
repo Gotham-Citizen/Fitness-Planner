@@ -14,7 +14,6 @@ export const WorkoutsPage = ({
   recovery,
   recoveryLoading,
   startingSession,
-  onRemoveList,
   onOpenExercise,
   onCreateList,
   onRenameList,
@@ -40,7 +39,6 @@ export const WorkoutsPage = ({
       main={(
         <WorkoutListsView
           workoutLists={workoutLists}
-          onRemoveList={onRemoveList}
           onOpenExercise={onOpenExercise}
           onCreateList={onCreateList}
           onRenameList={onRenameList}

@@ -20,6 +20,13 @@
   padding: var(--container-padding-tablet) var(--container-padding-mobile);
   padding-bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom));
   overflow-y: auto;
+  /* The touch bounce is handled in JS; keep the browser's own rubber band
+     from fighting it on iOS. */
+  overscroll-behavior-y: contain;
+}
+
+.app-main-inner {
+  min-width: 0;
 }
 
 /* ---------- Responsive ---------- */

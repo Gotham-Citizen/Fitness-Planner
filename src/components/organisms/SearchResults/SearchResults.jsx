@@ -38,10 +38,11 @@ export const SearchResults = ({
         </div>
       ) : (
         <div className="movement-grid">
-          {results.map((ex) => (
+          {results.map((ex, index) => (
             <MovementCard
               key={ex.id}
               exercise={ex}
+              entryIndex={index % 48}
               onSelect={onSelectExercise}
               onSave={onSaveExercise}
               quickAddActive={Boolean(quickAddListId)}

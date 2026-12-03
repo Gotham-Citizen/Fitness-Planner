@@ -1,11 +1,13 @@
 /* MovementDetailCard styles ?co-located. Imported by MovementDetailCard.jsx; global cascade.
 
  The movement-detail-title / -gif-wrap / -instructions / .instruction-steps*
- rules below are the SHARED presentation block for a movement, identical to
- the ones organisms/MovementDetail/MovementDetail.css also declares. They are
+ rules below are the SHARED presentation block for a movement, matching the
+ ones organisms/MovementDetail/MovementDetail.css also declares. They are
  duplicated on purpose: each co-located sheet stays self-contained, and a
  session that forgot to load MovementDetail's sheet would silently render an
- unstyled movement. Keep the two blocks in sync ?if you change one, change
+ unstyled movement. The page header there is deliberately larger, centered and
+ carries the card-morph transition names; this in-session card stays compact.
+ Keep the shared GIF/instruction rules in sync ?if you change one, change
  both (see MovementDetail.css for the other copy). */
 
 .movement-detail-card {
@@ -54,6 +56,9 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Matches the wrap's radius; the library page also needs it on the image
+     itself for the card morph snapshot (see organisms/MovementDetail). */
+  border-radius: 16px;
 }
 
 .movement-detail-title {

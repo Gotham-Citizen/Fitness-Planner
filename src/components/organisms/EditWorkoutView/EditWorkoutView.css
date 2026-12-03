@@ -62,8 +62,24 @@
 /* ---------- 行：grid ----------
    用 .edit-workout-list .edit-workout-row 提高特异性 (0,2,0)，
    稳压基础规则里的 .edit-workout-row { padding: var(--space-2p5) var(--space-3) }。 */
+/* 行外壳：只负责边框、圆角与裁剪。网格和留白搬到内容层
+   （.swipe-row-content）上——手机左滑时整块内容在壳里滑动，
+   删除动作从右侧露出。 */
 .edit-workout-list .edit-workout-row {
   position: relative;
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  overflow: hidden;
+  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
+  border-radius: 12px;
+}
+
+/* 内容层：真正的 grid，不透明（否则会透出右侧的删除动作）。 */
+.edit-workout-list .edit-workout-row > .swipe-row-content {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
   grid-template-areas:
@@ -72,21 +88,15 @@
     "grip    rx"
     "grip    settings"
     "down    down";
-    column-gap: var(--space-3);
-    row-gap: var(--space-2);
-  width: 100%;
-  box-sizing: border-box;
-  margin: 0;
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
   padding: var(--space-1p5) var(--space-3) var(--space-1p5) var(--space-2);
-  text-align: left;
-  overflow: visible;
-  border: 1px solid var(--border, rgba(128, 128, 128, 0.25));
-  border-radius: 12px;
+  background: var(--bg-hover, var(--bg));
 }
 
 /* Mobile (<640)：左列收窄 */
 @media (max-width: 639px) {
-  .edit-workout-list .edit-workout-row {
+  .edit-workout-list .edit-workout-row > .swipe-row-content {
     grid-template-columns: 32px minmax(0, 1fr);
     column-gap: var(--space-2);
     padding: var(--space-1p5) var(--space-2p5) var(--space-1p5) var(--space-1);
@@ -235,11 +245,20 @@
   cursor: grab;
 }
 
+/* Spring reorder: the other rows slide to their new slot on an overshooting
+   curve instead of jumping, while the lifted row tracks the finger exactly. */
+.edit-workout-list .edit-workout-row {
+  transition: transform 280ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
 /* 拖动中抬升层级 */
 .edit-workout-row.is-lifted {
   position: relative;
   z-index: var(--z-sticky);
   will-change: transform;
+  /* Picked-up look: larger, with the raised shadow. */
+  box-shadow: var(--card-shadow, var(--shadow));
+  transition: none;
 }
 
 .edit-workout-row.is-lifted .reorder-controls [class*="grip"],
@@ -279,6 +298,10 @@
   background: var(--bg, #fff);
   color: inherit;
   z-index: var(--z-modal);
+  /* Horizontal drags stay with the back-swipe handler; vertical scrolling
+     inside the body keeps working. */
+  touch-action: pan-y;
+  will-change: transform;
 }
 
 .edit-workout-page-body {
@@ -287,12 +310,21 @@
   -webkit-overflow-scrolling: touch;
 }
 
+/* Footer: Delete (hold to confirm) on the left, Done on the right. */
 .edit-workout-page-footer {
+  /* 恢复上下标准的留白 */
   padding: var(--space-3) var(--space-4) max(var(--space-3), env(safe-area-inset-bottom));
+  /* 把 border-top 加回来 */
   border-top: 1px solid var(--border, rgba(128, 128, 128, 0.25));
   background: inherit;
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.edit-workout-page-footer .edit-workout-delete {
+  flex: 0 0 auto;
 }
 
 /* ---------- Rest time 数值（放在按钮内的 span） ---------- */
@@ -412,6 +444,52 @@
 /* Reserve space on the main line so the name truncates before
    sliding under the absolutely-positioned ✕. 32px ≈ button
    width + a little breathing room. */
-.edit-workout-list .edit-workout-row-main {
-  padding-right: var(--space-8);
+@media (min-width: 1024px) {
+  .edit-workout-list .edit-workout-row-main {
+    padding-right: var(--space-8);
+  }
+}
+
+/* <1024px：换成手势——左滑跟手露出删除、长按弹出小窗。
+   大屏幕仍用上面的右上角 ✕。 */
+@media (max-width: 1023.98px) {
+  .edit-workout-list .edit-workout-row-remove {
+    display: none;
+  }
+
+  /* No drag handle on phones: long-press the row to lift and reorder it. */
+  .edit-workout-list .edit-workout-row .reorder-controls-grip {
+    display: none;
+  }
+}
+
+/* =========================================================
+   Header：名字 + 重命名 同一行，删除贴最右
+   （EditWorkoutHeader 需按下面结构渲染：
+    .edit-workout-header > .edit-workout-header-main >
+      .edit-workout-title + .edit-workout-rename + .edit-workout-delete）
+   ========================================================= */
+.edit-workout-header-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.edit-workout-title {
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.edit-workout-rename {
+  flex: 0 0 auto;
+}
+
+/* 删除推到同一行最右 */
+.edit-workout-header-main .edit-workout-delete {
+  margin-left: auto;
+  flex: 0 0 auto;
 }

@@ -1,9 +1,10 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { Button, TextInput } from "../../atoms/index.js"
+import { Button, HoldToDeleteButton, TextInput } from "../../atoms/index.js"
 
+import { consumeMorph, MORPH_DURATION_MS } from "../../../lib/morph.js"
 import { exerciseName, localizedCategory, localizedEquipment, localizedMuscleGroup, localizedTarget, mediaUrl, movementInstructions } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
@@ -29,9 +30,23 @@ export const MovementDetail = ({ exercise, onBack, onSave, saveLabel, onUpdateEx
 
   const [editingName, setEditingName] = useState(false)
   const [nameDraft, setNameDraft] = useState("")
-  const [confirmDelete, setConfirmDelete] = useState(false)
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState(null)
+  // The page content staggers in once the card morph has landed. A plain open
+  // (no morph, or reduced motion) runs the same stagger on the next frame.
+  const [arrived, setArrived] = useState(false)
+
+  useEffect(() => {
+    const delay = consumeMorph() ? MORPH_DURATION_MS : 0
+    if (!delay) {
+      // A timeout rather than rAF: a hidden document has no frames, and the
+      // content must not stay held back until the tab is shown again.
+      const frame = window.setTimeout(() => setArrived(true), 16)
+      return () => window.clearTimeout(frame)
+    }
+    const timer = window.setTimeout(() => setArrived(true), delay)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   const openNameEditor = () => {
     setFormError(null)
@@ -55,21 +70,22 @@ export const MovementDetail = ({ exercise, onBack, onSave, saveLabel, onUpdateEx
   }
 
   const handleDelete = async () => {
-    if (busy) return
+    if (busy) return false
     try {
       setBusy(true)
       setFormError(null)
       await onDeleteExercise(exercise.id)
+      return true
     } catch (err) {
       setFormError(err?.message || t("movement.failedDelete"))
-      setConfirmDelete(false)
+      return false
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <section className="movement-detail">
+    <section className={`movement-detail${arrived ? " is-arriving" : ""}`}>
       <Button className="back-button" onClick={onBack}>
         {t("common.back")}
       </Button>
@@ -106,7 +122,14 @@ export const MovementDetail = ({ exercise, onBack, onSave, saveLabel, onUpdateEx
         </div>
         <div className="movement-detail-gif-wrap">
           {mediaUrl(exercise.gif_url) ? (
-            <img className="movement-detail-gif" src={mediaUrl(exercise.gif_url)} alt={name} />
+            <img
+              className="movement-detail-gif"
+              src={mediaUrl(exercise.gif_url)}
+              alt={name}
+              // A native image drag eats the pointer stream, so a back swipe that
+              // starts on the gif would drag the picture instead of the page.
+              draggable={false}
+            />
           ) : (
             <span className="movement-detail-placeholder" aria-hidden="true">💪</span>
           )}
@@ -142,23 +165,17 @@ export const MovementDetail = ({ exercise, onBack, onSave, saveLabel, onUpdateEx
               {t("movement.rename")}
             </Button>
           )}
-          {confirmDelete ? (
-            <div className="rename-confirm" role="alert">
-              <p>{t("movement.deleteConfirm", { name })}</p>
-              <div className="rename-confirm-actions">
-                <Button onClick={handleDelete} disabled={busy}>
-                  {busy ? t("movement.deleting") : t("movement.yesDelete")}
-                </Button>
-                <Button variant="ghost" onClick={() => setConfirmDelete(false)} disabled={busy}>
-                  {t("movement.keepIt")}
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <Button variant="ghost" tone="danger-text" onClick={() => setConfirmDelete(true)}>
-              {t("movement.deleteExercise")}
-            </Button>
-          )}
+          <HoldToDeleteButton
+            variant="ghost"
+            tone="danger-text"
+            onConfirm={handleDelete}
+            disabled={busy}
+            busy={busy}
+            ariaLabel={t("movement.deleteExercise")}
+            title={t("movement.deleteExercise")}
+          >
+            {busy ? t("movement.deleting") : t("movement.deleteExercise")}
+          </HoldToDeleteButton>
         </div>
       )}
 

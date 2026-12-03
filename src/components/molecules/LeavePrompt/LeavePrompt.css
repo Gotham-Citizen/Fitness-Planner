@@ -5,7 +5,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-top-layer);
-  background: rgba(0, 0, 0, 0.6);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -16,8 +16,24 @@
   display: none !important;
 }
 
+/* Dim layer is a sibling of the card so the mask fade never composites the
+   card itself (opacity on an ancestor would make the whole panel see-through). */
+.leave-prompt-overlay-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  animation: dialog-mask-in 220ms ease-out both;
+}
+
+.leave-prompt-overlay-bg.is-closing {
+  animation: dialog-mask-out 180ms ease-in both;
+}
+
 .leave-prompt-content {
-  background: var(--bg-elev);
+  position: relative;
+  z-index: 1;
+  background: var(--bg-elev); /* must stay opaque */
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   padding: var(--space-6);
@@ -26,6 +42,11 @@
   max-height: 90vh;
   overflow: auto;
   text-align: center;
+  animation: dialog-card-in 600ms var(--dialog-spring) both;
+}
+
+.leave-prompt-content.is-closing {
+  animation: dialog-card-out 180ms ease-in both;
 }
 
 .leave-prompt-title {

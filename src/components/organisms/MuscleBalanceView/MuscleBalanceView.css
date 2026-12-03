@@ -7,7 +7,32 @@
 
 /* Segmented control styles now live in the shared global stylesheet. */
 
+/* Phones: five labels in one row are tight. The track keeps the page's content
+   width — it lines up with the cards above and below, so it cannot drift off
+   centre — and the buttons take a tighter gutter and a smaller face so
+   "Recovering" (and its bold active state) stays on one line. */
+@media (max-width: 639px) {
+  .balance-view .seg button {
+    padding-inline: 2px;
+    /* Bold "Recovering" is the widest label: 11px needs ~61px, which is the
+       slot minus the padding at 375px. Narrower screens step down with vw. */
+    font-size: clamp(10px, 2.95vw, 11px);
+  }
+}
+
+/* The 10px floor plus the widest bold label needs the whole slot. */
+@media (max-width: 339px) {
+  .balance-view .seg button {
+    padding-inline: 0;
+  }
+}
+
 /* --- Map + list grid (mobile-first: single column) --- */
+/* In the volume view the window tabs sit inside the slide layer directly above
+   the grid, where .balance-view's gap cannot reach; keep a small space so the
+   two groups do not stick together. */
+.balance-tabs + .balance-grid { margin-top: var(--space-3); }
+
 .balance-grid { display: grid; grid-template-columns: 1fr; gap: var(--space-4); align-items: start; min-height: 0; }
 
 .balance-map-wrap { display: flex; flex-direction: column; gap: var(--space-2); align-items: stretch; background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--space-3); min-height: 0; order: -1; }

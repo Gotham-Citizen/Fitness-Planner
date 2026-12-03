@@ -93,13 +93,21 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
     return resolveShowEffort(lookupExercise(exerciseMeta, exerciseId), exSets)
   }
 
+  // Weight is optional (bodyweight work logs reps only), so a missing or zero
+  // weight drops the "× kg" part instead of rendering "× ? kg".
   const displaySetWeight = (s) => {
     const raw = typeof s?.weight === "number" ? s.weight : parseFloat(s?.weight)
-    if (!Number.isFinite(raw)) return { weight: "?", unit }
-    if (raw === 0) return { weight: 0, unit }
+    if (!Number.isFinite(raw) || raw <= 0) return null
     const converted = fromKg(toKg(raw, s.weight_unit), unit)
     if (converted == null) return { weight: raw, unit: s.weight_unit || unit }
     return { weight: converted, unit }
+  }
+
+  const formatSetTag = (s, i) => {
+    const dw = displaySetWeight(s)
+    return dw
+      ? t("summary.setTag", { i: i + 1, reps: s.reps ?? "?", weight: dw.weight, unit: dw.unit })
+      : t("summary.setTagNoWeight", { i: i + 1, reps: s.reps ?? "?" })
   }
 
   const prevBests = useMemo(
@@ -248,10 +256,7 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
                   <SetTags
                     sets={ex.sets}
                     showEffort={showEffortFor(ex.exerciseId, ex.sets)}
-                    formatSet={(s, i) => {
-                      const dw = displaySetWeight(s)
-                      return t("summary.setTag", { i: i + 1, reps: s.reps ?? "?", weight: dw.weight, unit: dw.unit })
-                    }}
+                    formatSet={formatSetTag}
                   />
                 </div>
               </div>
@@ -294,10 +299,7 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
                 <SetTags
                   sets={ex.sets}
                   showEffort={showEffortFor(ex.exerciseId, ex.sets)}
-                  formatSet={(s, i) => {
-                    const dw = displaySetWeight(s)
-                    return t("summary.setTag", { i: i + 1, reps: s.reps ?? "?", weight: dw.weight, unit: dw.unit })
-                  }}
+                  formatSet={formatSetTag}
                 />
               </div>
             </div>

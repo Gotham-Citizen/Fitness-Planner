@@ -162,8 +162,8 @@ export const RirPickerSheet = ({ value, scale, lockScale, onSelect, onClose }) =
 
   return (
     <BottomSheet label={t("effortPicker.title")} onClose={onClose}>
-      <h3 className="rir-sheet-title" style={{ marginBottom: "2px" }}>{t("effortPicker.title")}</h3>
-        <div className="muted small" style={{ marginBottom: "10px" }}>
+      <h3 className="rir-sheet-title">{t("effortPicker.title")}</h3>
+        <div className="rir-sheet-subtitle">
           {isRpe ? t("effortPicker.subRpe") : t("effortPicker.subRir")}
         </div>
         {!locked && (

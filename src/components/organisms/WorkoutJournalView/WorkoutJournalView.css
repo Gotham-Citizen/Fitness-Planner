@@ -19,6 +19,12 @@
 
 .journal-title { margin-bottom: 0; }
 
+/* Journal cards cascade in: each section follows the previous one by 50ms on
+   the shared spring curve (see StaggeredEntry). */
+.journal-view .staggered-entry {
+  animation-timing-function: var(--tab-spring);
+}
+
 .journal-filter { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; }
 
 .journal-filter-label { color: var(--text-muted); font-size: 13px; font-weight: 600; flex: none; }
@@ -46,6 +52,52 @@
 .journal-tile-value { color: var(--text-strong); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 .journal-tile-sub { color: var(--text-muted); font-size: var(--font-size-small); line-height: var(--line-height-normal); overflow-wrap: anywhere; min-width: 0; }
+
+/* Data awakening: tiles land one after another, and inside each tile the icon
+   pops just before its metric fades in. Everything settles on its final
+   frame (`both`) and stays put. */
+.journal-tile {
+  animation: journal-tile-awake 540ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: var(--tile-delay, 0ms);
+}
+
+.journal-tile:nth-child(1) { --tile-delay: 60ms; }
+.journal-tile:nth-child(2) { --tile-delay: 140ms; }
+.journal-tile:nth-child(3) { --tile-delay: 220ms; }
+.journal-tile:nth-child(4) { --tile-delay: 300ms; }
+
+.journal-tile .journal-tile-top .icn {
+  animation: journal-icon-awake 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation-delay: calc(var(--tile-delay, 0ms) + 80ms);
+}
+
+.journal-tile .journal-tile-value {
+  animation: journal-value-awake 420ms ease-out both;
+  animation-delay: calc(var(--tile-delay, 0ms) + 40ms);
+}
+
+@keyframes journal-tile-awake {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes journal-icon-awake {
+  from { opacity: 0; transform: scale(0.5); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes journal-value-awake {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .journal-tile,
+  .journal-tile .journal-tile-top .icn,
+  .journal-tile .journal-tile-value {
+    animation: none;
+  }
+}
 
 @container journal-view (max-width: 559px) {
   .journal-tile { padding: var(--space-3); }

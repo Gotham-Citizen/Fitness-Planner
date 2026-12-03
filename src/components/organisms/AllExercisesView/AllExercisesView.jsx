@@ -1,21 +1,32 @@
-import { useEffect, useState } from "react"
+// React
+import { useState } from "react"
 
+// Libraries
 import { useTranslation } from "react-i18next"
 
-import { Button } from "../../atoms/index.js"
+// Hooks
+import { useExercisePages } from "../../../hooks/index.js"
+
+// Components
+import { LoadMore } from "../../atoms/index.js"
 import { MovementCard } from "../../molecules/index.js"
 
+// Styles
 import "./AllExercisesView.css"
 
-// "Show more" progress persists across movement-detail round-trips (the
-// planner unmounts, which would otherwise reset the visible page size).
+// Infinite-scroll page size. Entry animation restarts at the start of each
+// 48-card batch, so the last card waits at most 2.35s (48 × 50ms).
 const PAGE_SIZE = 48
+const MAX_RESTORE = 480
 const VISIBLE_KEY = "all-exercises-visible"
 
+// Restore how far the list had been scrolled before opening a movement, but
+// round down to a whole batch so the next batch's stagger starts at 0.
 const loadVisible = () => {
   try {
-    const v = Number(sessionStorage.getItem(VISIBLE_KEY))
-    return Number.isFinite(v) && v >= PAGE_SIZE ? v : PAGE_SIZE
+    const saved = Number(sessionStorage.getItem(VISIBLE_KEY))
+    if (!Number.isFinite(saved) || saved < PAGE_SIZE) return PAGE_SIZE
+    return Math.min(MAX_RESTORE, Math.max(PAGE_SIZE, Math.floor(saved / PAGE_SIZE) * PAGE_SIZE))
   } catch {
     return PAGE_SIZE
   }
@@ -23,6 +34,7 @@ const loadVisible = () => {
 
 export const AllExercisesView = ({
   exercises,
+  pageParams,
   toolbar,
   onSelectExercise,
   onSaveExercise,
@@ -30,19 +42,32 @@ export const AllExercisesView = ({
   addedIds,
 }) => {
   const { t } = useTranslation()
-  const [visible, setVisible] = useState(loadVisible)
+  const [initialLimit] = useState(loadVisible)
+  const {
+    items,
+    total: pageTotal,
+    loading,
+    loadingMore,
+    error,
+    sentinelRef,
+    retry,
+  } = useExercisePages({
+    enabled: Boolean(pageParams),
+    ...pageParams,
+    pageSize: PAGE_SIZE,
+    initialLimit,
+    storageKey: VISIBLE_KEY,
+  })
 
-  // Keep "Show more" progress alive across remounts.
-  useEffect(() => {
-    try {
-      sessionStorage.setItem(VISIBLE_KEY, String(visible))
-    } catch {
-      // ignore (storage unavailable)
-    }
-  }, [visible])
-
-  const sorted = exercises || []
-  const shown = sorted.slice(0, visible)
+  const list = pageParams ? items : exercises || []
+  // While the first page is in flight, keep showing the already-loaded
+  // catalog count instead of flashing "0 exercises".
+  const total = pageParams
+    ? loading && pageTotal === 0
+      ? exercises?.length ?? 0
+      : pageTotal
+    : list.length
+  const initialLoading = Boolean(pageParams) && loading && list.length === 0
 
   return (
     <section className="movement-list">
@@ -51,32 +76,42 @@ export const AllExercisesView = ({
           <h2 className="movement-list-title">{t("movement.planTitle")}</h2>
           <p className="movement-list-subtitle">
             {t("movement.browseLead")}{" "}
-            <strong>{t("movement.browseCount", { n: sorted.length.toLocaleString() })}</strong>{" "}
+            <strong>{t("movement.browseCount", { n: total.toLocaleString() })}</strong>{" "}
             {t("movement.browseRest")}
           </p>
         </div>
       </div>
       {toolbar}
-      <div className="movement-grid">
-        {shown.map((ex) => (
-          <MovementCard
-            key={ex.id}
-            exercise={ex}
-            onSelect={onSelectExercise}
-            onSave={onSaveExercise}
-            quickAddActive={Boolean(quickAddListId)}
-            isAdded={addedIds?.has(ex.id)}
+      {initialLoading ? (
+        <div className="loading">
+          <span className="spinner" aria-hidden="true"></span> {t("common.loadingExercises")}
+        </div>
+      ) : (
+        <div className="movement-grid">
+          {list.map((ex, index) => (
+            <MovementCard
+              key={ex.id}
+              exercise={ex}
+              entryIndex={index % PAGE_SIZE}
+              onSelect={onSelectExercise}
+              onSave={onSaveExercise}
+              quickAddActive={Boolean(quickAddListId)}
+              isAdded={addedIds?.has(ex.id)}
+            />
+          ))}
+        </div>
+      )}
+      {pageParams ? (
+        <div ref={sentinelRef}>
+          <LoadMore
+            loading={loadingMore}
+            error={error}
+            onRetry={retry}
+            loadingLabel={t("movement.loadingMore")}
+            retryLabel={t("movement.retryLoad")}
           />
-        ))}
-      </div>
-      <div className="browse-more">
-        <span>{t("movement.showing", { a: shown.length, b: sorted.length.toLocaleString() })}</span>
-        {visible < sorted.length && (
-          <Button variant="ghost" onClick={() => setVisible((v) => v + PAGE_SIZE)}>
-            {t("movement.showMore")}
-          </Button>
-        )}
-      </div>
+        </div>
+      ) : null}
     </section>
   )
 }

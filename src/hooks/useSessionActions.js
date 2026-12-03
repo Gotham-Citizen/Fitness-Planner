@@ -27,7 +27,7 @@ export const useSessionActions = ({
   allSessions,
   setAllSessions,
   setSessionTick,
-  nudgeStartedRef,
+  setNudgeStarted,
   setInactiveNudge,
   setFinishAttempted,
   setPostFinishGuard,
@@ -39,6 +39,7 @@ export const useSessionActions = ({
   resetMutations,
   setStreakSnapshot,
   setStreakReturnView,
+  pkResultMatchId,
 }) => {
   // State
   const [startingSession, setStartingSession] = useState(false)
@@ -56,7 +57,7 @@ export const useSessionActions = ({
       setFinishAttempted(false)
       resetMutations()
       const session = await createSession(list.id)
-      nudgeStartedRef.current = true
+      setNudgeStarted(true)
       setInactiveNudge(null)
       setActiveSession(session)
       setActiveSessionList(list)
@@ -102,7 +103,7 @@ export const useSessionActions = ({
       const updated = await completeSession(sessionId)
       setFinishAttempted(false)
       setSessionTick((n) => n + 1)
-      nudgeStartedRef.current = false
+      setNudgeStarted(false)
       if (updated) {
         const rankUp = rankUpForSession(
           updated,
@@ -139,7 +140,7 @@ export const useSessionActions = ({
       ? [...allSessions.filter((s) => s?.id !== summarySession.id), summarySession]
       : allSessions
     setStreakSnapshot(streakSnapshotFromSessions(sessions))
-    setStreakReturnView("workouts")
+    setStreakReturnView(pkResultMatchId ? "pk-result" : "workouts")
     setSummarySession(null)
     setSummaryList(null)
     setView("streak")

@@ -13,6 +13,9 @@
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--border);
   padding: var(--space-1p5) var(--space-1) calc(var(--space-1p5) + env(safe-area-inset-bottom));
+  /* Vertical scrolls stay native; horizontal presses are ours to read as a
+     drag across the tabs. */
+  touch-action: pan-y;
 }
 
 .tabbar-button {

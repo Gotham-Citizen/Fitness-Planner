@@ -5,6 +5,9 @@ import { createPortal } from "react-dom"
 // Libraries
 import { useTranslation } from "react-i18next"
 
+// Hooks
+import { useDialogFocus, useDialogMotion } from "../../../hooks/index.js"
+
 // Components
 import { Button, MemeMedia } from "../../atoms/index.js"
 
@@ -22,66 +25,28 @@ export const LeavePrompt = ({ open, onStay, onLeave, reaction = null, postFinish
   // State / refs
   const dialogRef = useRef(null)
   const stayButtonRef = useRef(null)
-  const previousActiveElement = useRef(null)
-  const focusTimeoutRef = useRef(null)
   const onStayRef = useRef(onStay)
+  const { closing, closeWith } = useDialogMotion()
 
   // Hooks
+  useDialogFocus(dialogRef, { enabled: open, initialFocusRef: stayButtonRef })
+
+  // Effects
   useEffect(() => {
     onStayRef.current = onStay
   }, [onStay])
 
-  // Effects — external focus/DOM sync only.
+  // Escape stays on the prompt itself: it must resolve to "stay", not just close.
   useEffect(() => {
-    if (!open) return
-
-    const backgroundElements = [
-      document.getElementById("root"),
-      document.querySelector(".skip-link"),
-    ].filter(Boolean)
-    const previousInert = backgroundElements.map((el) => el.inert)
-    backgroundElements.forEach((el) => { el.inert = true })
-
-    previousActiveElement.current = document.activeElement
-
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") {
-        e.preventDefault()
-        onStayRef.current()
-      }
+    if (!open) return undefined
+    const handleKeyDown = (event) => {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      closeWith(() => onStayRef.current())
     }
-
-    const trapFocus = (e) => {
-      if (e.key !== "Tab" || !dialogRef.current) return
-
-      const focusableElements = dialogRef.current.querySelectorAll(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-      )
-      const firstElement = focusableElements[0]
-      const lastElement = focusableElements[focusableElements.length - 1]
-
-      if (e.shiftKey && document.activeElement === firstElement) {
-        e.preventDefault()
-        lastElement.focus()
-      } else if (!e.shiftKey && document.activeElement === lastElement) {
-        e.preventDefault()
-        firstElement.focus()
-      }
-    }
-
     document.addEventListener("keydown", handleKeyDown)
-    document.addEventListener("keydown", trapFocus)
-
-    focusTimeoutRef.current = setTimeout(() => stayButtonRef.current?.focus(), 0)
-
-    return () => {
-      if (focusTimeoutRef.current) clearTimeout(focusTimeoutRef.current)
-      document.removeEventListener("keydown", handleKeyDown)
-      document.removeEventListener("keydown", trapFocus)
-      backgroundElements.forEach((el, i) => { el.inert = previousInert[i] })
-      previousActiveElement.current?.focus?.()
-    }
-  }, [open])
+    return () => document.removeEventListener("keydown", handleKeyDown)
+  }, [open, closeWith])
 
   if (!open) return null
 
@@ -93,7 +58,8 @@ export const LeavePrompt = ({ open, onStay, onLeave, reaction = null, postFinish
       aria-labelledby="leave-prompt-title"
       aria-describedby={reaction ? "leave-prompt-message leave-prompt-meme-caption" : "leave-prompt-message"}
     >
-      <div className="leave-prompt-content" ref={dialogRef} tabIndex={-1}>
+      <div className={closing ? "leave-prompt-overlay-bg is-closing" : "leave-prompt-overlay-bg"} aria-hidden="true" />
+      <div className={closing ? "leave-prompt-content is-closing" : "leave-prompt-content"} ref={dialogRef}>
         <h3 id="leave-prompt-title" className="leave-prompt-title">
           {t(copy.title)}
         </h3>
@@ -107,10 +73,10 @@ export const LeavePrompt = ({ open, onStay, onLeave, reaction = null, postFinish
           </div>
         )}
         <div className="leave-prompt-actions">
-          <Button ref={stayButtonRef} variant="primary" onClick={onStay}>
+          <Button ref={stayButtonRef} variant="primary" onClick={() => closeWith(onStay)}>
             {t(copy.stay)}
           </Button>
-          <Button variant="ghost" onClick={onLeave}>
+          <Button variant="ghost" onClick={() => closeWith(onLeave)}>
             {t(copy.leave)}
           </Button>
         </div>

@@ -40,6 +40,9 @@
   --bg: #0f1115;
   --bg-elev: #171a21;
   --bg-hover: #1f242e;
+  /* Peek Tray surface: one step darker than the card, so the tray reads as a
+     recessed layer the card sits on. */
+  --surface-peek: color-mix(in srgb, var(--bg-elev) 45%, var(--bg));
   --text: #c8ccd4;
   --text-strong: #f4f6f8;
   --text-muted: #8b919c;
@@ -184,7 +187,6 @@
   --ready-soft: rgba(61, 214, 140, 0.14);
   --strength: #a78bfa;
   --strength-soft: rgba(167, 139, 250, 0.16);
-  --danger-soft: rgba(229, 83, 75, 0.12);
   --fatigue: #f2555a;
   --fatigue-soft: rgba(242, 85, 90, 0.14);
   --recovering: #f5b844;
@@ -231,6 +233,17 @@
   --letter-spacing-wide: 0.05em;       /* for all-caps */
   --letter-spacing-wider: 0.06em;      /* for uppercase labels */
 
+  /* Tab switch spring: stiffness 240, damping 22, mass 1 (zeta ~ 0.71). */
+  --tab-spring: linear(
+    0, 0.0622, 0.2049, 0.3779, 0.5486, 0.6985, 0.8193, 0.9096,
+    0.972, 1.0112, 1.0326, 1.0412, 1.0414, 1.0369, 1.03, 1.0227,
+    1.0158, 1.0101, 1.0056, 1.0024, 1.0003, 1
+  );
+
+  /* Lets a height transition reach `auto` (the preset Peek Tray); browsers
+     without it simply snap between the two states. */
+  interpolate-size: allow-keywords;
+
   font: var(--font-size-body) / var(--line-height-normal) var(--font-family-base);
   color: var(--text);
   background: var(--bg);
@@ -252,6 +265,8 @@ small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-hei
   --bg: #faf6ef;
   --bg-elev: #ffffff;
   --bg-hover: #f1eadd;
+  /* The light card is already white, so the tray reads as a warm recessed tint. */
+  --surface-peek: #f7f1e6;
   --text: #3d3a34;
   --text-strong: #16130e;
   --text-muted: #6f675c;
@@ -293,7 +308,6 @@ small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-hei
   --ready-soft: rgba(14, 159, 110, 0.14);
   --strength: #6d4fc2;
   --strength-soft: rgba(109, 79, 194, 0.14);
-  --danger-soft: rgba(196, 48, 44, 0.12);
   --fatigue: #c81e1e;
   --fatigue-soft: rgba(200, 30, 30, 0.12);
   --recovering: #c9971f;
@@ -320,14 +334,9 @@ small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-hei
   --accent-strong: #3fbf7f;
   --accent-soft: rgba(143, 227, 180, 0.16);
   --on-accent: #081810;
-  --danger: #e5534b;
-  --danger-soft: rgba(229, 83, 75, 0.12);
-  --info: #4d8dff;
   --shadow: 0 12px 32px rgba(0, 12, 6, 0.45);
-  --geo-1: #a8e6cf;
   --geo-2: #dcedc1;
   --geo-3: #ffd3b6;
-  --geo-4: #a0c4ff;
   --geo-5: #f2e9c8;
   --hero-grad: linear-gradient(135deg, rgba(143, 227, 180, 0.16), rgba(160, 196, 255, 0.14) 45%, rgba(220, 237, 193, 0.16));
   --card-shadow: 0 12px 32px rgba(0, 12, 6, 0.45);
@@ -336,21 +345,6 @@ small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-hei
   --logo-disc: #8fe3b4;
   --logo-bar: #151e19;
   --logo-bar-accent: #2f9e63;
-  --ready: #3dd68c;
-  --ready-strong: #3dd68c;
-  --ready-soft: rgba(61, 214, 140, 0.14);
-  --strength: #a78bfa;
-  --strength-soft: rgba(167, 139, 250, 0.16);
-  --danger-soft: rgba(229, 83, 75, 0.12);
-  --fatigue: #f2555a;
-  --fatigue-soft: rgba(242, 85, 90, 0.14);
-  --recovering: #f5b844;
-  --recovering-strong: #f5b844;
-  --recovering-soft: rgba(245, 184, 68, 0.14);
-  --goal-strong: var(--accent);
-  --volume: #5aa2e0;
-  --volume-strong: #5aa2e0;
-  --volume-soft: rgba(90, 162, 224, 0.14);
   color-scheme: dark;
 }
 
@@ -368,12 +362,8 @@ small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-hei
   --accent-strong: #e3577f;
   --accent-soft: rgba(247, 143, 167, 0.16);
   --on-accent: #26060f;
-  --danger: #e5534b;
-  --danger-soft: rgba(229, 83, 75, 0.12);
-  --info: #4d8dff;
   --shadow: 0 12px 32px rgba(12, 0, 8, 0.45);
   --geo-1: #ffc4d0;
-  --geo-2: #ffd3b6;
   --geo-3: #d5aaff;
   --geo-4: #f8e3c8;
   --geo-5: #ffaaa5;
@@ -384,21 +374,42 @@ small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-hei
   --logo-disc: #f78fa7;
   --logo-bar: #1f1620;
   --logo-bar-accent: #c22e5c;
-  --ready: #3dd68c;
-  --ready-strong: #3dd68c;
-  --ready-soft: rgba(61, 214, 140, 0.14);
-  --strength: #a78bfa;
-  --strength-soft: rgba(167, 139, 250, 0.16);
-  --danger-soft: rgba(229, 83, 75, 0.12);
-  --fatigue: #f2555a;
-  --fatigue-soft: rgba(242, 85, 90, 0.14);
-  --recovering: #f5b844;
-  --recovering-strong: #f5b844;
-  --recovering-soft: rgba(245, 184, 68, 0.14);
-  --goal-strong: var(--accent);
-  --volume: #5aa2e0;
-  --volume-strong: #5aa2e0;
-  --volume-soft: rgba(90, 162, 224, 0.14);
+  color-scheme: dark;
+}
+
+/* Night Iron — neutral graphite surfaces and a chalk accent, so saturation is
+   spent only on meaning: ready/recovering/fatigue/strength and the effort
+   ramp. --accent is 15.4:1 on the page and 15.4:1 inverted on buttons. */
+[data-theme='iron'] {
+  --surface-media: #1b1d1b;
+  --bg: #131413;
+  --bg-elev: #1b1d1b;
+  --bg-hover: #262927;
+  --text: #cbcfcb;
+  --text-strong: #f2f4f2;
+  --text-muted: #a3a9a3;
+  --border: #6b716b;
+  --accent: #e8ece6;
+  --accent-strong: #c6ccc4;
+  --accent-soft: rgba(232, 236, 230, 0.12);
+  --on-accent: #131413;
+  --danger: #ff6b5f;
+  --danger-soft: rgba(255, 107, 95, 0.14);
+  --info: #7fb2ff;
+  --shadow: 0 12px 32px rgba(0, 6, 4, 0.5);
+  /* Decoration stays in the same chalk-and-steel family as the surfaces. */
+  --geo-1: #dfe3dd;
+  --geo-2: #c6cbc4;
+  --geo-3: #aeb4ac;
+  --geo-4: #98a09a;
+  --geo-5: #828b84;
+  --hero-grad: linear-gradient(135deg, rgba(232, 236, 230, 0.1), rgba(232, 236, 230, 0.06) 45%, rgba(255, 107, 95, 0.1));
+  --card-shadow: 0 12px 32px rgba(0, 6, 4, 0.5);
+  --header-bg: rgba(19, 20, 19, 0.92);
+  --nav-underline: #e8ece6;
+  --logo-disc: #e8ece6;
+  --logo-bar: #1b1d1b;
+  --logo-bar-accent: #6b716b;
   color-scheme: dark;
 }
 
@@ -453,7 +464,6 @@ small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-hei
   --ready-soft: rgba(9, 123, 80, 0.14);
   --strength: #6d4fc2;
   --strength-soft: rgba(109, 79, 194, 0.14);
-  --danger-soft: rgba(187, 58, 51, 0.12);
   --fatigue: #c81e1e;
   --fatigue-soft: rgba(200, 30, 30, 0.12);
   --recovering: #a87a10;
@@ -496,13 +506,18 @@ button {
 /* Shared segmented control (planner mode tabs + balance view). Kept in the
    global stylesheet so no organism's import order can override it. */
 .seg {
+  /* Rounded-rectangle track with an inset pill, as in the rubber segment:
+     the track takes --seg-radius, the pill and the buttons take the radius
+     minus the inset so the three shapes nest exactly. */
+  --seg-inset: 3px;
+  --seg-radius: var(--r-xs);
   position: relative;
   display: flex;
   flex-wrap: nowrap;
   background: var(--bg-elev);
   border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: var(--space-1);
+  border-radius: var(--seg-radius);
+  padding: var(--seg-inset);
   gap: 0;
   width: 100%;
   max-width: 100%;
@@ -510,17 +525,26 @@ button {
   overflow: hidden;
 }
 
+/* The selected segment is a solid pill in the theme's accent, with the ink
+   that belongs on that accent: rose gives pink with near-black brown, ember
+   burnt orange with cream, violet deep purple with light text, and so on. */
+:root {
+  --seg-sel-bg: var(--accent);
+  --seg-sel-ink: var(--on-accent);
+}
+
 .seg-sel {
   position: absolute;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / var(--n, 2));
-  transform: translateX(calc(var(--i, 0) * 100%));
-  background: var(--accent-soft);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  transition: transform 0.25s ease;
+  top: var(--seg-inset);
+  bottom: var(--seg-inset);
+  left: 0;
+  /* SegSelection measures the selected button and writes --seg-x / --seg-w, so
+     the pill always lands exactly under its label. The fallback keeps a plain
+     equal-slot position for the frame before it measures. */
+  width: var(--seg-w, calc((100% - var(--seg-inset) * 2) / var(--n, 2)));
+  transform: translateX(var(--seg-x, calc(var(--seg-inset) + var(--i, 0) * 100%)));
+  background: var(--seg-sel-bg);
+  border-radius: calc(var(--seg-radius) - var(--seg-inset));
   pointer-events: none;
 }
 
@@ -535,7 +559,7 @@ button {
   border: 0;
   background: transparent;
   color: var(--text-muted);
-  border-radius: 999px;
+  border-radius: calc(var(--seg-radius) - var(--seg-inset));
   /* 12px floor keeps es/zh labels legible; wrap instead of truncating. */
   padding: var(--space-1p5) var(--space-1);
   font-size: 12px;
@@ -543,6 +567,7 @@ button {
   cursor: pointer;
   white-space: normal;
   overflow: hidden;
+  transition: color 200ms ease;
 }
 
 .seg button > span {
@@ -558,7 +583,8 @@ button {
 }
 
 .seg button.on {
-  color: var(--accent);
+  /* Sits on the solid accent pill, so it takes the ink for that accent. */
+  color: var(--seg-sel-ink);
   font-weight: 700;
 }
 
@@ -580,7 +606,8 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .seg-sel { transition: none; }
+  .seg-sel,
+  .seg button { transition: none; }
 }
 
 img {

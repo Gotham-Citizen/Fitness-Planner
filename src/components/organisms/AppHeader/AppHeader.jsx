@@ -1,6 +1,7 @@
 import { Trans, useTranslation } from "react-i18next"
 
 import { BrandLogo, Button } from "../../atoms/index.js"
+import { ProfileDropdown } from "../../molecules/index.js"
 
 import "./AppHeader.css"
 
@@ -19,11 +20,14 @@ export const AppHeader = ({
   onNavigate,
   onLogin,
   onOpenAccount,
+  onOpenFriends,
+  onOpenShop,
+  hasAlert = false,
 }) => {
   const { t } = useTranslation()
   const isJournalActive = view === "journal" || view === "workout-history" || (view === "history-summary" && ["journal", "workout-history"].includes(historyReturnView))
   const isBalanceActive = view === "balance" || view === "structural-balance"
-  const isAccountActive = view === "account" || view === "timer-alerts"
+  const isAccountActive = ["account", "timer-alerts", "friends", "pk-history", "questionnaire", "plan-schedule", "points-shop"].includes(view)
 
   return (
     <header className="app-header">
@@ -49,12 +53,12 @@ export const AppHeader = ({
       </nav>
       <div className="header-actions">
         {authenticated ? (
-          <button
-            type="button"
-            className={`header-user${isAccountActive ? " is-active" : ""}`}
-            onClick={onOpenAccount}
-            title={t("nav.accountSettings")}
-            aria-label={t("nav.accountSettings")}
+          <ProfileDropdown
+            triggerClassName={`header-user${isAccountActive ? " is-active" : ""}`}
+            hasAlert={hasAlert}
+            onFriends={onOpenFriends}
+            onShop={onOpenShop}
+            onAccount={onOpenAccount}
           >
             <span className="header-user-greeting">
               <Trans
@@ -63,7 +67,7 @@ export const AppHeader = ({
                 components={[<span className="header-user-name" />]}
               />
             </span>
-          </button>
+          </ProfileDropdown>
         ) : (
           <Button className="nav-login" onClick={onLogin}>
             {t("nav.getStarted")}

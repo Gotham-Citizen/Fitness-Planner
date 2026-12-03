@@ -2,6 +2,9 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+// Hooks
+import { useCountUp, useInView } from "../../../hooks/index.js"
+
 import { LineChart } from "../../atoms/index.js"
 import { ChartPanel, RangeTabs } from "../../molecules/index.js"
 
@@ -47,71 +50,92 @@ export const EffortCard = ({ sessions, effortScale }) => {
     [summary.avg, isRpe],
   )
 
-  if (!anyEffort) return null
+  // Data awakening: the run starts when the card is scrolled into view.
+  const [cardRef, awake] = useInView()
+  const avgCount = useCountUp(avgDisplay ?? 0, { duration: 900, delay: 160, start: awake })
+  const hardCount = useCountUp(summary.hardPct == null ? 0 : summary.hardPct * 100, {
+    duration: 900,
+    delay: 240,
+    start: awake,
+  })
 
   const hardLabel = isRpe ? fmtEffort(HARD_RPE) : fmtEffort(HARD_RIR)
 
   return (
-    <section className="balance-card metric-card" aria-label={t("effort.title")}>
+    <section
+      ref={cardRef}
+      className={`balance-card metric-card${awake ? " is-awake" : ""}`}
+      aria-label={t("effort.title")}
+    >
       <div className="metric-card-head">
         <div>
           <h3>{t("effort.title")} <span className="metric-delta" style={{ textTransform: "none", letterSpacing: 0 }}>{t("effort.subtitle")}</span></h3>
         </div>
       </div>
 
-      <RangeTabs
-        options={RANGES}
-        value={range}
-        onChange={setRange}
-        ariaLabel={t("effort.range")}
-        renderLabel={(r) => t(r.key)}
-      />
-      {summary.rated === 0 ? (
-        <p className="balance-hint">{t("effort.noRated")}</p>
+      {!anyEffort ? (
+        <p className="balance-hint">{t("effort.noData")}</p>
       ) : (
         <>
-          <div className="metric-stats">
-            <div>
-              <div className="metric-stat-v">{avgDisplay == null ? "–" : `${fmtEffort(avgDisplay)} ${unit}`}</div>
-              <div className="metric-stat-label">{t("effort.avg")}</div>
-            </div>
-            <div style={{ textAlign: "end" }}>
-              <div className="metric-stat-v" style={{ color: "var(--yellow, var(--accent))" }}>{summary.hardPct == null ? "–" : `${Math.round(summary.hardPct * 100)}%`}</div>
-              <div className="metric-stat-label">{t("effort.hardOf", { v: hardLabel, u: unit })}</div>
-            </div>
-          </div>
-          <div className="metric-coverage">{t("effort.coverage", { rated: summary.rated, done: summary.done })}</div>
-          {points.length > 1 && (
+          <RangeTabs
+            options={RANGES}
+            value={range}
+            onChange={setRange}
+            ariaLabel={t("effort.range")}
+            renderLabel={(r) => t(r.key)}
+          />
+          {summary.rated === 0 ? (
+            <p className="balance-hint">{t("effort.noRated")}</p>
+          ) : (
             <>
+              <div className="metric-stats">
+                <div>
+                  <div className="metric-stat-v">{avgDisplay == null ? "–" : `${fmtEffort(avgCount)} ${unit}`}</div>
+                  <div className="metric-stat-label">{t("effort.avg")}</div>
+                </div>
+                <div style={{ textAlign: "end" }}>
+                  <div className="metric-stat-v" style={{ color: "var(--yellow, var(--accent))" }}>{summary.hardPct == null ? "–" : `${Math.round(hardCount)}%`}</div>
+                  <div className="metric-stat-label">{t("effort.hardOf", { v: hardLabel, u: unit })}</div>
+                </div>
+              </div>
+              <div className="metric-coverage">{t("effort.coverage", { rated: summary.rated, done: summary.done })}</div>
               <h4 className="metric-sec">{t("effort.weekByWeek")}</h4>
-              <ChartPanel ariaLabel={t("effort.chartAria", { u: unit, n: points.length })}>
-                <LineChart points={points} h={140} unit={unit} color="var(--yellow, var(--accent))" invert={!isRpe} locale={locale} />
-              </ChartPanel>
+              {points.length > 1 ? (
+                <ChartPanel ariaLabel={t("effort.chartAria", { u: unit, n: points.length })}>
+                  <LineChart points={points} h={140} unit={unit} color="var(--yellow, var(--accent))" invert={!isRpe} locale={locale} animate={awake} />
+                </ChartPanel>
+              ) : (
+                <p className="balance-hint">{t("effort.needWeeks")}</p>
+              )}
+              <h4 className="metric-sec">{t("effort.whereLand")}</h4>
+              {histogram.map((b, barIndex) => {
+                const label = isRpe
+                  ? (b.tail ? `${unit} 6-` : `${unit} ${10 - b.rir}`)
+                  : (b.tail ? `${unit} ${b.rir}+` : `${unit} ${b.rir}`)
+                return (
+                  <div
+                    key={b.tail ? "tail" : b.rir}
+                    className="mrow"
+                    style={{ "--bar-index": barIndex }}
+                  >
+                    <span className="nm">{label}</span>
+                    <span className="bar">
+                      <i
+                        style={{
+                          width: `${Math.round((b.n / maxBin) * 100)}%`,
+                          background: b.rir <= HARD_RIR ? "var(--yellow, var(--accent))" : "var(--text-muted)",
+                        }}
+                      />
+                    </span>
+                    <span className="v">{b.n ? `${b.n} · ${Math.round(b.pct * 100)}%` : "–"}</span>
+                  </div>
+                )
+              })}
+              <div className="metric-coverage">
+                {t("effort.footnote")}
+              </div>
             </>
           )}
-          <h4 className="metric-sec">{t("effort.whereLand")}</h4>
-          {histogram.map((b) => {
-            const label = isRpe
-              ? (b.tail ? `${unit} 6-` : `${unit} ${10 - b.rir}`)
-              : (b.tail ? `${unit} ${b.rir}+` : `${unit} ${b.rir}`)
-            return (
-              <div key={b.tail ? "tail" : b.rir} className="mrow">
-                <span className="nm">{label}</span>
-                <span className="bar">
-                  <i
-                    style={{
-                      width: `${Math.round((b.n / maxBin) * 100)}%`,
-                      background: b.rir <= HARD_RIR ? "var(--yellow, var(--accent))" : "var(--text-muted)",
-                    }}
-                  />
-                </span>
-                <span className="v">{b.n ? `${b.n} · ${Math.round(b.pct * 100)}%` : "–"}</span>
-              </div>
-            )
-          })}
-          <div className="metric-coverage">
-            {t("effort.footnote")}
-          </div>
         </>
       )}
     </section>

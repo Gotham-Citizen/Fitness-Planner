@@ -1,5 +1,5 @@
 // React
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
 
 // Utils
 import {
@@ -33,6 +33,9 @@ export const useListExercises = ({
   // State
   const [pendingAddList, setPendingAddList] = useState(null)
   const [lastAdded, setLastAdded] = useState(null)
+  // Ids with an add/remove request in flight: a second tap while the first
+  // round-trip is pending is ignored, so a movement can never be added twice.
+  const savingIdsRef = useRef(new Set())
 
   // Values
   const pendingAddExerciseIds = useMemo(() => {
@@ -142,15 +145,39 @@ export const useListExercises = ({
       setSaveTarget(exercise)
       return
     }
-    if (pendingAddExerciseIds.has(exercise.id)) {
-      setLastAdded({ exercise })
-      return
-    }
-    const updated = await handleAddExerciseToList(pendingAddList.id, exercise.id)
-    if (updated) {
-      const list = updated.name || pendingAddList.name
-      setPendingAddList({ id: updated.id, name: list })
-      setLastAdded({ exercise })
+    if (savingIdsRef.current.has(exercise.id)) return
+    savingIdsRef.current.add(exercise.id)
+    try {
+      // The card button toggles: a movement already in the list is removed,
+      // leaving the remaining rows in their existing order.
+      if (pendingAddExerciseIds.has(exercise.id)) {
+        try {
+          const updated = await removeExerciseFromList(pendingAddList.id, exercise.id)
+          if (updated) replaceList(updated)
+          setLastAdded(null)
+        } catch (err) {
+          console.error(err)
+          showError(translate("errors.removeExercise"))
+        }
+        return
+      }
+      try {
+        const updated = await addExerciseToList(pendingAddList.id, exercise.id)
+        if (updated) {
+          // Keep the list itself in sync: the workouts page reads this state, so
+          // without it a movement added from the picker only showed up after a
+          // reload.
+          replaceList(updated)
+          const list = updated.name || pendingAddList.name
+          setPendingAddList({ id: updated.id, name: list })
+          setLastAdded({ exercise })
+        }
+      } catch (err) {
+        console.error(err)
+        showError(translate("errors.addExercise"))
+      }
+    } finally {
+      savingIdsRef.current.delete(exercise.id)
     }
   }
 
@@ -183,6 +210,7 @@ export const useListExercises = ({
     pendingAddList,
     setPendingAddList,
     lastAdded,
+    setLastAdded,
     pendingAddExerciseIds,
     handleStartAddExercise,
     handleEditWorkout,

@@ -43,6 +43,49 @@
 
 .metric-sec { margin: var(--space-3) 0 0; color: var(--text-strong); font-size: 13px; font-weight: 700; }
 
+/* ---------- Data awakening ----------
+   The card's blocks rise in one after another as the page opens; each ends on
+   its final frame (`both`) so nothing moves once the run is over. */
+/* Gated on .is-awake, which useInView adds once the card has been scrolled to,
+   so the run begins on screen instead of while it is still below the fold. */
+.metric-card.is-awake .metric-card-head .panel-subtitle,
+.metric-card.is-awake .balance-tabs,
+.metric-card.is-awake .metric-stats,
+.metric-card.is-awake .metric-coverage,
+.metric-card.is-awake .metric-sec,
+.metric-card.is-awake .chart-i {
+  animation: metric-awake 560ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.metric-card.is-awake .metric-card-head .panel-subtitle { animation-delay: 40ms; }
+.metric-card.is-awake .balance-tabs { animation-delay: 100ms; }
+.metric-card.is-awake .metric-stats { animation-delay: 160ms; }
+.metric-card.is-awake .metric-coverage { animation-delay: 230ms; }
+.metric-card.is-awake .metric-sec { animation-delay: 270ms; }
+.metric-card.is-awake .chart-i { animation-delay: 340ms; }
+
+.metric-card.is-awake .mrow {
+  animation: metric-awake 520ms cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: calc(360ms + var(--bar-index, 0) * 55ms);
+}
+
+@keyframes metric-awake {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .metric-card.is-awake .metric-card-head .panel-subtitle,
+  .metric-card.is-awake .balance-tabs,
+  .metric-card.is-awake .metric-stats,
+  .metric-card.is-awake .metric-coverage,
+  .metric-card.is-awake .metric-sec,
+  .metric-card.is-awake .chart-i,
+  .metric-card.is-awake .mrow {
+    animation: none;
+  }
+}
+
 .bw-history-weeks { display: flex; flex-direction: column; gap: var(--space-3p5); margin-top: var(--space-2p5); }
 
 .modal-body .bw-history-weeks { margin-top: 0; }

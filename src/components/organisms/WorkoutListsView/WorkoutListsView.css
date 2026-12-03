@@ -97,6 +97,9 @@
 
 .workouts-browse {
   margin-top: var(--space-5);
+  /* Extra breathing room below the last row of the page. The shell already
+     reserves tab-bar clearance, so this is an optical nudge only. */
+  margin-bottom: var(--space-6);
 }
 
 .workouts-create-actions {
@@ -164,10 +167,6 @@
   text-overflow: ellipsis;
 }
 
-.workout-list-actions .icon-button {
-  flex: none;
-}
-
 .workout-list-actions .wl-short { display: none; }
 
 .workout-list-actions .wl-full { display: inline; }
@@ -187,7 +186,6 @@
   .workout-list-count { font-size: 12px; }
   .workout-list-actions { gap: var(--space-1p5); }
   .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: 12px; padding: var(--space-1p5) var(--space-2p5); }
-  .workout-list-actions .icon-button { width: 28px; height: 28px; }
   .workout-list-actions .wl-full { display: none; }
   .workout-list-actions .wl-short { display: inline; }
 }

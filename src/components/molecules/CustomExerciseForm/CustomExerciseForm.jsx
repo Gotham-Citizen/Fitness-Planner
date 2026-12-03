@@ -158,9 +158,9 @@ export const CustomExerciseForm = ({ hierarchy, equipments, onCreate, onClose })
         bodyProps={{ onSubmit: handleSubmit }}
         footerInsideBody
         footerClassName="modal-footer custom-exercise-footer"
-        footer={(
+        footer={(close) => (
           <>
-            <Button variant="ghost" onClick={onClose} disabled={saving}>
+            <Button variant="ghost" onClick={close} disabled={saving}>
               {t("custom.cancel")}
             </Button>
             <Button type="submit" disabled={!valid || saving}>

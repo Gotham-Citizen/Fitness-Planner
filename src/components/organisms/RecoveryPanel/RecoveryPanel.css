@@ -5,7 +5,7 @@
 /* Inline sidebar variant is gone: the recovery panel is a fixed overlay
    drawer sliding in from the right, opened by its FAB — same mechanics as
    the exercise panel (.app-body > .exercise-panel). */
-.app-body > .recovery-panel {
+.recovery-panel {
   position: fixed;
   top: 0;
   right: 0;
@@ -26,14 +26,26 @@
   border-radius: 18px 0 0 18px;
 }
 
-.app-body > .recovery-panel.is-drawer-open {
+.recovery-panel.is-drawer-open {
+  /* Right-anchored drawer: full viewport height so it covers the header and
+     the bottom tab bar, but stays on the right instead of stretching left. */
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: 100vh;
+  height: 100dvh;
+  /* z-index must exceed --z-header (20) and --z-tabbar (30); --z-panel is 60. */
+  z-index: var(--z-panel);
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
   transform: none;
   visibility: visible;
   box-shadow: var(--shadow);
 }
 
 @media (max-width: 899px) {
-  .app-body > .recovery-panel {
+  .recovery-panel {
     padding: var(--space-3) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom));
   }
 }

@@ -2,6 +2,9 @@ import { useMemo } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button } from "../../atoms/index.js"
+import { SaveButton } from "../../atoms/SaveButton/SaveButton.jsx"
+
 import { streakFactFor } from "../../../lib/streakFacts.js"
 
 import "./StreakView.css"
@@ -27,12 +30,16 @@ const CheckIcon = () => (
 
 /**
  * Full streak screen: consecutive weeks, total workout days, the single
- * unlocked fact, and a bottom Done button matching the workout summary actions.
+ * unlocked fact, and the exit control. `mode="finish"` (straight after a
+ * workout) keeps the summary-style bottom Done; `mode="view"` (opened from the
+ * journal) swaps it for a back button in the upper left, like the history
+ * workout summary.
  */
 export const StreakView = ({
   weeks = 0,
   totalDays = 0,
   milestone = nextMilestone(weeks),
+  mode = "finish",
   onDone,
 }) => {
   const { t } = useTranslation()
@@ -63,6 +70,13 @@ export const StreakView = ({
 
   return (
     <section className="streak-page" aria-label={t("journal.streakPageTitle")}>
+      {mode === "view" && (
+        <div className="streak-topbar">
+          <Button className="streak-back" onClick={onDone}>
+            {t("common.back")}
+          </Button>
+        </div>
+      )}
       <div className="streak-wrap">
         <section className="streak-hero" aria-labelledby="streak-title">
           <p className="streak-label">{t("journal.streakPageTitle")}</p>
@@ -123,9 +137,11 @@ export const StreakView = ({
               <p className="streak-fact">{fact}</p>
             </>
           ) : null}
-          <button type="button" className="streak-done" onClick={onDone}>
-            {t("summary.done")}
-          </button>
+          {mode !== "view" && (
+            <SaveButton type="button" className="streak-done" onDone={onDone}>
+              {t("summary.done")}
+            </SaveButton>
+          )}
         </footer>
       </div>
     </section>

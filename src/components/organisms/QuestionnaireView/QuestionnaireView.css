@@ -331,28 +331,46 @@
 
 /* --- Navigation --- */
 
+/* One row at every width: "Back to Account" pinned bottom-left and Next
+   bottom-right on the same line, with symmetric inline padding and the same
+   height. The row never wraps, and the safe-area inset keeps both tappable
+   on phones with a home indicator. */
+
 .questionnaire-nav {
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
   gap: var(--space-3);
   width: 100%;
+  padding-inline: var(--space-1);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Mobile (default): Back hugs its content, Next absorbs the remaining
-   width so the primary CTA is always the largest tap target. */
+/* Back hugs content but yields width first, so a long label can never push
+   Next off the row. */
+.questionnaire .auth-step-back {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 48px;
+  margin-right: auto;
+  margin-top: 0;
+  padding-inline: var(--space-3);
+  white-space: nowrap;
+  overflow: hidden;
+}
 
-/* Tablet and up (≥640px): shrink both to content width and right-align
-   within the capped panel. Consistent min-width so the row reads as a
-   unit rather than two isolated pills. */
+.questionnaire .auth-step-next {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+/* Tablet and up (≥640px): consistent min-width so the row reads as a unit
+   rather than two isolated pills, still left/right rather than both right. */
 @media (min-width: 640px) {
-  .questionnaire-nav {
-    justify-content: flex-end;
-  }
-
   .questionnaire .auth-submit,
   .questionnaire .auth-step-back {
-    flex: 0 0 auto;
-    width: auto;
     min-width: 140px;
   }
 }
@@ -365,10 +383,15 @@
   }
 }
 
-/* Very narrow phones: stack the two buttons so labels never clip. */
+/* Very narrow phones: keep the single row; the smaller inset keeps both
+   buttons on screen instead of wrapping. */
 @media (max-width: 359px) {
   .questionnaire-nav {
-    flex-direction: column;
+    padding-inline: 0;
+    gap: var(--space-2);
+  }
+  .questionnaire .auth-step-back {
+    padding-inline: var(--space-2);
   }
 }
 

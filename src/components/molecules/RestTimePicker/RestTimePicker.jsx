@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 
 import { formatRestSecs } from "./formatRest.js"
 
+import "../../../styles/wheel-sheet.css"
 import "./RestTimePicker.css"
 
 /* Must stay in sync with RestTimePicker.css (--rtd-item-h / --rtd-width). */
@@ -17,9 +18,9 @@ const POPOVER_WIDTH = 132
 const EDGE_MARGIN = 8
 
 /* Sheet mode reserves roughly this much vertical space for the grabber,
-   top/bottom padding, and the safe area. Used to derive a matching wheel
-   row count from 50vh. */
-const SHEET_CHROME = 40
+   title, top/bottom padding, and the safe area. Used to derive a matching
+   wheel row count from 50vh. */
+const SHEET_CHROME = 76
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
 
@@ -237,8 +238,11 @@ export const RestTimePicker = ({
 
   if (!ready) return null
 
-  // CSS custom property drives --rtd-list-h / --rtd-pad-h in sheet mode.
-  const sheetVars = isSheet ? { "--rtd-rows": String(sheetRows) } : undefined
+  // CSS custom properties drive --rtd-list-h / --rtd-pad-h in sheet mode, and
+  // the shared wheel-sheet list height uses --wheel-sheet-rows.
+  const sheetVars = isSheet
+    ? { "--rtd-rows": String(sheetRows), "--wheel-sheet-rows": String(sheetRows) }
+    : undefined
   const positionStyle = isSheet
     ? sheetVars
     : { left: `${pos.left}px`, top: `${pos.top}px` }
@@ -254,36 +258,39 @@ export const RestTimePicker = ({
       aria-modal={isSheet ? "true" : undefined}
       aria-label={isSheet ? ariaLabel : undefined}
     >
-      <div className="rest-time-picker__band" aria-hidden="true" />
-      <ul
-        ref={listRef}
-        className="rest-time-picker__list"
-        role="listbox"
-        tabIndex={0}
-        aria-label={ariaLabel}
-        aria-activedescendant={`rest-time-option-${index}`}
-        onScroll={handleScroll}
-      >
-        {values.map((secs, i) => (
-          <li
-            key={secs}
-            id={`rest-time-option-${i}`}
-            role="option"
-            aria-selected={i === index}
-            className={`rest-time-picker__item${i === index ? " is-active" : ""}`}
-            onClick={() => {
-              if (i === index) {
-                commit(secs)
-              } else {
-                setIndex(i)
-                scrollToIndex(i)
-              }
-            }}
-          >
-            {formatValue(secs)}
-          </li>
-        ))}
-      </ul>
+      {isSheet ? <h3 className="wheel-sheet-title">Rest Time</h3> : null}
+      <div className="wheel-sheet-body">
+        <div className="rest-time-picker__band" aria-hidden="true" />
+        <ul
+          ref={listRef}
+          className="rest-time-picker__list"
+          role="listbox"
+          tabIndex={0}
+          aria-label={ariaLabel}
+          aria-activedescendant={`rest-time-option-${index}`}
+          onScroll={handleScroll}
+        >
+          {values.map((secs, i) => (
+            <li
+              key={secs}
+              id={`rest-time-option-${i}`}
+              role="option"
+              aria-selected={i === index}
+              className={`rest-time-picker__item${i === index ? " is-active" : ""}`}
+              onClick={() => {
+                if (i === index) {
+                  commit(secs)
+                } else {
+                  setIndex(i)
+                  scrollToIndex(i)
+                }
+              }}
+            >
+              {formatValue(secs)}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   )
 

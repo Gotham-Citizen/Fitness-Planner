@@ -51,19 +51,45 @@
 /* ---------- Buttons ---------- */
 
 .primary-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
-  padding: var(--space-2) var(--space-5);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 30%, transparent);
+  padding: var(--space-2) var(--space-6, 24px);
+  border: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--on-accent, #fff);
+  background: var(--accent, #4f8cff);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #4f8cff) 25%, transparent);
+
+  /* Spring transition (only for primary) */
+  transition:
+    transform 400ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 400ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 200ms ease-out;
+}
+
+/* 按下时：快速缩小并减弱阴影 (only for primary) */
+.primary-button:active:not(:disabled) {
+  transform: scale(0.94);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--accent, #4f8cff) 15%, transparent);
+  transition:
+    transform 80ms ease-out,
+    box-shadow 80ms ease-out;
 }
 
 .primary-button:hover:not(:disabled) {
   background: var(--accent-strong);
-  transform: translateY(-1px);
 }
 
 .primary-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 /* ---------- Focus-visible ---------- */
