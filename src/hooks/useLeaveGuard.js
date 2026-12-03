@@ -31,27 +31,24 @@ export const useLeaveGuard = (active, onBrowserBack) => {
 
   useEffect(() => {
     if (!active) return
-    // 活动期间压入一个哨兵条目，阻止浏览器返回把用户带出应用。
-    // M9 — 记住压入了多少，卸载时按数量精确弹回；之前这些条目永远留在
-    // 栈里，导致离开会话后返回按钮“卡住”。
-    let pushed = 0
-    const push = () => {
-      window.history.pushState({ leaveGuard: true }, "")
-      pushed += 1
-    }
-    push()
+    // Push a single sentinel while the guard is active. Re-pushing on Back
+    // replaces the forward entry, so history depth never actually grows —
+    // counting pushes here made cleanup jump past the app entry.
+    const pushSentinel = () => window.history.pushState({ leaveGuard: true }, "")
+    pushSentinel()
 
     const onPopState = () => {
-      // 用户按了返回 —— 重新压入以留在应用内，并打开离开确认提示。
-      push()
+      // Keep the user in the app and open the confirmation prompt.
+      pushSentinel()
       setPending(() => () => onBrowserBackRef.current?.())
     }
     window.addEventListener("popstate", onPopState)
 
     return () => {
       window.removeEventListener("popstate", onPopState)
-      // 静默移除：先摘监听器再回退，避免回退触发的 popstate 再开提示。
-      if (pushed > 0) window.history.go(-pushed)
+      // Remove only the sentinel we own; if some other navigation replaced it,
+      // leave the stack untouched rather than risking an exit from the site.
+      if (window.history.state?.leaveGuard) window.history.go(-1)
     }
   }, [active])
 

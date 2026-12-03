@@ -4,6 +4,7 @@
 // Sources: strengthlevel.com (Bench 48M, Squat 25M, Deadlift 23M lifts, 2014-2026),
 // corroborated by ExRx.net standards.
 
+import { buildExerciseMeta, lookupExercise } from "./exerciseIds.js"
 import { LBS_TO_KG } from "./units.js"
 
 export const RANKS = [
@@ -114,6 +115,38 @@ export const rankForWeight = (weightKg, exercise, gender = "male") => {
     }
   }
   return { tier: RANKS[0], tierIndex: 0, tableKey: table.key, gender: resolvedGender, nextAt: t[0], progress: 0 }
+}
+
+// Highest rank tier gained by any exercise in a finished session. Only counts
+// when that exercise already had a previous best (a first-ever set is not an
+// upgrade), matching the rank-up badge on the summary screen.
+export const rankUpForSession = (session, previousSessions, exercises = [], gender = "male") => {
+  const exerciseMeta = buildExerciseMeta(exercises)
+  const previousBests = previousBestsByExercise(previousSessions, session?.id)
+  const maxes = new Map()
+  for (const set of session?.sets || []) {
+    if (!set?.exercise_id) continue
+    const kg = weightToKg(set.weight, set.weight_unit)
+    if (kg === null || kg <= 0) continue
+    const current = maxes.get(set.exercise_id)
+    if (current === undefined || kg > current) maxes.set(set.exercise_id, kg)
+  }
+
+  const resolvedGender = isMaleGender(gender) ? "male" : "female"
+  let best = null
+  for (const [exerciseId, maxKg] of maxes) {
+    const previousKg = previousBests.get(exerciseId)
+    if (previousKg === undefined || maxKg <= previousKg) continue
+    const meta = lookupExercise(exerciseMeta, exerciseId) || {}
+    const before = rankForWeight(previousKg, meta, resolvedGender)
+    const after = rankForWeight(maxKg, meta, resolvedGender)
+    if (after.tierIndex <= before.tierIndex || before.tierIndex < 0) continue
+    const step = after.tierIndex - before.tierIndex
+    if (!best || step > best.step) {
+      best = { exerciseId, from: before.tier, to: after.tier, step }
+    }
+  }
+  return best
 }
 
 // Max kg per exercise across sessions (optionally excluding one session id).

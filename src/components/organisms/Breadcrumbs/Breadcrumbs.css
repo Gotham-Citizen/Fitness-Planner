@@ -11,7 +11,9 @@
 
 .breadcrumbs a {
   color: var(--text);
-  text-decoration: none;
+  /* Non-colour affordance: do not rely on the hover colour change alone. */
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .breadcrumbs a:hover {

@@ -2,6 +2,9 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, HoldToDeleteButton } from "../../atoms/index.js"
+import { SetTags } from "../../molecules/index.js"
+
 import { resolveShowEffort } from "../../../lib/effort.js"
 import { buildExerciseMeta, keyVariants, lookupExercise } from "../../../lib/exerciseIds.js"
 import { exerciseName, mediaUrl } from "../../../lib/muscles.js"
@@ -9,9 +12,6 @@ import { formatDateTime as formatDate } from "../../../utils/format.js"
 import { localeFromI18n, normalizeLang } from "../../../utils/locale.js"
 
 import "./WorkoutHistoryView.css"
-
-import { Button } from "../../atoms/index.js"
-import { ConfirmDialog, SetTags } from "../../molecules/index.js"
 
 // 只输出时分，避免与标题区的日期重复。
 const formatTime = (iso, locale) => {
@@ -38,7 +38,6 @@ export const WorkoutHistoryView = ({
   const [expanded, setExpanded] = useState(null)
   const [deletingId, setDeletingId] = useState(null)
   const [clearing, setClearing] = useState(false)
-  const [pendingDelete, setPendingDelete] = useState(null)
 
   const toggle = (id) => setExpanded(expanded === id ? null : id)
 
@@ -74,37 +73,7 @@ export const WorkoutHistoryView = ({
     return Infinity
   }
 
-  const handleDelete = (id) => {
-    if (!onDeleteSession) return
-    setPendingDelete({ kind: "one", id })
-  }
 
-  const handleClearAll = () => {
-    if (!onClearAll || sessions.length === 0) return
-    setPendingDelete({ kind: "all" })
-  }
-
-  const confirmPendingDelete = async () => {
-    const pending = pendingDelete
-    if (!pending) return
-    try {
-      if (pending.kind === "one") {
-        setDeletingId(pending.id)
-        await onDeleteSession(pending.id)
-        if (expanded === pending.id) setExpanded(null)
-      } else {
-        setClearing(true)
-        await onClearAll()
-        setExpanded(null)
-      }
-      setPendingDelete(null)
-    } finally {
-      setDeletingId(null)
-      setClearing(false)
-    }
-  }
-
-  const pendingIsAll = pendingDelete?.kind === "all"
 
   return (
     <section className="history-view">
@@ -114,14 +83,27 @@ export const WorkoutHistoryView = ({
         </Button>
         <h2 className="history-title">{title || t("history.title", { name: list.name })}</h2>
         {sessions.length > 0 && onClearAll && (
-          <Button
+          <HoldToDeleteButton
             variant="ghost"
-            tone="danger"
-            onClick={handleClearAll}
+            tone="danger-text"
+            size="detail-small"
+            onConfirm={async () => {
+              if (clearing) return
+              setClearing(true)
+              try {
+                await onClearAll()
+                setExpanded(null)
+              } finally {
+                setClearing(false)
+              }
+            }}
             disabled={clearing}
+            busy={clearing}
+            ariaLabel={t("history.clearAll")}
+            title={t("history.clearAll")}
           >
             {clearing ? t("history.clearing") : t("history.clearAll")}
-          </Button>
+          </HoldToDeleteButton>
         )}
       </div>
 
@@ -181,16 +163,27 @@ export const WorkoutHistoryView = ({
                     &#9662;
                   </button>
                   {onDeleteSession && (
-                    <Button
-                      variant="icon"
-                      tone="danger"
-                      onClick={() => handleDelete(session.id)}
-                      disabled={deletingId === session.id}
-                      aria-label={t("history.deleteSession", { date: formatDate(session.startedAt, locale) })}
+                    <HoldToDeleteButton
+                      variant="ghost"
+                      tone="danger-text"
+                      size="detail-small"
+                      onConfirm={async () => {
+                        if (deletingId) return
+                        setDeletingId(session.id)
+                        try {
+                          await onDeleteSession(session.id)
+                          if (expanded === session.id) setExpanded(null)
+                        } finally {
+                          setDeletingId(null)
+                        }
+                      }}
+                      disabled={deletingId != null && deletingId !== session.id}
+                      busy={deletingId === session.id}
+                      ariaLabel={t("history.deleteSession", { date: formatDate(session.startedAt, locale) })}
                       title={t("history.deleteTitle")}
                     >
-                      {deletingId === session.id ? "…" : "✕"}
-                    </Button>
+                      {deletingId === session.id ? "…" : t("history.deleteRecord")}
+                    </HoldToDeleteButton>
                   )}
                 </div>
                 {isExpanded && (
@@ -220,7 +213,12 @@ export const WorkoutHistoryView = ({
                             <SetTags
                               sets={exSets}
                               showEffort={showEffort}
-                              formatSet={(s, i) => t("history.setTag", { i: i + 1, reps: s.reps ?? "?", weight: s.weight ?? "?", unit: s.weight_unit })}
+                              formatSet={(s, i) => {
+                                const weight = Number(s.weight)
+                                return Number.isFinite(weight) && weight > 0
+                                  ? t("history.setTag", { i: i + 1, reps: s.reps ?? "?", weight: s.weight, unit: s.weight_unit })
+                                  : t("history.setTagNoWeight", { i: i + 1, reps: s.reps ?? "?" })
+                              }}
                             />
                           </div>
                         </div>
@@ -234,19 +232,7 @@ export const WorkoutHistoryView = ({
         </div>
       )}
 
-      {pendingDelete && (
-        <ConfirmDialog
-          title={t("history.deleteTitle")}
-          message={pendingIsAll
-            ? t("history.confirmClear", { count: sessions.length, name: list.name })
-            : t("history.confirmDelete")}
-          confirmLabel={pendingIsAll ? t("history.clearAll") : t("history.deleteTitle")}
-          cancelLabel={t("lists.cancel")}
-          busy={Boolean(deletingId || clearing)}
-          onConfirm={confirmPendingDelete}
-          onCancel={() => setPendingDelete(null)}
-        />
-      )}
+
     </section>
   )
 }

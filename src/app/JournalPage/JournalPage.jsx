@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next"
+
 import { BodyweightCard, EffortCard, WorkoutJournalView } from "../../components/organisms/index.js"
 import { JournalTemplate } from "../../components/templates/index.js"
 
@@ -7,6 +9,7 @@ import { JournalTemplate } from "../../components/templates/index.js"
 export const JournalPage = ({
   banner,
   sessions,
+  exerciseTotal,
   workoutLists,
   exercises,
   filterListId,
@@ -17,6 +20,7 @@ export const JournalPage = ({
   onOpenHistory,
   // 👇 new: opens the full personal-records page
   onOpenPersonalRecords,
+  onOpenStreak,
   loading,
   weighIns,
   weightUnit,
@@ -28,12 +32,16 @@ export const JournalPage = ({
   onDeleteWeighIn,
   onSetGoal,
 }) => {
+  const { t } = useTranslation()
+
   return (
     <JournalTemplate
       banner={banner}
+      pageTitle={t("journal.title")}
       journal={(
         <WorkoutJournalView
           sessions={sessions}
+          exerciseTotal={exerciseTotal}
           workoutLists={workoutLists}
           exercises={exercises}
           gender={user?.gender}
@@ -44,6 +52,7 @@ export const JournalPage = ({
           onOpenSession={onOpenSession}
           onOpenHistory={onOpenHistory}
           onOpenPersonalRecords={onOpenPersonalRecords}   // 👈 pass through
+          onOpenStreak={onOpenStreak}
           loading={loading}
           weighIns={weighIns}
           weightUnit={weightUnit}

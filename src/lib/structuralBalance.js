@@ -76,7 +76,8 @@ export const resolveCurrentReps = (sessions, exerciseIds) => {
 }
 
 export const targetFor = (role, gender) => {
-  const female = String(gender || "").toLowerCase() === "female"
+  const gVal = String(gender || "").toLowerCase()
+  const female = gVal === "female" || gVal === "other"
   if (role.evaluationMode === EVALUATION_MODES.REP_COUNT) {
     return female && role.repsTargetFemale != null ? role.repsTargetFemale : role.repsTarget
   }

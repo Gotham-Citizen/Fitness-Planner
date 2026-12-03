@@ -9,6 +9,7 @@
 .app-body {
   flex: 1;
   display: flex;
+  flex-direction: column;
   min-height: 0;
   overflow: hidden;
 }
@@ -16,35 +17,76 @@
 .app-main {
   flex: 1;
   min-width: 0;
-  padding: var(--container-padding-desktop) var(--container-padding-desktop);
+  padding: var(--container-padding-tablet) var(--container-padding-mobile);
+  padding-bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom));
   overflow-y: auto;
+  /* The page scrolls inside this <main>, not the window, so the one scrollbar
+     lives here — inside the reading column rather than at the window edge.
+     Chromium/WebKit paint it with the global ::-webkit-scrollbar defaults in
+     src/index.css; Firefox gets the @supports block at the end of this file.
+     Never declare `scrollbar-width`/`scrollbar-color` here unconditionally:
+     Chromium then drops every ::-webkit-scrollbar rule and falls back to
+     Windows' native bar with stepper arrows. */
+  /* The touch bounce is handled in JS; keep the browser's own rubber band
+     from fighting it on iOS. */
+  overscroll-behavior-y: contain;
+}
+
+/* Firefox has no ::-webkit-scrollbar, so it gets the standard properties.
+   The `not` guard keeps Chromium on the global custom-scrollbar path. */
+@supports not selector(::-webkit-scrollbar) {
+  .app-main {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
+
+.app-main-inner {
+  min-width: 0;
 }
 
 /* ---------- Responsive ---------- */
 
 .error-toast {
   position: fixed;
-  bottom: var(--space-6);
+  bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  background: var(--danger, #e5534b);
-  color: #fff;
+  background: var(--danger);
+  color: var(--on-danger);
   padding: var(--space-3) var(--space-5);
-  border-radius: 10px;
+  border-radius: var(--r-xs);
   font-size: 14px;
   font-weight: 600;
   display: flex;
   align-items: center;
   gap: var(--gap-xs);
-  z-index: 100;
-  cursor: pointer;
+  z-index: var(--z-layer);
   border: none;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   animation: toast-in 0.3s ease;
 }
 
-.error-toast:focus-visible {
-  outline: 2px solid #fff;
+.error-toast-text {
+  min-width: 0;
+}
+
+.error-toast-dismiss {
+  flex: none;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  margin: calc(-1 * var(--space-2p5)) calc(-1 * var(--space-3p5)) calc(-1 * var(--space-2p5)) 0;
+  border: none;
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--on-danger);
+  font-size: 22px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.error-toast-dismiss:focus-visible {
+  outline: 2px solid var(--on-danger);
   outline-offset: 2px;
 }
 
@@ -52,20 +94,37 @@
   font-size: 16px;
 }
 
-@media (max-width: 900px) {
+/* Mobile-first: stacked body, compact gutter and tab-bar clearance are the
+   base case. Larger widths opt out progressively. */
+@media (min-width: 900px) {
   .app-body {
-    flex-direction: column;
+    flex-direction: row;
   }
+  /* Internal ≤ external: main padding matches the card grid gutter. */
   .app-main {
-    padding: var(--container-padding-tablet) var(--container-padding-mobile);
+    padding: var(--space-6);
   }
 }
 
-@media (max-width: 1024px) {
+@media (min-width: 1024px) {
   .app-main {
-    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+    padding-bottom: 0;
   }
   .error-toast {
-    bottom: calc(104px + env(safe-area-inset-bottom));
+    bottom: var(--space-6);
+  }
+}
+
+/* Wide screens centre the reading column instead of stretching it end to end.
+   The centring lives on the inner wrapper, not on `.app-main` itself: the
+   scroller has to span the whole window or its scrollbar sits at the edge of
+   the centred column instead of the right edge of the screen. The max-width
+   subtracts the inline padding (2 × --space-6 at this breakpoint) so the
+   readable width stays exactly what it was. */
+@media (min-width: 1440px) {
+  .app-main-inner {
+    width: 100%;
+    max-width: calc(var(--container-max-wide) - 2 * var(--space-6));
+    margin-inline: auto;
   }
 }

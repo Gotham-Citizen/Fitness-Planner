@@ -20,13 +20,19 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
  * height. Only on drop does the caller's array actually change. That keeps a
  * dropped gesture from collapsing a row's height and re-measuring mid-gesture.
  *
+ * Two ways to arm it:
+ * - default (0): 8px of movement starts the drag, for lists with a grip.
+ * - `longPressMs > 0`: holding still for that long arms the drag, so a touch
+ *   list without a handle can be reordered without a visible grip. Movement
+ *   before the hold completes means scrolling or swiping, and cancels it.
+ *
  * Why pointer events rather than HTML5 drag: the app is mobile-first (dvh
  * layouts, a MobileTabBar) and `draggable` never fires for touch. One
  * pointerdown/move/up path covers finger, stylus and mouse; the listeners sit on
  * `window` so the gesture survives the pointer leaving the list, and a second
  * finger landing mid-drag cancels it rather than hijacking the row.
  */
-export const useDragReorder = ({ items, onDrop, disabled = false }) => {
+export const useDragReorder = ({ items, onDrop, disabled = false, longPressMs = 0 }) => {
   // { from, to, dy, rowHeight } while dragging — from is where the row started,
   // to is the slot it is currently over, dy is the pointer offset from the
   // initial press.
@@ -58,10 +64,13 @@ export const useDragReorder = ({ items, onDrop, disabled = false }) => {
     (event) => {
       if (disabled) return
       if (event.button != null && event.button !== 0) return
+      // A held press is the drag trigger, so a control inside the row keeps its
+      // own press instead of grabbing the row.
+      if (longPressMs > 0 && event.target.closest?.("button, a, input, textarea, select, [role='button']")) return
       const row = event.currentTarget.closest("[data-drag-index]")
       const index = Number(row?.dataset.dragIndex)
       if (!Number.isInteger(index) || index < 0 || index >= count) return
-      gestureRef.current = {
+      const gesture = {
         pointerId: event.pointerId,
         from: index,
         to: index,
@@ -69,9 +78,22 @@ export const useDragReorder = ({ items, onDrop, disabled = false }) => {
         startX: event.clientX,
         rowHeight: row.getBoundingClientRect().height,
         armed: false,
+        holding: false,
+        timer: 0,
       }
+      if (longPressMs > 0) {
+        gesture.timer = window.setTimeout(() => {
+          // The press stayed still: lift the row now, before it moves, so the
+          // hold itself reads as "picked up".
+          gesture.timer = 0
+          gesture.armed = true
+          gesture.holding = true
+          setDrag({ from: gesture.from, to: gesture.from, dy: 0, rowHeight: gesture.rowHeight })
+        }, longPressMs)
+      }
+      gestureRef.current = gesture
     },
-    [count, disabled],
+    [count, disabled, longPressMs],
   )
 
   useEffect(() => {
@@ -83,6 +105,12 @@ export const useDragReorder = ({ items, onDrop, disabled = false }) => {
       const dx = event.clientX - gesture.startX
       if (!gesture.armed) {
         if (Math.abs(dy) < DRAG_THRESHOLD && Math.abs(dx) < DRAG_THRESHOLD) return
+        if (longPressMs > 0) {
+          // Moved before the hold completed: a scroll or a swipe, not a grab.
+          window.clearTimeout(gesture.timer)
+          gestureRef.current = null
+          return
+        }
         gesture.armed = true
       }
       if (!gesture.rowHeight) return
@@ -100,6 +128,7 @@ export const useDragReorder = ({ items, onDrop, disabled = false }) => {
     const commit = (event) => {
       const gesture = gestureRef.current
       if (!gesture || gesture.pointerId !== event.pointerId) return
+      window.clearTimeout(gesture.timer)
       gestureRef.current = null
       const next = gesture.armed && gesture.to !== gesture.from
         ? reordered(items || [], gesture.from, gesture.to)
@@ -114,27 +143,41 @@ export const useDragReorder = ({ items, onDrop, disabled = false }) => {
     const abandon = (event) => {
       const gesture = gestureRef.current
       if (!gesture || gesture.pointerId !== event.pointerId) return
+      window.clearTimeout(gesture.timer)
       gestureRef.current = null
       setDrag(null)
+    }
+
+    // Once the row is lifted the list must hold still under it: the browser
+    // would otherwise take the vertical movement as a scroll and cancel the
+    // drag, because touch-action allows panning.
+    const onTouchMove = (event) => {
+      if (!gestureRef.current?.holding) return
+      if (event.cancelable) event.preventDefault()
     }
 
     const onPointerDownCapture = (event) => {
       // Multi-touch: a second finger landing mid-drag must not hijack the row.
       const gesture = gestureRef.current
-      if (gesture && gesture.pointerId !== event.pointerId) gestureRef.current = null
+      if (gesture && gesture.pointerId !== event.pointerId) {
+        window.clearTimeout(gesture.timer)
+        gestureRef.current = null
+      }
     }
 
     window.addEventListener("pointerdown", onPointerDownCapture, true)
     window.addEventListener("pointermove", onPointerMove)
     window.addEventListener("pointerup", commit)
     window.addEventListener("pointercancel", abandon)
+    window.addEventListener("touchmove", onTouchMove, { passive: false })
     return () => {
       window.removeEventListener("pointerdown", onPointerDownCapture, true)
       window.removeEventListener("pointermove", onPointerMove)
       window.removeEventListener("pointerup", commit)
       window.removeEventListener("pointercancel", abandon)
+      window.removeEventListener("touchmove", onTouchMove)
     }
-  }, [disabled, items, last, onDrop])
+  }, [disabled, items, last, longPressMs, onDrop])
 
   // Offset (px) a row at `index` should be translated by during a drag.
   // Empty when idle, so rows render with no transform at rest.

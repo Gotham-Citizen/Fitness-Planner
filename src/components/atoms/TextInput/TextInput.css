@@ -4,9 +4,19 @@
   border: 1.5px solid var(--border);
   border-radius: 999px;
   color: var(--text-strong);
-  padding: 11px 18px;
+  padding: var(--space-3) var(--space-4p5);
   flex: 1;
   min-width: 0;
+}
+
+/* Compact fixed-width variant for unit selectors (kg/lbs), so the select
+   does not stretch to share the row evenly with the number input. */
+.text-input--unit {
+  flex: 0 0 auto;
+  width: 76px;
+  padding: var(--space-3) var(--space-2);
+  min-height: var(--tap-min);
+  text-align: center;
 }
 
 /* ---------- Focus-visible ---------- */

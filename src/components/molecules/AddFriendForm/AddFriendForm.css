@@ -1,0 +1,11 @@
+.add-friend-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2p5);
+}
+
+.add-friend-error {
+  margin: 0;
+  color: var(--danger, #d14343);
+  font-size: 13px;
+}

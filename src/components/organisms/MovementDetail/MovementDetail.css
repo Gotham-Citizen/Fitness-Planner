@@ -1,10 +1,11 @@
-/* MovementDetail styles ?co-located (atomic Phase 4). Imported by MovementDetail.jsx; global cascade.
+/* MovementDetail styles — co-located (atomic Phase 4). Imported by MovementDetail.jsx; global cascade.
 
  NOTE: the .movement-detail-title / .movement-detail-gif-wrap /
  .movement-detail-instructions / .instruction-steps* block here is also
  declared in molecules/MovementDetailCard/MovementDetailCard.css (the other
- copy), which renders the same movement presentation inside a session. They
- are kept identical by hand so each sheet stands alone; change both together. */
+ copy), which renders the same movement presentation inside a session. That
+ copy stays compact for the in-session card; this page header is deliberately
+ larger, centered, and carries the card-morph view-transition names. */
 .movement-detail-placeholder {
   width: 100%;
   height: 100%;
@@ -22,8 +23,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: var(--space-2p5);
+  margin-bottom: var(--space-3);
 }
 
 .detail-section-head h3 {
@@ -32,7 +33,7 @@
 
 .detail-edit-row {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
@@ -51,16 +52,16 @@
   display: flex;
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: stretch;
   justify-content: space-between;
-  margin-top: 22px;
+  margin-top: var(--space-5p5);
 }
 
 .detail-manage > button {
   flex: 1 1 0;
   min-height: 48px;
-  padding: 12px 18px;
+  padding: var(--space-3) var(--space-4p5);
   font-size: var(--font-size-small);
 }
 
@@ -79,29 +80,43 @@
 /* Back button shares the primary Button chrome (see the Button atom); only
  the top-of-page spacing is local. */
 .back-button {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3p5);
+}
+
+/* Page header: the movement name is the biggest thing on the page, with its
+ category/target line and tags reading as one centered block underneath.
+ The hero is the target of the card morph (see src/lib/morph.js). */
+.movement-detail-head {
+  text-align: center;
 }
 
 .movement-detail-hero {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  margin-bottom: 24px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  /* No view-transition-name here on purpose: an unnamed hero keeps the morph
+     to the title and the gif only. A named ancestor is snapshotted whole,
+     which would carry a second, differently scaled copy of both inside it. */
 }
 
 .movement-detail-title {
   width: 100%;
-  max-width: 520px;     
-  margin: 0 auto;        /* */
-  text-align: left;      /* !important */
+  max-width: 640px;
+  margin: 0 auto;
+  color: var(--text-strong);
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: var(--font-weight-extrabold);
+  line-height: var(--line-height-tight);
+  letter-spacing: var(--letter-spacing-tight);
+  text-align: center;
+  view-transition-name: movement-title;
 }
 
 .session-exercise-rx {
-  width: fit-content;                 /* ?*/
-  max-width: min(100%, 520px);        /* ?*/
-  margin-inline: auto auto;           /* ?*/
-  margin-left: max(0px, calc((100% - 520px) / 2));  /* ?*/
-  margin-right: auto;
+  width: fit-content;
+  max-width: min(100%, 520px);
+  margin-inline: auto;
   text-align: left;
 }
 
@@ -112,7 +127,7 @@
   margin: 0 auto;
   border-radius: 16px;
   overflow: hidden;
-  background: #1b1f28;
+  background: var(--surface-media);
   border: 1px solid var(--border);
 }
 
@@ -120,25 +135,35 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.movement-detail-title {
-  color: var(--text-strong);
-  font-size: var(--font-size-h3);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--line-height-tight);
+  /* Never let a press on the gif become an image drag (or a text selection):
+     the horizontal gesture belongs to the back swipe. */
+  -webkit-user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: pan-y;
+  /* The visible rounding comes from the wrap's radius + overflow clip, which
+     a view-transition snapshot does not capture. Declared on the morphing
+     element too, so the corners are part of the snapshot and animate with the
+     geometry in both directions rather than snapping on at the end. Keep in
+     sync with .movement-detail-gif-wrap's radius. */
+  border-radius: 16px;
+  /* Own morph group: the tapped card's frame lands here as one image instead
+     of the header and the gif cross-fading separately. */
+  view-transition-name: movement-gif;
 }
 
 .movement-detail-cats {
   color: var(--text-muted);
-  margin-top: 4px;
+  margin-top: var(--space-1);
+  text-align: center;
 }
 
 .movement-detail-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
 }
 
 .movement-detail-instructions {
@@ -150,7 +175,7 @@
 .movement-detail-instructions h3 {
   color: var(--text-strong);
   font-size: var(--font-size-h4);
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .instruction-steps {
@@ -159,13 +184,13 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .instruction-step {
   display: flex;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3p5);
 }
 
 .instruction-step-num {
@@ -187,10 +212,10 @@
 }
 
 .save-button {
-  margin-top: 26px;
+  margin-top: var(--space-6p5);
   width: 100%;
   border-radius: var(--r-md);
-  padding: 14px;
+  padding: var(--space-3p5);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--letter-spacing-wide);
@@ -202,7 +227,79 @@
   transform: translateY(-1px);
 }
 
-@media (max-width: 900px) {
+/* ---------- Card → page morph (see src/lib/morph.js) ---------- */
+
+/* The tapped card's name and gif travel into the header over 0.72s: fast off
+   the mark, easing into place. */
+::view-transition-group(movement-title),
+::view-transition-group(movement-gif) {
+  animation-duration: 720ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The card's name is small list text; cross-fading it with the much larger
+   page title inside the same morph group paints a blurry second copy of the
+   name under the real title for the whole 0.72s. Keep only the incoming title
+   — it is the one whose geometry travels — in both directions. */
+::view-transition-old(movement-title) {
+  animation: none;
+  opacity: 0;
+}
+
+/* The card's media only rounds its top corners (it sits flush on the card
+   body), so its snapshot would show square bottom corners while it grows into
+   the page — and the shrinking detail would square off its corners the same
+   way. Clipping the morph's image pair rounds all four corners for the whole
+   transition, in both directions. Keep the radius in sync with
+   .movement-detail-gif. */
+::view-transition-group(movement-gif),
+::view-transition-image-pair(movement-gif) {
+  overflow: clip;
+  border-radius: 16px;
+}
+
+/* The list behind the card clears quickly; the new page settles in behind it. */
+::view-transition-old(root) { animation-duration: 140ms; }
+::view-transition-new(root) { animation-duration: 200ms; }
+
+/* Everything after the header waits for the morph, then rises 24px in, one
+   row every 60ms. Held back so the morph snapshot shows an empty page. */
+.movement-detail:not(.is-arriving) .movement-detail-instructions,
+.movement-detail:not(.is-arriving) .save-button {
+  opacity: 0;
+}
+
+.movement-detail.is-arriving .movement-detail-hero {
+  animation: movement-hero-lift 320ms ease-out both;
+}
+
+.movement-detail.is-arriving .movement-detail-instructions,
+.movement-detail.is-arriving .save-button {
+  animation: movement-detail-rise 320ms ease-out both;
+}
+
+.movement-detail.is-arriving .movement-detail-instructions { animation-delay: 60ms; }
+.movement-detail.is-arriving .save-button { animation-delay: 120ms; }
+
+@keyframes movement-hero-lift {
+  from { transform: translateY(24px); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes movement-detail-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movement-detail.is-arriving .movement-detail-hero,
+  .movement-detail.is-arriving .movement-detail-instructions,
+  .movement-detail.is-arriving .save-button {
+    animation: none;
+  }
+}
+
+@media (max-width: 899px) {
   .movement-detail-hero {
     flex-direction: column;
   }

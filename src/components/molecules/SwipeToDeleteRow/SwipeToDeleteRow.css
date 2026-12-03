@@ -1,0 +1,73 @@
+/* Swipe-to-delete row. The wrapper is the row's own box (border, radius,
+   clipping); the content inside slides over a danger action, so the action is
+   revealed by the surface moving, not by an extra layer on top. */
+
+.swipe-row {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  /* Horizontal pulls are ours; vertical scrolling stays with the list. */
+  touch-action: pan-y;
+}
+
+.swipe-row-action {
+  position: absolute;
+  inset: 0 0 0 auto;
+  /* Same 40% the pull has to pass to commit. */
+  width: 40%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline-end: var(--space-3);
+  background: var(--danger);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.swipe-row .swipe-row-action__button {
+  pointer-events: auto;
+  /* Plain white label on the strip: no pill, no border, no fill. */
+  padding: var(--space-1);
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #fff;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+  /* Grows from small to full as the action is uncovered. */
+  transform: scale(calc(0.55 + 0.45 * var(--swipe-p, 0)));
+  transform-origin: right center;
+  opacity: min(1, calc(var(--swipe-p, 0) * 1.6));
+}
+
+.swipe-row.is-committing .swipe-row-action {
+  background: color-mix(in srgb, var(--danger) 82%, var(--bg));
+}
+
+.swipe-row.is-committing .swipe-row-action__button {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.swipe-row-content {
+  position: relative;
+  z-index: 1;
+  transform: translate3d(var(--swipe-offset, 0px), 0, 0);
+}
+
+/* Only a released pull transitions; while dragging the content tracks the
+   finger exactly. */
+.swipe-row.is-settling .swipe-row-content {
+  transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.swipe-row.is-settling .swipe-row-action__button {
+  transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1), opacity 300ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-row.is-settling .swipe-row-content,
+  .swipe-row.is-settling .swipe-row-action__button {
+    transition: none;
+  }
+}

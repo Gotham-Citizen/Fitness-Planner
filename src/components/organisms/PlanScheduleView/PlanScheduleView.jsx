@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { orderedWeekdays, REST_DAY_VALUE, todayEntry, weekdayName } from "../../../lib/schedule.js";
-import { appLocale } from "../../../utils/locale.js";
-
-import "./PlanScheduleView.css"
+import { useMediaQuery } from "../../../hooks/index.js"
 
 import { Button } from "../../atoms/index.js"
-import { useScheduleDrafts } from "./useScheduleDrafts.js";
+import { DayPickerSheet, DayWheel, RoutineSelect } from "../../molecules/index.js"
+import { useScheduleDrafts } from "./useScheduleDrafts.js"
+
+import { orderedWeekdays, REST_DAY_VALUE, todayEntry, weekdayName } from "../../../lib/schedule.js"
+import { appLocale } from "../../../utils/locale.js"
+
+import "./PlanScheduleView.css"
 
 // Natural Sunday→Saturday order for the loop-start weekday picker.
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6]
@@ -54,23 +57,29 @@ export const PlanScheduleView = ({ user, workoutLists, onUpdateProfile, onBack }
 
   const [step, setStep] = useState(STEP_CONFIGURE)
   const [weekStartsOnDraft, setWeekStartsOnDraft] = useState(weekStartsOn)
+  const [loopPickerOpen, setLoopPickerOpen] = useState(false)
+  const isCompact = useMediaQuery("(max-width: 639px)")
 
   // Esc steps back through the wizard, then exits from step 1 — same as the
   // questionnaire. Edits are already saved, so no confirmation is needed.
   useEffect(() => {
     if (typeof window === "undefined") return
     const onKeyDown = (event) => {
+      if (event.defaultPrevented) return
       if (event.key !== "Escape" && event.key !== "Esc") return
       if (event.isComposing) return
       if (event.metaKey || event.ctrlKey || event.altKey) return
       if (saving !== null) return
+      // The open day sheet owns Escape: its dismiss stack closes the sheet,
+      // and stepping the wizard back at the same time would double-handle it.
+      if (loopPickerOpen) return
       event.preventDefault()
       if (step > STEP_CONFIGURE) setStep((s) => Math.max(STEP_CONFIGURE, s - 1))
       else onBack?.()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [onBack, saving, step])
+  }, [loopPickerOpen, onBack, saving, step])
 
   // Step labels for tracker (like questionnaire).
   const stepLabels = useMemo(() => [
@@ -88,13 +97,31 @@ export const PlanScheduleView = ({ user, workoutLists, onUpdateProfile, onBack }
 
   const routineLabel = (list) => list?.name || t("schedule.missingRoutine")
 
-  const routineOptions = (workoutLists || []).map((list) => (
-    <option key={list.id} value={list.id}>{routineLabel(list)}</option>
-  ))
+  const routineChoices = (workoutLists || []).map((list) => ({
+    value: list.id,
+    label: routineLabel(list),
+    icon: "routine",
+  }))
 
-  const missingOption = (listId) => (
-    workoutLists?.some((l) => l.id === listId) ? null : <option value={listId}>{t("schedule.missingRoutine")}</option>
-  )
+  const missingChoice = (listId) => {
+    if (!listId || workoutLists?.some((list) => list.id === listId)) return null
+    return { value: listId, label: t("schedule.missingRoutine"), icon: "routine" }
+  }
+
+  const withMissing = (listId) => {
+    const missing = missingChoice(listId)
+    return missing ? [missing, ...routineChoices] : routineChoices
+  }
+
+  const fixedOptions = (listId) => [
+    { value: "", label: t("schedule.restDay"), icon: "rest" },
+    ...withMissing(listId),
+  ]
+
+  const rotationOptions = (entry) => [
+    { value: REST_DAY_VALUE, label: t("schedule.restDay"), icon: "rest" },
+    ...withMissing(entry.type === "workout" ? entry.listId : ""),
+  ]
 
   // Weekday relation to today, for the loop-start note and week-start note.
   const todayWeekday = new Date().getDay()
@@ -170,41 +197,49 @@ export const PlanScheduleView = ({ user, workoutLists, onUpdateProfile, onBack }
             {mode === "fixed" ? (
               <div className="account-card">
                 <h3 className="account-section-title">{t("schedule.weekStartsOn")}</h3>
-                <div className="plan-schedule-days">
-                  {orderedWeekdays(weekStartsOnDraft).map((day) => {
-                    const note = weekStartDayNote(day)
-                    return (
-                      <button
-                        key={day}
-                        type="button"
-                        className={`plan-schedule-day${weekStartsOnDraft === day ? " is-active" : ""}`}
-                        onClick={() => pickWeekStart(day)}
-                        disabled={saving !== null}
-                        aria-pressed={weekStartsOnDraft === day}
-                      >
-                        {weekdayName(day, locale)}
-                        {note && <span className="plan-schedule-day-note"> · {note}</span>}
-                      </button>
-                    )
-                  })}
-                </div>
+                {isCompact ? (
+                  <DayWheel
+                    days={WEEKDAYS}
+                    value={weekStartsOnDraft}
+                    onChange={pickWeekStart}
+                    label={t("schedule.weekStartsOn")}
+                    locale={locale}
+                    noteForDay={weekStartDayNote}
+                    disabled={saving !== null}
+                  />
+                ) : (
+                  <div className="plan-schedule-days">
+                    {orderedWeekdays(weekStartsOnDraft).map((day) => {
+                      const note = weekStartDayNote(day)
+                      return (
+                        <button
+                          key={day}
+                          type="button"
+                          className={`plan-schedule-day${weekStartsOnDraft === day ? " is-active" : ""}`}
+                          onClick={() => pickWeekStart(day)}
+                          disabled={saving !== null}
+                          aria-pressed={weekStartsOnDraft === day}
+                        >
+                          {weekdayName(day, locale)}
+                          {note && <span className="plan-schedule-day-note"> · {note}</span>}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
 
                 <div className="plan-schedule-editor">
                   <h4 className="plan-schedule-editor-title">{t("schedule.fixedTitle")}</h4>
                   {orderedWeekdays(weekStartsOnDraft).map((day) => (
-                    <label key={day} className="plan-schedule-day-row">
+                    <div key={day} className="plan-schedule-day-row">
                       <span className="plan-schedule-day-name">{weekdayName(day, locale)}</span>
-                      <select
-                        className="text-input"
+                      <RoutineSelect
                         value={fixedDraft[String(day)] ?? ""}
-                        onChange={(e) => pickFixedDay(day, e.target.value)}
-                        aria-label={t("schedule.dayAria", { day: weekdayName(day, locale) })}
-                      >
-                        <option value="">{t("schedule.restDay")}</option>
-                        {fixedDraft[String(day)] && missingOption(fixedDraft[String(day)])}
-                        {routineOptions}
-                      </select>
-                    </label>
+                        options={fixedOptions(fixedDraft[String(day)])}
+                        onSelect={(value) => pickFixedDay(day, value)}
+                        ariaLabel={t("schedule.dayAria", { day: weekdayName(day, locale) })}
+                      />
+                    </div>
                   ))}
                 </div>
                 {error && <p className="account-inline-error">{error}</p>}
@@ -220,42 +255,33 @@ export const PlanScheduleView = ({ user, workoutLists, onUpdateProfile, onBack }
               <div className="account-card">
                 <h3 className="account-section-title">{t("schedule.rotationTitle")}</h3>
 
-                <div className="plan-schedule-day-row">
-                  <span className="plan-schedule-day-name">{t("schedule.loopStartsOn")}</span>
-                  <div className="plan-schedule-days">
-                    {WEEKDAYS.map((day) => {
-                      const note = loopDayNote(day)
-                      return (
-                        <button
-                          key={day}
-                          type="button"
-                          className={`plan-schedule-day${startWeekday === day ? " is-active" : ""}`}
-                          onClick={() => pickStartWeekday(day)}
-                          disabled={saving !== null}
-                          aria-pressed={startWeekday === day}
-                        >
-                          {weekdayName(day, locale)}
-                          {note && <span className="plan-schedule-day-note"> · {note}</span>}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
+                <button
+                  type="button"
+                  className="plan-schedule-picker"
+                  onClick={() => setLoopPickerOpen(true)}
+                  disabled={saving !== null}
+                  aria-haspopup="dialog"
+                >
+                  <span className="plan-schedule-picker-label">{t("schedule.loopStartsOn")}</span>
+                  <span className="plan-schedule-picker-value">
+                    {weekdayName(startWeekday, locale)}
+                    {loopDayNote(startWeekday) && (
+                      <span className="plan-schedule-day-note"> · {loopDayNote(startWeekday)}</span>
+                    )}
+                  </span>
+                  <span className="plan-schedule-picker-chevron" aria-hidden="true">›</span>
+                </button>
 
                 <ol className="plan-schedule-loop">
                   {rotationDraft.map((entry, i) => (
                     <li key={i} className="plan-schedule-loop-row">
                       <span className="plan-schedule-loop-index" aria-hidden="true">{i + 1}</span>
-                      <select
-                        className="text-input"
+                      <RoutineSelect
                         value={entry.type === "workout" ? entry.listId : REST_DAY_VALUE}
-                        onChange={(e) => changeEntry(i, e.target.value)}
-                        aria-label={t("schedule.entryAria", { step: i + 1 })}
-                      >
-                        <option value={REST_DAY_VALUE}>{t("schedule.restDay")}</option>
-                        {entry.type === "workout" && missingOption(entry.listId)}
-                        {routineOptions}
-                      </select>
+                        options={rotationOptions(entry)}
+                        onSelect={(value) => changeEntry(i, value)}
+                        ariaLabel={t("schedule.entryAria", { step: i + 1 })}
+                      />
                       <Button
                         variant="icon"
                         onClick={() => removeDay(i)}
@@ -278,6 +304,18 @@ export const PlanScheduleView = ({ user, workoutLists, onUpdateProfile, onBack }
                     {t("auth.next")}
                   </Button>
                 </div>
+
+                {loopPickerOpen && (
+                  <DayPickerSheet
+                    label={t("schedule.loopStartsOn")}
+                    days={WEEKDAYS}
+                    value={startWeekday}
+                    onChange={pickStartWeekday}
+                    onClose={() => setLoopPickerOpen(false)}
+                    locale={locale}
+                    noteForDay={loopDayNote}
+                  />
+                )}
               </div>
             )}
           </>

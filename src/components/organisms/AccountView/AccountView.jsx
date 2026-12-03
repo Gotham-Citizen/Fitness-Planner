@@ -2,7 +2,11 @@ import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { fromKg, toKg } from "../../../lib/bodyweight.js"
+import { Button, FieldError, HoldToDeleteButton, TextInput } from "../../atoms/index.js"
+import { OptionPickerSheet, SaveCancelRow } from "../../molecules/index.js"
+
+import { convertWeightValue } from "../../../lib/bodyweight.js"
+import { MEME_MODES, normalizeMemeMode } from "../../../lib/memes.js"
 import { equipmentName, goalName } from "../../../lib/presets/index.js"
 import { formatLongDate } from "../../../utils/format.js"
 import { persistLanguage } from "../../../utils/i18n.js"
@@ -12,15 +16,19 @@ import { isValidEmail } from "../../../utils/validation.js"
 
 import "./AccountView.css"
 
-import { Button, FieldError, TextInput } from "../../atoms/index.js"
-import { OptionPickerSheet, SaveCancelRow } from "../../molecules/index.js"
-
 
 const LANGUAGE_OPTIONS = [
   { value: "en", label: "English" },
   { value: "zh", label: "中文" },
   { value: "es", label: "Español" },
 ]
+
+const MEME_MODE_LABEL_KEYS = {
+  off: "memeOff",
+  cat: "memeCat",
+  dog: "memeDog",
+  both: "memeBoth",
+}
 
 const normalizeLanguageCode = (raw) => {
   const v = String(raw || "").toLowerCase()
@@ -29,32 +37,22 @@ const normalizeLanguageCode = (raw) => {
   return "en"
 }
 
-// Converts a value entered/displayed in one unit into the other unit, keeping
-// the single decimal place used by the bodyweight forms. Invalid/empty input
-// is left alone so the form can show its own validation error.
-const convertWeightValue = (value, fromUnit, toUnit) => {
-  if (fromUnit === toUnit) return value
-  const kg = toKg(value, fromUnit)
-  if (kg == null) return value
-  const converted = fromKg(kg, toUnit)
-  return converted == null ? value : String(converted)
-}
-
-
 export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTargetWeight, onLogout, onDeleteAccount, onOpenTimerAlerts, onOpenQuestionnaire, onOpenPlanSchedule }) => {
   const { t, i18n } = useTranslation()
   const locale = localeFromI18n(i18n)
   const [editing, setEditing] = useState(null)
   const [emailDraft, setEmailDraft] = useState(user?.email ?? "")
-  const [genderDraft, setGenderDraft] = useState(user?.gender ?? "")
   const [bwDraft, setBwDraft] = useState(user?.bodyweight != null ? String(user.bodyweight) : "")
   const [bwUnitDraft, setBwUnitDraft] = useState(user?.bodyweightUnit || "kg")
   const [savingField, setSavingField] = useState(null)
   const [fieldError, setFieldError] = useState(null)
   const [effortError, setEffortError] = useState(null)
+  const [genderError, setGenderError] = useState(null)
   const [generalUnitError, setGeneralUnitError] = useState(null)
   const [languageError, setLanguageError] = useState(null)
-  const [picker, setPicker] = useState(null) // "generalUnit" | "effort" | "theme" | "language" | null
+  const [muscleBubbleError, setMuscleBubbleError] = useState(null)
+  const [memeModeError, setMemeModeError] = useState(null)
+  const [picker, setPicker] = useState(null) // "generalUnit" | "gender" | "effort" | "theme" | "language" | "muscleBubbles" | "memeMode" | null
   const [deleting, setDeleting] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [deleteDraft, setDeleteDraft] = useState("")
@@ -81,17 +79,23 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
   const initial = displayName.charAt(0).toUpperCase() || "?"
 
   const currentGeneralUnit = user?.unit === "lbs" ? "lbs" : "kg"
-  const currentEffort = user?.effortScale === "rpe" ? "rpe" : "rir"
+  const currentEffort = user?.effortScale === "rpe" ? "rpe" : user?.effortScale === "off" ? "off" : "rir"
   const currentThemeId = normalizeTheme(theme)
   const currentThemeLabel = (() => {
     const th = THEMES.find((x) => x.id === currentThemeId)
     return th ? t(`account.${th.nameKey}`) : currentThemeId
   })()
 
+  const currentMemeMode = normalizeMemeMode(user?.memeMode)
+  const currentMemeModeLabel = t(`account.${MEME_MODE_LABEL_KEYS[currentMemeMode] || "memeOff"}`)
+  const memeModeOptions = MEME_MODES.map((value) => ({
+    value,
+    label: t(`account.${MEME_MODE_LABEL_KEYS[value] || "memeOff"}`),
+  }))
+
   const startEdit = (field) => {
     setFieldError(null)
     if (field === "email") setEmailDraft(user.email ?? "")
-    if (field === "gender") setGenderDraft(user.gender ?? "")
     if (field === "bodyweight") {
       setBwDraft(user.bodyweight != null ? String(user.bodyweight) : "")
       setBwUnitDraft(user.bodyweightUnit || "kg")
@@ -105,6 +109,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
     setEffortError(null)
     setGeneralUnitError(null)
     setLanguageError(null)
+    setMemeModeError(null)
     setSavingField(null)
   }
 
@@ -131,20 +136,20 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
     }
   }
 
-  const saveGender = async () => {
-    const next = genderDraft || null
+  const saveGender = async (nextGender) => {
+    const next = nextGender || null
     if ((next ?? "") === (user.gender ?? "")) {
-      setEditing(null)
-      setFieldError(null)
+      setPicker(null)
+      setGenderError(null)
       return
     }
     try {
       setSavingField("gender")
-      setFieldError(null)
+      setGenderError(null)
       await onUpdateProfile({ gender: next })
-      setEditing(null)
+      setPicker(null)
     } catch (err) {
-      setFieldError(err?.message || t("account.failedGender"))
+      setGenderError(err?.message || t("account.failedGender"))
     } finally {
       setSavingField(null)
     }
@@ -200,6 +205,35 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
     }
   }
 
+  const saveMuscleBubbles = async (next) => {
+    if (next === (user?.showMuscleBubbles ?? 1) || savingField) return
+    try {
+      setSavingField("muscleBubbles")
+      setMuscleBubbleError(null)
+      await onUpdateProfile({ showMuscleBubbles: next })
+      setPicker(null)
+    } catch (err) {
+      setMuscleBubbleError(err?.message || t("account.failedMuscleBubbles"))
+    } finally {
+      setSavingField(null)
+    }
+  }
+
+  const saveMemeMode = async (picked) => {
+    const next = normalizeMemeMode(picked)
+    if (next === currentMemeMode || savingField !== null) return
+    try {
+      setSavingField("memeMode")
+      setMemeModeError(null)
+      await onUpdateProfile({ memeMode: next })
+      setPicker(null)
+    } catch (err) {
+      setMemeModeError(err?.message || t("account.failedMemeMode"))
+    } finally {
+      setSavingField(null)
+    }
+  }
+
   const pickGeneralUnit = async (next) => {
     const normalized = next === "lbs" ? "lbs" : "kg"
     if (normalized === currentGeneralUnit || savingField !== null) return
@@ -215,7 +249,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
   }
 
   const pickEffort = async (picked) => {
-    const next = picked === "rpe" ? "rpe" : "rir"
+    const next = picked === "rpe" ? "rpe" : picked === "off" ? "off" : "rir"
     if (next === currentEffort || savingField !== null) return
     try {
       setSavingField("effort")
@@ -304,19 +338,21 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
   }
 
   const confirmDelete = async () => {
-    if (deleting) return
+    if (deleting) return false
     if (String(deleteDraft || "").trim().toLowerCase() !== String(user?.email || "").trim().toLowerCase()) {
       setDeleteError(t("account.emailMismatch"))
-      return
+      return false
     }
     try {
       setDeleting(true)
       setDeleteError(null)
       await onDeleteAccount()
       // Success unmounts this view via logout -> main page; do not reset state.
+      return true
     } catch (err) {
       setDeleteError(err?.message || t("account.failedDelete"))
       setDeleting(false)
+      return false
     }
   }
 
@@ -367,42 +403,23 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
           )}
         </div>
 
-        <div className={`account-row ${editing === "gender" ? "is-editing" : ""}`}>
-          <span className="account-label">{t("account.gender")}</span>
-          {editing === "gender" ? (
-            <div className="account-edit">
-              <select
-                className="text-input"
-                value={genderDraft}
-                onChange={(e) => { setGenderDraft(e.target.value); setFieldError(null) }}
-                aria-label={t("auth.genderLabel")}
-                autoFocus
-              >
-                <option value="">{t("auth.preferNot")}</option>
-                <option value="male">{t("auth.male")}</option>
-                <option value="female">{t("auth.female")}</option>
-                <option value="other">{t("account.genderOtherRanks")}</option>
-              </select>
-              <p className="account-hint">{t("account.genderHint")}</p>
-              <SaveCancelRow
-                saving={savingField === "gender"}
-                onSave={saveGender}
-                onCancel={cancelEdit}
-                savingLabel={t("account.saving")}
-                saveLabel={t("account.save")}
-                cancelLabel={t("account.cancel")}
-              />
-              <FieldError error={fieldError} />
-            </div>
-          ) : (
-            <>
-              <span className="account-value">{genderLabel(user.gender)}</span>
-              <button type="button" className="account-row-edit-btn" onClick={() => startEdit("gender")} disabled={editing !== null}>
-                {t("common.edit")}
-              </button>
-            </>
-          )}
+        <div className="account-row">
+          <button
+            type="button"
+            className="account-row-expand"
+            onClick={() => { setGenderError(null); setPicker("gender") }}
+            disabled={rowDisabled}
+            aria-label={t("account.gender")}
+          >
+            <span className="account-label">{t("account.gender")}</span>
+            <span className="account-value">{genderLabel(user.gender)}</span>
+            <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          </button>
         </div>
+        <p className="account-hint" role="status" aria-live="polite">
+          {savingField === "gender" ? t("account.saving") : t("account.genderHint")}
+        </p>
+        {genderError && <p className="account-inline-error">{genderError}</p>}
 
         <div className="account-row">
           <span className="account-label">{t("account.memberSinceRow")}</span>
@@ -425,7 +442,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
                   autoFocus
                 />
                 <select
-                  className="text-input"
+                  className="text-input text-input--unit"
                   value={bwUnitDraft}
                   onChange={(e) => handleBodyweightUnitChange(e.target.value)}
                   aria-label={t("account.bodyweightUnit")}
@@ -540,7 +557,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
             aria-label={t("account.effortPerSet")}
           >
             <span className="account-label">{t("account.effortPerSet")}</span>
-            <span className="account-value">{currentEffort.toUpperCase()}</span>
+            <span className="account-value">{currentEffort === "off" ? t("common.off") : currentEffort.toUpperCase()}</span>
             <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
           </button>
         </div>
@@ -600,6 +617,43 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
           <button
             type="button"
             className="account-row-expand"
+            onClick={() => { setMuscleBubbleError(null); setPicker("muscleBubbles") }}
+            disabled={rowDisabled}
+            aria-label={t("account.muscleBubbles")}
+          >
+            <span className="account-label">{t("account.muscleBubbles")}</span>
+            <span className="account-value">{(user?.showMuscleBubbles ?? 1) ? t("common.on") : t("common.off")}</span>
+            <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          </button>
+        </div>
+        <p className="account-hint" role="status" aria-live="polite">
+          {savingField === "muscleBubbles" ? t("account.saving") : t("account.muscleBubblesHint")}
+        </p>
+        {muscleBubbleError && <p className="account-inline-error">{muscleBubbleError}</p>}
+
+        {/* Meme mode — Off / Cat / Dog / Cats & Dogs */}
+        <div className="account-row">
+          <button
+            type="button"
+            className="account-row-expand"
+            onClick={() => { setMemeModeError(null); setPicker("memeMode") }}
+            disabled={rowDisabled}
+            aria-label={t("account.memeModeAria", { summary: currentMemeModeLabel })}
+          >
+            <span className="account-label">{t("account.memeMode")}</span>
+            <span className="account-value">{currentMemeModeLabel}</span>
+            <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          </button>
+        </div>
+        <p className="account-hint" role="status" aria-live="polite">
+          {savingField === "memeMode" ? t("account.saving") : t("account.memeModeHint")}
+        </p>
+        {memeModeError && <p className="account-inline-error">{memeModeError}</p>}
+
+        <div className="account-row">
+          <button
+            type="button"
+            className="account-row-expand"
             onClick={() => onOpenPlanSchedule?.()}
             aria-label={t("account.planScheduleAria", { summary: planScheduleSummary })}
           >
@@ -643,9 +697,17 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
             </label>
             {deleteError && <p className="account-inline-error">{deleteError}</p>}
             <div className="account-edit-row">
-              <Button variant="ghost" tone="danger" size="detail-small" onClick={confirmDelete} disabled={deleting}>
+              <HoldToDeleteButton
+                variant="ghost"
+                tone="danger-text"
+                size="detail-small"
+                onConfirm={confirmDelete}
+                disabled={deleting}
+                busy={deleting}
+                ariaLabel={t("account.confirmDelete")}
+              >
                 {deleting ? t("account.deleting") : t("account.confirmDelete")}
-              </Button>
+              </HoldToDeleteButton>
               <Button variant="ghost" size="detail-small" onClick={cancelDelete} disabled={deleting}>
                 {t("account.cancel")}
               </Button>
@@ -655,6 +717,19 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
       </div>
 
       {/* Bottom pickers */}
+      {picker === "gender" && (
+        <OptionPickerSheet
+          title={t("account.gender")}
+          options={[
+            { value: "male", label: t("auth.male") },
+            { value: "female", label: t("auth.female") },
+            { value: "other", label: t("auth.other") },
+          ]}
+          value={user?.gender ?? ""}
+          onPick={saveGender}
+          onClose={() => setPicker(null)}
+        />
+      )}
       {picker === "generalUnit" && (
         <OptionPickerSheet
           title={t("account.weightUnit")}
@@ -674,6 +749,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
           options={[
             { value: "rir", label: "RIR" },
             { value: "rpe", label: "RPE" },
+            { value: "off", label: t("common.off") },
           ]}
           value={currentEffort}
           onPick={pickEffort}
@@ -691,12 +767,36 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
         />
       )}
 
+      {picker === "muscleBubbles" && (
+        <OptionPickerSheet
+          title={t("account.muscleBubbles")}
+          options={[
+            { value: 1, label: t("common.on") },
+            { value: 0, label: t("common.off") },
+          ]}
+          value={user?.showMuscleBubbles ?? 1}
+          onPick={saveMuscleBubbles}
+          onClose={() => setPicker(null)}
+        />
+      )}
+
       {picker === "language" && (
         <OptionPickerSheet
           title={t("account.language")}
           options={LANGUAGE_OPTIONS}
           value={currentLanguage}
           onPick={pickLanguage}
+          onClose={() => setPicker(null)}
+        />
+      )}
+
+      {picker === "memeMode" && (
+        <OptionPickerSheet
+          title={t("account.memeMode")}
+          subtitle={t("account.memeModeHint")}
+          options={memeModeOptions}
+          value={currentMemeMode}
+          onPick={saveMemeMode}
           onClose={() => setPicker(null)}
         />
       )}
