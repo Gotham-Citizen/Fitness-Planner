@@ -18,7 +18,6 @@ export const workoutRenderers = {
       recovery={p.recovery}
       recoveryLoading={p.recoveryLoading}
       startingSession={p.startingSession}
-      onRemoveList={p.handleRemoveList}
       onOpenExercise={p.handleOpenFromWorkout}
       onCreateList={p.handleCreateList}
       onRenameList={p.handleRenameList}
@@ -84,6 +83,7 @@ export const workoutRenderers = {
       <StreakPage
         weeks={p.streakSnapshot.weeks}
         totalDays={p.streakSnapshot.totalDays}
+        mode={p.streakReturnView === "journal" ? "view" : "finish"}
         onDone={p.handleDoneStreak}
       />
     </AuthTemplate>

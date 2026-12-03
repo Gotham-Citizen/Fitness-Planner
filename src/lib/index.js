@@ -2,3 +2,4 @@
 export * from "./api.js"
 export { convertWeightValue } from "./bodyweight.js"
 export * from "./presets/index.js"
+export * from "./throwItems.js"

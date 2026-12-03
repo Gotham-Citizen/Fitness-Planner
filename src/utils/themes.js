@@ -4,6 +4,7 @@ export const THEMES = [
   { id: "forest", nameKey: "themeForest", scheme: "dark" },
   { id: "violet", nameKey: "themeViolet", scheme: "light" },
   { id: "rose", nameKey: "themeRose", scheme: "dark" },
+  { id: "iron", nameKey: "themeIron", scheme: "dark" },
 ]
 
 export const DEFAULT_THEME = "dark"

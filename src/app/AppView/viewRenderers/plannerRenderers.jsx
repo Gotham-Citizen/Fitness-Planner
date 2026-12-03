@@ -18,6 +18,7 @@ export const plannerRenderers = {
       onAutoFocusSearchHandled={p.clearFocusOnNextPlanner}
       pendingAddList={p.pendingAddList}
       pendingAddExerciseIds={p.pendingAddExerciseIds}
+      pkPick={p.pkPick}
       hierarchy={p.hierarchy}
       selected={p.selected}
       user={p.user}

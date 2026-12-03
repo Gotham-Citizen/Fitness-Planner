@@ -24,8 +24,16 @@ export const AppView = (props) => {
         <MovementDetail
           exercise={props.selectedExercise}
           onBack={props.handleCloseDetail}
-          onSave={props.pendingAddList ? props.handleSaveDirect : () => props.setSaveTarget(props.selectedExercise)}
-          saveLabel={props.pendingAddList ? props.t("movement.saveToListNamed", { name: props.pendingAddList.name }) : undefined}
+          onSave={props.pendingAddList
+            ? props.handleSaveDirect
+            : props.pkPick
+              ? () => props.handleCardSave?.(props.selectedExercise)
+              : () => props.setSaveTarget(props.selectedExercise)}
+          saveLabel={props.pendingAddList
+            ? props.t("movement.saveToListNamed", { name: props.pendingAddList.name })
+            : props.pkPick
+              ? props.t("pk.addToList")
+              : undefined}
           onUpdateExercise={props.handleUpdateExercise}
           onDeleteExercise={props.handleDeleteExercise}
         />

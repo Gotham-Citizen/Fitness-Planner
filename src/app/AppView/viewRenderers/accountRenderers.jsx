@@ -1,6 +1,7 @@
 // Components
 import { AuthTemplate, PlanScheduleView, QuestionnaireView } from "../../../components/index.js"
 import { AccountPage } from "../../AccountPage/AccountPage.jsx"
+import { PointsShopPage } from "../../PointsShopPage/PointsShopPage.jsx"
 import { TimerAlertsPage } from "../../TimerAlertsPage/TimerAlertsPage.jsx"
 
 export const accountRenderers = {
@@ -30,7 +31,19 @@ export const accountRenderers = {
       banner={p.banner}
       user={p.user}
       onUpdateProfile={p.handleUpdateProfile}
-      onBack={() => { p.setSelectedExercise(null); p.setView("account") }}
+      onBack={() => p.navigateBack("account")}
+    />
+  ),
+  "points-shop": (p) => (
+    <PointsShopPage
+      banner={p.banner}
+      points={p.points}
+      items={p.pointsItems}
+      costs={p.pointsCosts}
+      today={p.pointsToday}
+      redeeming={p.pointsRedeeming}
+      onRedeem={p.handleRedeemShopItem}
+      onBack={() => p.navigateBack("account")}
     />
   ),
   questionnaire: (p) => (
@@ -51,7 +64,7 @@ export const accountRenderers = {
         }}
         onSave={p.handleUpdateQuestionnaire}
         saving={p.savingQuestionnaire}
-        onBack={() => { p.setSelectedExercise(null); p.setView(p.questionnaireReturnView) }}
+        onBack={() => p.navigateBack(p.questionnaireReturnView)}
       />
     </AuthTemplate>
   ),
@@ -61,7 +74,7 @@ export const accountRenderers = {
         user={p.user}
         workoutLists={p.workoutLists}
         onUpdateProfile={p.handleUpdateProfile}
-        onBack={() => { p.setSelectedExercise(null); p.setView("account") }}
+        onBack={() => p.navigateBack("account")}
       />
     </AuthTemplate>
   ),
