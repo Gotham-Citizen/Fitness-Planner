@@ -48,6 +48,9 @@ All configuration values are optional for local development (see `.env.example`)
 | `GIF_COVER_HOSTS` | Extra comma-separated hosts `/api/gif-cover` may fetch |
 | `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie policy — `Lax` for same-site, `None` for cross-site (adds `Secure; Partitioned` for CHIPS); `COOKIE_SECURE=off` only for plain-http local dev |
 | `API_TARGET` | Vite dev-proxy target for `/api` — defaults to the local wrangler dev server (`http://localhost:8787`) |
+| `RESEND_API_KEY` | Worker secret for the monthly report email (Resend). Never a `VITE_*` variable. |
+| `REPORT_FROM_EMAIL` | Verified Resend sender address for monthly reports, e.g. `Fitness Planner <reports@yourdomain.com>`. |
+| `MONTHLY_REPORTS` | Set to `off` to disable the 1st-of-month report cron without removing it. |
 
 ### Deploy the Worker
 
@@ -60,8 +63,13 @@ npm run db:schema:remote
 npm run db:data:remote
 
 npx wrangler secret put JWT_SECRET --config server/wrangler.jsonc
+# Monthly reports (1st of each month, 01:00 UTC) — both are Worker secrets:
+npx wrangler secret put RESEND_API_KEY --config server/wrangler.jsonc
+npx wrangler secret put REPORT_FROM_EMAIL --config server/wrangler.jsonc
 npm run deploy                     # builds the frontend and deploys everything as one Worker
 ```
+
+The monthly-report cron runs on the 1st at 01:00 UTC and emails every registered user the previous month's workout stats (sessions, days trained, sets, reps, volume, estimated calories, bodyweight change, streak) in their UI language. Deliveries are recorded in `monthly_report_log`, so a retried cron never sends the same month twice. Without the two secrets above the cron simply skips.
 
 The Worker serves the built frontend, all media, and the API from a single origin (`nodejs_compat` + static assets with SPA fallback). Alternatively run the web half separately:
 
