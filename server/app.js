@@ -4,15 +4,44 @@ import { Image } from 'imagescript'
 import db, { normalizeQuestionnaire } from './db.js'
 import { hashPassword, verifyPassword, createToken, createCsrfToken } from './auth.js'
 import { requireAuth, optionalAuth, requireCsrf } from './authMiddleware.js'
-import { SESSION_COOKIE, CSRF_COOKIE, serializeCookie, clearCookie, isSecureRequest, cookieSameSite } from './cookies.js'
+import { SESSION_COOKIE, CSRF_COOKIE, getCookie, serializeCookie, clearCookie, isSecureRequest, cookieSameSite } from './cookies.js'
+import { broadcastRoom } from './realtime.js'
 import { fetchSafe, validateFetchUrl, configuredApiOrigin } from './ssrf.js'
-import { MEME_MODES } from '../shared/normalize.js'
+import { MEME_MODES, normalizeGender } from '../shared/normalize.js'
 import { GENDERS, isPositiveNumber, isValidEmail } from './validate.js'
 
 const GOALS = ['strength', 'muscle', 'fat_loss', 'general'] // 按你的问卷选项改
 const EXPERIENCE = ['beginner', 'intermediate', 'advanced']
 const BODYWEIGHT_UNITS = ['kg', 'lbs']
 const SESSION_MAX_AGE_SECS = 7 * 24 * 60 * 60
+const FRIEND_ERROR_STATUS = { FRIEND_SELF: 400, FRIEND_NOT_FOUND: 404, FRIEND_EXISTS: 409 }
+const FEATURE_ERROR_STATUS = {
+  PK_BAD_REQUEST: 400,
+  PK_NOT_FOUND: 404,
+  PK_FORBIDDEN: 403,
+  PK_INVALID_STATE: 409,
+  PK_CONFLICT: 409,
+  INCOMPLETE_SETS: 400,
+  EMPTY_SESSION: 400,
+  INSUFFICIENT_ITEMS: 409,
+  SHOP_BAD_ITEM: 400,
+  SHOP_NOT_ENOUGH_POINTS: 409,
+}
+
+// Maps validated feature errors to JSON responses; returns null for unknown
+// errors so the route can hand them to Express's 500 handler unchanged.
+const sendFeatureError = (res, err) => {
+  const status = FEATURE_ERROR_STATUS[err?.code]
+  if (!status) return null
+  const body = { error: err.message, code: err.code }
+  if (err.code === 'INCOMPLETE_SETS' || err.code === 'EMPTY_SESSION') {
+    body.incompleteCount = err.incompleteCount ?? 0
+    body.incompleteIds = err.incompleteIds || []
+  }
+  return res.status(status).json(body)
+}
+
+const broadcastPkChange = (matchId) => broadcastRoom(env, `pk:${matchId}`, { type: 'changed', matchId })
 
 const setSessionCookies = (req, res, token, csrfToken) => {
   const options = { maxAge: SESSION_MAX_AGE_SECS, httpOnly: true, secure: isSecureRequest(req), sameSite: cookieSameSite() }
@@ -156,7 +185,7 @@ export function createApp() {
       const token = await createToken(user.id, version)
       const csrfToken = createCsrfToken()
       setSessionCookies(req, res, token, csrfToken)
-      const safeUser = { id: user.id, email: user.email, name: user.name ?? null, createdAt: user.createdAt, gender: user.gender ?? null, bodyweight: user.bodyweight ?? null, bodyweightUnit: user.bodyweightUnit || 'kg', unit: user.unit || 'kg', targetWeight: user.targetWeight ?? null, effortScale: user.effortScale || 'rir', timerSound: user.timerSound || 'beep', timerPlaySound: user.timerPlaySound ?? 1, timerVibrate: user.timerVibrate ?? 1, timerFlash: user.timerFlash ?? 0, showMuscleBubbles: user.showMuscleBubbles ?? 1, memeMode: user.memeMode || 'off', language: user.language || 'en', schedule: user.schedule ?? null, questionnaire: user.questionnaire ?? null, questionnaireUpdatedAt: user.questionnaireUpdatedAt ?? null }
+      const safeUser = { id: user.id, email: user.email, name: user.name ?? null, createdAt: user.createdAt, gender: user.gender ?? null, bodyweight: user.bodyweight ?? null, bodyweightUnit: user.bodyweightUnit || 'kg', unit: user.unit || 'kg', targetWeight: user.targetWeight ?? null, effortScale: user.effortScale || 'rir', timerSound: user.timerSound || 'beep', timerPlaySound: user.timerPlaySound ?? 1, timerVibrate: user.timerVibrate ?? 1, timerFlash: user.timerFlash ?? 0, showMuscleBubbles: user.showMuscleBubbles ?? 1, memeMode: user.memeMode || 'off', friendCode: user.friendCode ?? null, language: user.language || 'en', schedule: user.schedule ?? null, questionnaire: user.questionnaire ?? null, questionnaireUpdatedAt: user.questionnaireUpdatedAt ?? null }
       res.json({ user: safeUser, csrfToken })
     } catch (err) {
       next(err)
@@ -166,14 +195,21 @@ export function createApp() {
   // CSRF bootstrap: the token is returned in JSON and mirrored into an
   // HttpOnly cookie. Client sends it back via X-CSRF-Token on every write.
   app.get('/api/auth/csrf', (req, res) => {
-    const csrfToken = createCsrfToken()
-    res.setHeader('Set-Cookie', serializeCookie(CSRF_COOKIE, csrfToken, {
-      maxAge: SESSION_MAX_AGE_SECS,
-      httpOnly: true,
-      secure: isSecureRequest(req),
-      sameSite: cookieSameSite(),
-    }))
-    res.json({ csrfToken })
+    // Bootstrap must be idempotent: rotating the cookie on every page load (or
+    // on every StrictMode double-effect) invalidates the token already held by
+    // other tabs and causes spurious 403s on signup/login/write requests.
+    const existing = getCookie(req, CSRF_COOKIE)
+    if (!existing) {
+      const csrfToken = createCsrfToken()
+      res.setHeader('Set-Cookie', serializeCookie(CSRF_COOKIE, csrfToken, {
+        maxAge: SESSION_MAX_AGE_SECS,
+        httpOnly: true,
+        secure: isSecureRequest(req),
+        sameSite: cookieSameSite(),
+      }))
+      return res.json({ csrfToken })
+    }
+    res.json({ csrfToken: existing })
   })
 
   app.post('/api/auth/logout', requireAuth, async (req, res, next) => {
@@ -269,8 +305,8 @@ export function createApp() {
       }
       if (hasEffort) {
         const scale = String(body.effortScale || '').toLowerCase()
-        if (scale !== 'rir' && scale !== 'rpe') {
-          return res.status(400).json({ error: 'effortScale must be rir or rpe' })
+        if (scale !== 'rir' && scale !== 'rpe' && scale !== 'off') {
+          return res.status(400).json({ error: 'effortScale must be rir, rpe, or off' })
         }
         updates.effortScale = scale
       }
@@ -402,11 +438,124 @@ export function createApp() {
     }
   })
 
+  // --- Friends (email / QR-code invites) ---
+
+  app.get('/api/friends', requireAuth, async (req, res, next) => {
+    try {
+      res.json(await db.listFriendships(req.userId))
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Public-in-app profile lookup. Accepts a QR friend code or an email so the
+  // client can show a profile card before sending a request. Only public
+  // fields are returned; the requester cannot look itself up.
+  app.get('/api/friends/lookup', requireAuth, async (req, res, next) => {
+    try {
+      const code = typeof req.query.code === 'string' ? req.query.code.trim() : ''
+      const email = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : ''
+      if (!code && !email) return res.status(400).json({ error: 'A friend code or email is required' })
+      if (email && !isValidEmail(email)) return res.status(400).json({ error: 'Valid email is required' })
+      const user = code ? await db.getUserByFriendCode(code) : await db.getUserByEmail(email)
+      if (!user || user.id === req.userId) {
+        return res.status(404).json({ error: 'User not found', code: 'FRIEND_NOT_FOUND' })
+      }
+      res.json({ user: { id: user.id, name: user.name || user.email, friendCode: user.friendCode, gender: normalizeGender(user.gender) ?? null } })
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  app.post('/api/friends/requests', requireAuth, async (req, res, next) => {
+    try {
+      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+      const code = typeof req.body?.code === 'string' ? req.body.code.trim() : ''
+      if (!email && !code) return res.status(400).json({ error: 'An email or friend code is required' })
+      if (email && !isValidEmail(email)) return res.status(400).json({ error: 'Valid email is required' })
+      const target = email ? await db.getUserByEmail(email) : await db.getUserByFriendCode(code)
+      if (!target) return res.status(404).json({ error: 'No user found for that email or code', code: 'FRIEND_NOT_FOUND' })
+      const list = await db.createFriendRequest(req.userId, target.id)
+      // Wake the addressee's header badge instead of waiting for a refetch.
+      broadcastRoom(env, `pk-user:${target.id}`, { type: 'friend-request' })
+      res.status(201).json(list)
+    } catch (err) {
+      if (FRIEND_ERROR_STATUS[err?.code]) {
+        return res.status(FRIEND_ERROR_STATUS[err.code]).json({ error: err.message, code: err.code })
+      }
+      next(err)
+    }
+  })
+
+  app.post('/api/friends/requests/:id/accept', requireAuth, async (req, res, next) => {
+    try {
+      const pending = await env.DB
+        .prepare("SELECT requester_id FROM friendships WHERE id = ? AND status = 'pending'")
+        .bind(req.params.id)
+        .first()
+      const result = await db.respondFriendRequest(req.userId, req.params.id, true)
+      if (!result) return res.status(404).json({ error: 'Friend request not found' })
+      // The requester's sent list and header badge settle without a reload.
+      if (pending?.requester_id && pending.requester_id !== req.userId) {
+        broadcastRoom(env, `pk-user:${pending.requester_id}`, { type: 'friend-accepted' })
+      }
+      res.json(result)
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  // Decline (recipient) and cancel (requester) share the route: both just
+  // remove a pending row, and db enforces which side may do it.
+  app.delete('/api/friends/requests/:id', requireAuth, async (req, res, next) => {
+    try {
+      const pending = await env.DB
+        .prepare('SELECT requester_id FROM friendships WHERE id = ?')
+        .bind(req.params.id)
+        .first()
+      if (!pending) return res.status(404).json({ error: 'Friend request not found' })
+      const result = pending.requester_id === req.userId
+        ? await db.cancelFriendRequest(req.userId, req.params.id)
+        : await db.respondFriendRequest(req.userId, req.params.id, false)
+      if (!result) return res.status(404).json({ error: 'Friend request not found' })
+      res.json(result)
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  app.delete('/api/friends/:id', requireAuth, async (req, res, next) => {
+    try {
+      const result = await db.removeFriend(req.userId, req.params.id)
+      if (!result) return res.status(404).json({ error: 'Friend not found' })
+      res.json(result)
+    } catch (err) {
+      next(err)
+    }
+  })
+
   // --- Exercises (public) ---
 
   app.get('/api/exercises', optionalAuth, async (req, res, next) => {
     try {
-      res.json(await db.getExercises(req.userId || null))
+      // No `limit` → legacy full array (search, sidebar, Programs, PK).
+      // `limit` present → paginated object for the infinite-scroll lists.
+      if (req.query.limit === undefined) {
+        return res.json(await db.getExercises(req.userId || null))
+      }
+      const lang = ['en', 'zh', 'es'].includes(req.query.lang) ? req.query.lang : 'en'
+      const sort = ['default', 'alpha', 'difficulty'].includes(req.query.sort) ? req.query.sort : 'default'
+      res.json(await db.listExercisesPage(req.userId || null, {
+        limit: req.query.limit,
+        offset: req.query.offset,
+        target: req.query.target,
+        category: req.query.category,
+        equipment: req.query.equipment,
+        custom: req.query.custom === '1' || req.query.custom === 'true',
+        difficulty: req.query.difficulty,
+        sort,
+        lang,
+      }))
     } catch (err) {
       next(err)
     }
@@ -957,6 +1106,224 @@ export function createApp() {
       if (result === null) return res.status(404).json({ error: 'Workout list not found' })
       res.json({ ok: true, ...result })
     } catch (err) {
+      next(err)
+    }
+  })
+
+  // --- PK matches (accepted friends only) ---
+
+  app.post('/api/pk/matches', requireAuth, async (req, res, next) => {
+    try {
+      const friendId = typeof req.body?.friendId === 'string' ? req.body.friendId : ''
+      if (!friendId) return res.status(400).json({ error: 'friendId is required' })
+      const match = await db.createPkMatch(req.userId, friendId)
+      broadcastPkChange(match.id)
+      // The invited friend is not in the match room yet: their user room carries
+      // the invitation to the Friends list and the header badge.
+      broadcastRoom(env, `pk-user:${friendId}`, { type: 'pk-invited', matchId: match.id })
+      res.status(201).json({ match })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.get('/api/pk/matches', requireAuth, async (req, res, next) => {
+    try {
+      res.json({ matches: await db.listPkMatches(req.userId) })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.get('/api/pk/matches/:id', requireAuth, async (req, res, next) => {
+    try {
+      const match = await db.getPkMatch(req.userId, req.params.id)
+      if (!match) return res.status(404).json({ error: 'PK match not found' })
+      res.json({ match })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  // History cleanup for a finished match. Both participants' lists drop the
+  // row so neither keeps a result the other no longer sees.
+  app.delete('/api/pk/matches/:id', requireAuth, async (req, res, next) => {
+    try {
+      const result = await db.deletePkMatchForUser(req.userId, req.params.id)
+      if (!result) return res.status(404).json({ error: 'PK match not found' })
+      for (const userId of [req.userId, ...result.otherIds]) {
+        broadcastRoom(env, `pk-user:${userId}`, { type: 'pk-removed', matchId: req.params.id })
+      }
+      res.json({ ok: true })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.post('/api/pk/matches/:id/respond', requireAuth, async (req, res, next) => {
+    try {
+      if (typeof req.body?.accept !== 'boolean') {
+        return res.status(400).json({ error: 'accept must be a boolean' })
+      }
+      const matchId = req.params.id
+      const { match, deleted, otherId } = await db.respondPkMatch(req.userId, matchId, req.body.accept)
+      if (deleted) {
+        // The row is gone, so watchers on the invitation page are told it ended
+        // and the creator's list is nudged to refetch it away.
+        const actor = await db.getUserById(req.userId)
+        const byName = actor?.name || actor?.email || ''
+        broadcastRoom(env, `pk:${matchId}`, { type: 'pk-declined', matchId, by: req.userId, byName })
+        broadcastRoom(env, `pk-user:${otherId}`, { type: 'pk-declined', matchId, by: req.userId, byName })
+        return res.json({ match: null })
+      }
+      broadcastPkChange(match.id)
+      res.json({ match })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.post('/api/pk/matches/:id/cancel', requireAuth, async (req, res, next) => {
+    try {
+      const matchId = req.params.id
+      const { match, deleted, otherId } = await db.cancelPkMatch(req.userId, matchId)
+      if (deleted) {
+        // Notify an opponent who already has the invite open, and drop the
+        // stale entry from their Friends -> PK matches list.
+        const actor = await db.getUserById(req.userId)
+        const byName = actor?.name || actor?.email || ''
+        broadcastRoom(env, `pk:${matchId}`, { type: 'pk-cancelled', matchId, by: req.userId, byName })
+        broadcastRoom(env, `pk-user:${otherId}`, { type: 'pk-cancelled', matchId, by: req.userId, byName })
+        return res.json({ match: null })
+      }
+      broadcastPkChange(match.id)
+      res.json({ match })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.post('/api/pk/matches/:id/exercises', requireAuth, async (req, res, next) => {
+    try {
+      const exerciseId = typeof req.body?.exerciseId === 'string' ? req.body.exerciseId : ''
+      if (!exerciseId) return res.status(400).json({ error: 'exerciseId is required' })
+      const match = await db.proposePkExercise(req.userId, req.params.id, exerciseId)
+      broadcastPkChange(match.id)
+      res.json({ match })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.post('/api/pk/matches/:id/exercises/:proposalId/respond', requireAuth, async (req, res, next) => {
+    try {
+      if (typeof req.body?.approve !== 'boolean') {
+        return res.status(400).json({ error: 'approve must be a boolean' })
+      }
+      const match = await db.respondPkExercise(req.userId, req.params.id, req.params.proposalId, req.body.approve)
+      broadcastPkChange(match.id)
+      res.json({ match })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.post('/api/pk/matches/:id/ready', requireAuth, async (req, res, next) => {
+    try {
+      const result = await db.readyPkMatch(req.userId, req.params.id)
+      broadcastPkChange(result.match.id)
+      res.json(result)
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.post('/api/pk/matches/:id/finish', requireAuth, async (req, res, next) => {
+    try {
+      const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId : ''
+      if (!sessionId) return res.status(400).json({ error: 'sessionId is required' })
+      const match = await db.finishPkMatch(req.userId, req.params.id, sessionId)
+      broadcastPkChange(match.id)
+      res.json({ match })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  // --- Throw effects ---
+
+  app.post('/api/throws', requireAuth, async (req, res, next) => {
+    try {
+      const throwItem = await db.createThrow(req.userId, req.body ?? {})
+      const message = { type: 'throw', throw: throwItem }
+      broadcastRoom(env, `throw:${throwItem.toUserId}`, message)
+      broadcastRoom(env, `throw:${throwItem.fromUserId}`, message)
+      res.status(201).json({ throw: throwItem })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.get('/api/throws/inbox', requireAuth, async (req, res, next) => {
+    try {
+      res.json({ throws: await db.listThrowInbox(req.userId) })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  // --- Points shop ---
+
+  app.get('/api/points', requireAuth, async (req, res, next) => {
+    try {
+      res.json(await db.getPointsState(req.userId))
+    } catch (err) {
+      next(err)
+    }
+  })
+
+  app.post('/api/points/redeem', requireAuth, async (req, res, next) => {
+    try {
+      const state = await db.redeemShopItem(req.userId, req.body?.type)
+      res.status(201).json(state)
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  app.post('/api/throws/:id/played', requireAuth, async (req, res, next) => {
+    try {
+      const ok = await db.markThrowPlayed(req.userId, req.params.id)
+      if (!ok) return res.status(404).json({ error: 'Throw not found' })
+      res.json({ ok: true })
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
+      next(err)
+    }
+  })
+
+  // --- Realtime ticket (websocket upgrade is handled in worker.js) ---
+
+  app.get('/api/realtime/ticket', requireAuth, async (req, res, next) => {
+    try {
+      const room = typeof req.query.room === 'string' ? req.query.room.trim() : ''
+      const ticket = await db.createRealtimeTicket(req.userId, room)
+      res.json(ticket)
+    } catch (err) {
+      if (sendFeatureError(res, err)) return
       next(err)
     }
   })

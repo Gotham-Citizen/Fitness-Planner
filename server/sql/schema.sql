@@ -20,6 +20,8 @@ DROP TABLE IF EXISTS workout_lists;
 DROP TABLE IF EXISTS bodyweight_log;
 DROP TABLE IF EXISTS exercise_media;
 DROP TABLE IF EXISTS exercises;
+DROP TABLE IF EXISTS monthly_report_log;
+DROP TABLE IF EXISTS friendships;
 DROP TABLE IF EXISTS users;
 
 -- ---------- users ----------
@@ -41,13 +43,15 @@ CREATE TABLE users (
   token_version INTEGER NOT NULL DEFAULT 0,
   unit TEXT NOT NULL DEFAULT 'kg' CHECK (unit IN ('kg', 'lbs')),
   target_weight REAL CHECK (target_weight IS NULL OR target_weight >= 0),
-  effort_scale TEXT NOT NULL DEFAULT 'rir' CHECK (effort_scale IN ('rir', 'rpe')),
+  effort_scale TEXT NOT NULL DEFAULT 'rir' CHECK (effort_scale IN ('rir', 'rpe', 'off')),
   timer_sound TEXT NOT NULL DEFAULT 'beep' CHECK (timer_sound IN ('off', 'beep', 'chime', 'bell')),
   timer_sound_on INTEGER NOT NULL DEFAULT 1 CHECK (timer_sound_on IN (0, 1)),
   timer_vibrate INTEGER NOT NULL DEFAULT 1 CHECK (timer_vibrate IN (0, 1)),
   timer_flash INTEGER NOT NULL DEFAULT 0 CHECK (timer_flash IN (0, 1)),
   show_muscle_bubbles INTEGER NOT NULL DEFAULT 1 CHECK (show_muscle_bubbles IN (0, 1)),
   meme_mode TEXT NOT NULL DEFAULT 'off' CHECK (meme_mode IN ('off', 'cat', 'dog', 'both')),
+  -- Public, unguessable code embedded in QR invite links (QR add-friend flow).
+  friend_code TEXT,
   questionnaire TEXT,
   questionnaire_updated_at TEXT,
   -- Plan & schedule: { mode: 'fixed'|'rotation', weekStartsOn: 0-6,
@@ -55,6 +59,34 @@ CREATE TABLE users (
   -- listId } | { type:'rest' } ], rotationStartedAt: 'YYYY-MM-DD' } — see
   -- normalizeSchedule in server/db.js.
   schedule TEXT
+);
+
+CREATE UNIQUE INDEX idx_users_friend_code ON users (friend_code);
+
+-- ---------- friendships ----------
+-- One row per relationship regardless of who invited whom. `pending` requests
+-- are visible to the addressee as incoming; accepting flips the same row to
+-- `accepted`. Inverse duplicates are rejected in the API/db layer.
+CREATE TABLE friendships (
+  id TEXT PRIMARY KEY,
+  requester_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  addressee_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted')),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE (requester_id, addressee_id)
+);
+
+CREATE INDEX idx_friendships_addressee ON friendships (addressee_id);
+
+-- ---------- monthly report deliveries ----------
+-- Idempotency ledger: a retried cron run never emails the same user twice for
+-- the same calendar month.
+CREATE TABLE monthly_report_log (
+  user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  year_month TEXT NOT NULL,
+  sent_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, year_month)
 );
 
 -- ---------- exercises ----------
@@ -107,7 +139,10 @@ CREATE TABLE workout_lists (
   name TEXT NOT NULL,
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   created_at TEXT NOT NULL,
-  deleted_at TEXT
+  deleted_at TEXT,
+  -- PK sessions get their own private list so their sets can be scored; it is
+  -- hidden from My Workouts (see listWorkoutLists).
+  is_pk INTEGER NOT NULL DEFAULT 0 CHECK (is_pk IN (0, 1))
 );
 
 CREATE INDEX idx_wl_user ON workout_lists (user_id);
@@ -182,3 +217,103 @@ CREATE TABLE bodyweight_log (
 );
 
 CREATE INDEX idx_bw_user_date ON bodyweight_log (user_id, logged_at);
+
+-- ---------- PK matches, throws, realtime tickets ----------
+-- Appended with IF NOT EXISTS so re-applying this file to an existing database
+-- never drops or rewrites feature data. See also the standalone migration in
+-- server/sql/migrations/0001_pk_throw.sql.
+CREATE TABLE IF NOT EXISTS pk_matches (
+  id TEXT PRIMARY KEY,
+  creator_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  status TEXT NOT NULL CHECK (status IN ('inviting', 'planning', 'waiting', 'active', 'finished', 'declined', 'cancelled')),
+  result TEXT,
+  created_at TEXT NOT NULL,
+  started_at TEXT,
+  finished_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_pk_matches_creator ON pk_matches (creator_id, created_at);
+
+CREATE TABLE IF NOT EXISTS pk_participants (
+  match_id TEXT NOT NULL REFERENCES pk_matches (id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('creator', 'opponent')),
+  status TEXT NOT NULL CHECK (status IN ('inviting', 'invited', 'planning', 'ready', 'active', 'finished', 'declined', 'cancelled')),
+  -- Gender snapshot used for rank-table scoring, captured when the match is created.
+  gender TEXT CHECK (gender IS NULL OR gender IN ('male', 'female', 'other')),
+  ready_at TEXT,
+  finished_at TEXT,
+  session_id TEXT,
+  PRIMARY KEY (match_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_pk_participants_user ON pk_participants (user_id);
+
+CREATE TABLE IF NOT EXISTS pk_exercise_proposals (
+  id TEXT PRIMARY KEY,
+  match_id TEXT NOT NULL REFERENCES pk_matches (id) ON DELETE CASCADE,
+  exercise_id TEXT NOT NULL REFERENCES exercises (id) ON DELETE CASCADE,
+  proposed_by TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected')),
+  created_at TEXT NOT NULL,
+  responded_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_pk_proposals_match ON pk_exercise_proposals (match_id, created_at);
+
+CREATE TABLE IF NOT EXISTS throws (
+  id TEXT PRIMARY KEY,
+  from_user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  to_user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  from_name TEXT,
+  type TEXT NOT NULL CHECK (type IN ('egg', 'tomato', 'rose', 'cabbage')),
+  count INTEGER NOT NULL CHECK (count BETWEEN 1 AND 10),
+  source TEXT,
+  match_id TEXT,
+  created_at TEXT NOT NULL,
+  played_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_throws_inbox ON throws (to_user_id, played_at, created_at);
+CREATE INDEX IF NOT EXISTS idx_throws_daily_limit ON throws (from_user_id, to_user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS realtime_tickets (
+  id TEXT PRIMARY KEY,
+  ticket TEXT NOT NULL UNIQUE,
+  user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  room TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  used_at TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_realtime_tickets_expiry ON realtime_tickets (expires_at);
+
+-- ---------- points & shop ----------
+-- Point tables postdate the original schema; the server also creates them
+-- lazily (see ensurePointsSchema) so existing databases migrate themselves.
+CREATE TABLE IF NOT EXISTS point_accounts (
+  user_id TEXT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
+  balance INTEGER NOT NULL DEFAULT 0,
+  last_visit_on TEXT,
+  last_session_on TEXT,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS point_events (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  amount INTEGER NOT NULL,
+  reason TEXT NOT NULL,
+  detail TEXT,
+  created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_point_events_user ON point_events (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS user_throw_items (
+  user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  type TEXT NOT NULL,
+  count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0),
+  PRIMARY KEY (user_id, type)
+);

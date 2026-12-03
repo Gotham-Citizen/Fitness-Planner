@@ -13,7 +13,12 @@ const assertNoPublicSecrets = (env) => {
 }
 
 const contentSecurityPolicy = ({ apiOrigin, dev }) => {
-  const connect = [`'self'`, apiOrigin, ...(dev ? ['ws:', 'wss:'] : [])]
+  const wsOrigin = apiOrigin.startsWith('https://')
+    ? `wss://${apiOrigin.slice('https://'.length)}`
+    : apiOrigin.startsWith('http://')
+      ? `ws://${apiOrigin.slice('http://'.length)}`
+      : ''
+  const connect = [`'self'`, apiOrigin, wsOrigin, ...(dev ? ['ws:', 'wss:'] : [])]
     .filter(Boolean)
     .join(' ')
   return [
@@ -73,6 +78,7 @@ export default defineConfig(({ mode }) => {
           // Set API_TARGET in .env to forward /api to your deployed Worker.
           target: env.API_TARGET ?? 'http://localhost:8787',
           changeOrigin: true,
+          ws: true,
         },
       },
     },

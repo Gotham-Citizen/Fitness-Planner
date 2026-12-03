@@ -14,6 +14,8 @@
     "db:gen": "node scripts/generate-seed.mjs",
     "db:schema:local": "wrangler d1 execute fitness-db --config server/wrangler.jsonc --local --file=server/sql/schema.sql",
     "db:schema:remote": "wrangler d1 execute fitness-db --config server/wrangler.jsonc --remote --file=server/sql/schema.sql",
+    "db:migrate:local": "wrangler d1 execute fitness-db --config server/wrangler.jsonc --local --file=server/sql/migrations/0001_pk_throw.sql",
+    "db:migrate:remote": "wrangler d1 execute fitness-db --config server/wrangler.jsonc --remote --file=server/sql/migrations/0001_pk_throw.sql",
     "db:data:local": "wrangler d1 execute fitness-db --config server/wrangler.jsonc --local --file=server/sql/generated/seed.sql",
     "db:data:remote": "wrangler d1 execute fitness-db --config server/wrangler.jsonc --remote --file=server/sql/generated/seed.sql",
     "db:test:gen": "node scripts/generate-test-data.mjs",
@@ -27,6 +29,8 @@
     "i18next": "^26.4.4",
     "imagescript": "^3.13.1",
     "jose": "^6.2.10",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-i18next": "^17.0.16"
@@ -43,6 +47,6 @@
     "globals": "^17.11.0",
     "pinyin-pro": "^3.29.5",
     "vite": "^8.2.2",
-    "wrangler": "^4.127.1"
+    "wrangler": "^4.170.0"
   }
 }

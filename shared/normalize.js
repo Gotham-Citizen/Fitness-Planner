@@ -27,7 +27,10 @@ export function normalizeMemeMode(value) {
   return normalizeEnum(value, MEME_MODES, 'off')
 }
 
-/** 'rir' | 'rpe' — user preference or per-set scale. Defaults to 'rir'. */
+/** 'rir' | 'rpe' | 'off' — user preference. Defaults to 'rir'. */
+export const EFFORT_SCALES = ['rir', 'rpe', 'off']
+
+/** 'rir' | 'rpe' | 'off' — user preference or per-set scale. Defaults to 'rir'. */
 export function normalizeEffortScale(value) {
-  return normalizeEnum(value, ['rpe'], 'rir') === 'rpe' ? 'rpe' : 'rir'
+  return normalizeEnum(value, EFFORT_SCALES, 'rir')
 }
