@@ -24,6 +24,9 @@
     "db:permanent:remote": "wrangler d1 execute fitness-db --config server/wrangler.jsonc --remote --file=server/sql/generated/permanent-test-data.sql",
     "deploy": "npm run build && wrangler deploy --config server/wrangler.jsonc"
   },
+  "overrides": {
+    "ws": "^8.23.1"
+  },
   "dependencies": {
     "express": "^5.2.1",
     "i18next": "^26.4.4",
