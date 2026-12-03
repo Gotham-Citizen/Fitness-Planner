@@ -20,9 +20,42 @@
   padding: var(--container-padding-tablet) var(--container-padding-mobile);
   padding-bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom));
   overflow-y: auto;
+  /* The page scrolls inside this <main>, not the window, so the one scrollbar
+     lives here — inside the reading column rather than at the window edge.
+     Keep it slim and themed; Windows Chrome otherwise paints its full-width
+     classic bar with stepper arrows right next to the content. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
   /* The touch bounce is handled in JS; keep the browser's own rubber band
      from fighting it on iOS. */
   overscroll-behavior-y: contain;
+}
+
+.app-main::-webkit-scrollbar {
+  width: var(--space-2p5);
+  height: var(--space-2p5);
+}
+
+.app-main::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Transparent border + content-box clipping keeps the thumb visually inset
+   from the column edge instead of filling the whole gutter. */
+.app-main::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border: var(--space-0p5) solid transparent;
+  border-radius: var(--r-xs);
+  background-clip: content-box;
+}
+
+.app-main::-webkit-scrollbar-thumb:hover {
+  background: var(--text-muted);
+  background-clip: content-box;
+}
+
+.app-main::-webkit-scrollbar-button {
+  display: none;
 }
 
 .app-main-inner {
