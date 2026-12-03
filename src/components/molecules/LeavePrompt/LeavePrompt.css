@@ -1,41 +1,94 @@
-/* LeavePrompt styles — molecules */
+/* LeavePrompt styles — molecule. All overlay styling lives here; the session
+   view used to duplicate these rules, so build order decided the winner. */
 
 .leave-prompt-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
-  background: rgba(0, 0, 0, 0.45);
+  z-index: var(--z-top-layer);
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: var(--text-strong);
+}
+
+.leave-prompt-overlay[hidden] {
+  display: none !important;
+}
+
+/* Dim layer is a sibling of the card so the mask fade never composites the
+   card itself (opacity on an ancestor would make the whole panel see-through). */
+.leave-prompt-overlay-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+  animation: dialog-mask-in 220ms ease-out both;
+}
+
+.leave-prompt-overlay-bg.is-closing {
+  animation: dialog-mask-out 180ms ease-in both;
 }
 
 .leave-prompt-content {
-  background: var(--bg-elev);
+  position: relative;
+  z-index: 1;
+  background: var(--bg-elev); /* must stay opaque */
   border: 1px solid var(--border);
   border-radius: var(--r-md);
+  padding: var(--space-6);
   width: 90%;
-  max-width: 420px;
-  padding: var(--padding-md);
+  max-width: 479px;
+  max-height: 90vh;
+  overflow: auto;
   text-align: center;
+  animation: dialog-card-in 600ms var(--dialog-spring) both;
+}
+
+.leave-prompt-content.is-closing {
+  animation: dialog-card-out 180ms ease-in both;
 }
 
 .leave-prompt-title {
-  margin: 0 0 var(--space-2);
+  margin-bottom: var(--space-3);
   font-size: var(--font-size-h4);
+  font-weight: var(--font-weight-bold);
+}
+
+.leave-prompt-message {
+  margin-bottom: var(--space-5);
+  font-size: var(--font-size-body);
+  color: var(--text-muted);
+}
+
+.leave-prompt-meme {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.leave-prompt-meme .meme-media {
+  max-height: 220px;
+}
+
+.leave-prompt-meme-caption {
+  margin: 0;
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
   color: var(--text-strong);
 }
 
-.leave-prompt-message {
-  margin: var(--space-2) 0;
-  font-size: 13px;
-  color: var(--text);
-  line-height: 1.5;
+.leave-prompt-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
-.leave-prompt-actions {
-  display: flex;
-  gap: var(--space-2);
-  justify-content: center;
+.leave-prompt-actions button {
+  width: 100%;
+}
+
+.leave-prompt-actions .btn {
+  min-width: 120px;
 }

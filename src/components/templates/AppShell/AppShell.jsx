@@ -1,3 +1,4 @@
+// Styles
 import "./geometric.css"
 import "./AppShell.css"
 
@@ -6,7 +7,7 @@ import "./AppShell.css"
  * Slots: header, body (a *Template output incl. .app-body),
  * tabBar, overlays (modals), error (toast text).
  */
-export const AppShell = ({ header, body, tabBar, overlays, error, onDismissError }) => {
+export const AppShell = ({ header, body, tabBar, overlays, error, onDismissError, dismissErrorLabel = "Dismiss error" }) => {
   return (
     <div className="app">
       {header}
@@ -14,10 +15,18 @@ export const AppShell = ({ header, body, tabBar, overlays, error, onDismissError
       {tabBar}
       {overlays}
       {error && (
-        <button className="error-toast" onClick={onDismissError} type="button">
+        <div className="error-toast" role="alert">
           <span className="error-toast-icon" aria-hidden="true">⚠</span>
-          {error}
-        </button>
+          <span className="error-toast-text">{error}</span>
+          <button
+            className="error-toast-dismiss"
+            type="button"
+            aria-label={dismissErrorLabel}
+            onClick={onDismissError}
+          >
+            ×
+          </button>
+        </div>
       )}
     </div>
   )

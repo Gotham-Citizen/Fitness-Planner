@@ -1,21 +1,46 @@
+// React
 import { useCallback, useMemo, useRef, useState } from "react"
 
+// Libraries
 import { useTranslation } from "react-i18next"
 
-import { normalizeEffortScale, rirOf } from "../../../lib/effort.js"
-
-import "./WorkoutSessionView.css"
-
+// Components
 import { Button } from "../../atoms/index.js"
 import { MovementDetailCard, RirPickerSheet, SessionProgressBar } from "../../molecules/index.js"
 import { SessionExerciseSets } from "./SessionExerciseSets.jsx"
 import { parseWeightInput } from "./weightInput.js"
+
+// Utils
+import { normalizeEffortScale, rirOf } from "../../../lib/effort.js"
+
+// Styles
+import "./WorkoutSessionView.css"
 
 // How many movements a workout may hold. Bounds the progress bar and the index
 // arithmetic below; presets are seeded with at most 30 exercises anyway.
 const MAX_EXERCISES = 200
 
 const clampIndex = (value, last) => (value < 0 ? 0 : value > last ? last : value)
+
+// Reps are whole numbers. Keep the raw string while typing, then accept only
+// digits on commit so partial input like "-" or "1e" never reaches the server.
+const parseRepsInput = (value) => {
+  const raw = String(value ?? "").trim()
+  if (!/^\d+$/.test(raw)) return null
+  const parsed = Number(raw)
+  return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null
+}
+
+const RirSheet = ({ set, scale, onSelect, onClose }) => (
+  <RirPickerSheet
+    key={set.id}
+    value={rirOf(set)}
+    scale={scale}
+    lockScale
+    onSelect={onSelect}
+    onClose={onClose}
+  />
+)
 
 /**
  * Active workout session, one movement at a time.
@@ -41,7 +66,7 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
   // read the owner immediately after it changes.
   const [restOwner, setRestOwner] = useState(null)
   const restOwnerRef = useRef(null)
-  const invalidIds = new Set(invalidSetIds || [])
+  const invalidIds = useMemo(() => new Set(invalidSetIds || []), [invalidSetIds])
 
   const exercises = list.exercises || []
   const lastIndex = Math.max(0, exercises.length - 1)
@@ -55,6 +80,9 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
   // Local weight drafts so intermediate typing like "2." stays visible.
   // The server is only updated on blur / Enter (see commitWeight).
   const [weightDrafts, setWeightDrafts] = useState({})
+  // Local reps drafts for the same reason: fast multi-digit typing must not be
+  // reset by an in-flight update. Committed on blur / Enter (see commitReps).
+  const [repDrafts, setRepDrafts] = useState({})
   // Which set's RIR bottom-sheet is open (set id or null).
   const [rirSheetSetId, setRirSheetSetId] = useState(null)
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -75,6 +103,43 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
     }
     return grouped
   }, [session.sets])
+
+  // Pending reps take precedence over the saved value so other edits never
+  // overwrite a number that has been typed but not yet blurred.
+  const repsFor = useCallback(
+    (set) => (set.id in repDrafts ? parseRepsInput(repDrafts[set.id]) : set.reps ?? null),
+    [repDrafts],
+  )
+
+  const commitReps = useCallback(
+    (setId) => {
+      if (!(setId in repDrafts)) return null
+      const reps = parseRepsInput(repDrafts[setId])
+      // Keep the normalized draft until this session unmounts. Weight, RIR,
+      // duplicate and Finish must never fall back to a stale server value
+      // while the save is in flight.
+      setRepDrafts((prev) => ({ ...prev, [setId]: reps === null ? "" : String(reps) }))
+      const set = (session.sets || []).find((s) => s.id === setId)
+      if (!set) return reps
+      onUpdateSet(session.id, setId, {
+        reps,
+        weight: set.weight,
+        weightUnit: set.weight_unit,
+        rir: set.rir ?? null,
+      })
+      return reps
+    },
+    [onUpdateSet, repDrafts, session.id, session.sets],
+  )
+
+  const flushRepDrafts = () => {
+    const repsById = {}
+    for (const setId of Object.keys(repDrafts)) repsById[setId] = commitReps(setId)
+    return (session.sets || []).map((s) => ({
+      ...s,
+      reps: Object.prototype.hasOwnProperty.call(repsById, s.id) ? repsById[s.id] : s.reps ?? null,
+    }))
+  }
 
   const setReady = useCallback((exerciseId) => {
     setOpenEx((prev) => {
@@ -117,26 +182,30 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
   }
 
   const handleAddSet = useCallback(
-    (exerciseId) => {
+    async (exerciseId) => {
       const existing = setsByExercise[exerciseId] || []
-      onLogSet(session.id, exerciseId, existing.length + 1, null, null, defaultWeightUnit, null, userScale)
+      const updated = await onLogSet(session.id, exerciseId, existing.length + 1, null, null, defaultWeightUnit, null, userScale)
+      if (!updated) return
       setOpenEx((prev) => ({ ...prev, [exerciseId]: true }))
     },
     [defaultWeightUnit, onLogSet, setsByExercise, session.id, userScale],
   )
 
   const handleDuplicateSet = useCallback(
-    (exerciseId) => {
+    async (exerciseId) => {
       const existing = setsByExercise[exerciseId] || []
       const last = existing[existing.length - 1]
       if (!last) {
-        handleAddSet(exerciseId)
+        await handleAddSet(exerciseId)
         return
       }
-      onLogSet(session.id, exerciseId, existing.length + 1, last.reps ?? null, last.weight ?? null, last.weight_unit || "kg", last.rir ?? null, userScale)
+      const reps = repsFor(last)
+      if (last.id in repDrafts) commitReps(last.id)
+      const updated = await onLogSet(session.id, exerciseId, existing.length + 1, reps, last.weight ?? null, last.weight_unit || "kg", last.rir ?? null, userScale)
+      if (!updated) return
       setOpenEx((prev) => ({ ...prev, [exerciseId]: true }))
     },
-    [handleAddSet, onLogSet, setsByExercise, session.id, userScale],
+    [commitReps, handleAddSet, onLogSet, repDrafts, repsFor, setsByExercise, session.id, userScale],
   )
 
   const handleFinishSet = (exerciseId) => {
@@ -157,9 +226,10 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
     navigateTo(activeIndex + 1)
   }
 
-  const handleDeleteSet = (exerciseId, setId) => {
+  const handleDeleteSet = async (exerciseId, setId) => {
     const ownerId = restOwnerRef.current?.id ?? exerciseId
-    onDeleteSet(session.id, setId)
+    const updated = await onDeleteSet(session.id, setId)
+    if (!updated) return
     try {
       activeTimerApi()?.stop?.()
     } catch {
@@ -174,8 +244,8 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
     const set = session.sets.find((s) => s.id === setId)
     if (!set) return
     if (field === "reps") {
-      const num = parseInt(value, 10) || null
-      onUpdateSet(session.id, setId, { reps: num, weight: set.weight, weightUnit: set.weight_unit, rir: set.rir ?? null })
+      setRepDrafts((prev) => ({ ...prev, [setId]: String(value ?? "") }))
+      return
     } else if (field === "weight") {
       const parsed = parseWeightInput(value)
       if (!parsed.ok) {
@@ -199,7 +269,7 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
         return
       }
       onUpdateSet(session.id, setId, {
-        reps: set.reps,
+        reps: repsFor(set),
         weight: parsed.weight,
         weightUnit: nextUnit,
         rir: set.rir ?? null,
@@ -212,7 +282,7 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
       })
     } else if (field === "rir") {
       onUpdateSet(session.id, setId, {
-        reps: set.reps,
+        reps: repsFor(set),
         weight: set.weight,
         weightUnit: set.weight_unit,
         rir: value,
@@ -229,7 +299,9 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
 
   const handleToggleUnit = (set) => {
     const newUnit = set.weight_unit === "kg" ? "lbs" : "kg"
-    onUpdateSet(session.id, set.id, { reps: set.reps, weight: set.weight, weightUnit: newUnit, rir: set.rir ?? null })
+    const reps = repsFor(set)
+    if (set.id in repDrafts) commitReps(set.id)
+    onUpdateSet(session.id, set.id, { reps, weight: set.weight, weightUnit: newUnit, rir: set.rir ?? null })
   }
 
   // An empty workout can reach the session (every exercise deleted after start),
@@ -243,13 +315,17 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
         </div>
         <p className="workout-list-empty">{t("editWorkout.empty")}</p>
         <div className="session-footer">
-          <Button onClick={() => onFinish(session.id)}>{t("session.finish")}</Button>
+          <Button onClick={() => onFinish(session.id, flushRepDrafts())}>
+            <span className="finish-full-label">{t("session.finish")}</span>
+            <span className="finish-short-label">{t("session.finishShort")}</span>
+          </Button>
         </div>
       </section>
     )
   }
 
   const exSets = setsByExercise[current.id] || []
+  const rirSheetSet = rirSheetSetId == null ? null : session.sets.find((s) => s.id === rirSheetSetId) || null
 
   return (
     <section className="session-view">
@@ -277,6 +353,7 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
           timerFlash={timerFlash}
           invalidIds={invalidIds}
           weightDrafts={weightDrafts}
+          repDrafts={repDrafts}
           resting={Boolean(restingEx[current.id])}
           open={Boolean(openEx[current.id])}
           onAddSet={() => handleAddSet(current.id)}
@@ -287,6 +364,7 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
           onToggleUnit={handleToggleUnit}
           onCommitWeight={commitWeight}
           onWeightDraft={(setId, value) => setWeightDrafts((prev) => ({ ...prev, [setId]: value }))}
+          onCommitReps={commitReps}
           onOpenRir={setRirSheetSetId}
           onRestFinish={() => {
             const ownerId = restOwnerRef.current?.id
@@ -321,26 +399,21 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
             {t("session.next")}
           </Button>
         ) : (
-          <Button className="finish-session-button" onClick={() => onFinish(session.id)}>
-            {t("session.finish")}
+          <Button className="finish-session-button" onClick={() => onFinish(session.id, flushRepDrafts())}>
+            <span className="finish-full-label">{t("session.finish")}</span>
+            <span className="finish-short-label">{t("session.finishShort")}</span>
           </Button>
         )}
       </div>
 
-      {(() => {
-        const sheetSet = rirSheetSetId == null ? null : session.sets.find((s) => s.id === rirSheetSetId)
-        if (!sheetSet) return null
-        return (
-          <RirPickerSheet
-            key={sheetSet.id}
-            value={rirOf(sheetSet)}
-            scale={userScale}
-            lockScale
-            onSelect={(v, pickedScale) => handleSetChange(sheetSet.id, "rir", v, pickedScale ?? userScale)}
-            onClose={() => setRirSheetSetId(null)}
-          />
-        )
-      })()}
+      {rirSheetSet && (
+        <RirSheet
+          set={rirSheetSet}
+          scale={userScale}
+          onSelect={(v, pickedScale) => handleSetChange(rirSheetSet.id, "rir", v, pickedScale ?? userScale)}
+          onClose={() => setRirSheetSetId(null)}
+        />
+      )}
     </section>
   )
 }

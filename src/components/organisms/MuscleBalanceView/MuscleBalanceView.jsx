@@ -2,14 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, SegSelection, TabSlide } from "../../atoms/index.js"
+import { MuscleBodyMap, RangeTabs } from "../../molecules/index.js"
+
 import { profileBodyweightKg } from "../../../lib/bodyweight.js"
 import { levelsOf, loadOfSessions, localizedMuscleLabel, muscleBalanceWindow, MUSCLES, musclesForSide, rankOf } from "../../../lib/muscleMap.js"
 import { FATIGUE_HALF_LIFE_MS, FATIGUE_LEVELS, fatigueOf, fatigueStateFor, fatigueStateOf,STRENGTH_LEVELS, strengthMetaOf } from "../../../lib/recovery.js"
 
 import "./MuscleBalanceView.css"
-
-import { Button } from "../../atoms/index.js"
-import { MuscleBodyMap, RangeTabs } from "../../molecules/index.js"
 
 
 const MODES = [
@@ -26,11 +26,16 @@ const WINDOWS = [
   { id: 30, key: "balance.last30d" },
 ]
 
-export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural }) => {
+const slugsForSide = (orderedSlugs, stateSet, s) => {
+  const visible = new Set(musclesForSide(s))
+  return orderedSlugs.filter((slug) => visible.has(slug) && (!stateSet || stateSet.has(slug)))
+}
+
+export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural, gender }) => {
   const { t } = useTranslation()
   const [mode, setMode] = useState("volume")
   const [win, setWin] = useState(30)
-  const [side, setSide] = useState("front")
+  const [preferredSide, setPreferredSide] = useState(null)
   const [selected, setSelected] = useState(null)
   const listRef = useRef(null)
 
@@ -169,7 +174,7 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural 
   }
 
   const flipSide = () => {
-    setSide((s) => (s === "back" ? "front" : "back"))
+    setPreferredSide(side === "back" ? "front" : "back")
     setSelected(null)
   }
 
@@ -185,19 +190,14 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural 
   const orderedSlugs = useMemo(() => (
     mode === "ready" ? [...ranked.missed, ...ranked.worked] : [...ranked.worked, ...ranked.missed]
   ), [mode, ranked])
-  const visibleSlugs = useMemo(() => {
-    const visible = new Set(musclesForSide(side))
-    return orderedSlugs.filter((slug) => visible.has(slug) && (!stateSet || stateSet.has(slug)))
-  }, [orderedSlugs, side, stateSet])
+  const frontSlugs = useMemo(() => slugsForSide(orderedSlugs, stateSet, "front"), [orderedSlugs, stateSet])
+  const backSlugs = useMemo(() => slugsForSide(orderedSlugs, stateSet, "back"), [orderedSlugs, stateSet])
 
-  // How many matching muscles are hidden on the opposite side. Used for the
-  // empty-state hint so e.g. "Recovering · Front" can point at back-side
-  // muscles instead of looking like nothing is recovering at all.
-  const otherSideCount = useMemo(() => {
-    if (!stateSet) return 0
-    const otherVisible = new Set(musclesForSide(side === "back" ? "front" : "back"))
-    return orderedSlugs.filter((slug) => otherVisible.has(slug) && stateSet.has(slug)).length
-  }, [orderedSlugs, side, stateSet])
+  // Default to the side that has matching muscles; only a manual flip pins the
+  // choice, so e.g. "Recovering" opens on Back when Front is empty.
+  const side = preferredSide ?? (frontSlugs.length === 0 && backSlugs.length > 0 ? "back" : "front")
+  const visibleSlugs = side === "back" ? backSlugs : frontSlugs
+  const otherSideCount = side === "back" ? frontSlugs.length : backSlugs.length
 
   // When Recovering is empty because everything trained is still above the
   // 0.50 fatigued edge, show how many are fatigued and roughly when the
@@ -232,135 +232,129 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural 
   const mapSelected = stateSet && !stateSet.has(selected) ? null : selected
 
   const sideName = (s) => s === "back" ? t("balance.back") : t("balance.front")
+  const modeIndex = Math.max(0, MODES.findIndex((m) => m.id === mode))
 
   return (
     <section className="balance-view" aria-label={t("balance.title")}>
       <h2 className="workouts-title">{t("balance.title")}</h2>
       <p className="movement-list-subtitle">{t("balance.subtitle")}</p>
 
-      <div className="seg" role="tablist" aria-label={t("balance.mode")} style={{ "--n": MODES.length, "--i": Math.max(0, MODES.findIndex((m) => m.id === mode)) }}>
-        <span className="seg-sel" aria-hidden="true" />
+      <div className="seg" role="tablist" aria-label={t("balance.mode")} style={{ "--n": MODES.length, "--i": modeIndex }}>
+        <SegSelection index={modeIndex} count={MODES.length} />
         {MODES.map((m) => (
-          <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} aria-pressed={mode === m.id} className={mode === m.id ? "on" : ""} onClick={() => setMode(m.id)}>
+          <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} className={mode === m.id ? "on" : ""} onClick={() => setMode(m.id)}>
             <span>{t(m.key)}</span>
           </button>
         ))}
       </div>
 
-      {mode === "volume" && (
-      <RangeTabs
-        options={WINDOWS}
-        value={win}
-        onChange={setWin}
-        ariaLabel={t("balance.window")}
-        renderLabel={(w) => t(w.key)}
-      />
-      )}
-      <div className="balance-grid">
-        <div className="balance-map-wrap">
-          <MuscleBodyMap
-            levels={mapLevels}
-            states={mapStates}
-            selected={mapSelected}
-            onSelect={toggleSelect}
-            modeClass={mode === "volume" ? "" : mode === "strength" ? "hm-strength" : "hm-fatigue"}
-            side={side}
+      <TabSlide activeKey={mode} activeIndex={modeIndex} className="balance-crossfade">
+        {mode === "volume" && (
+          <RangeTabs
+            options={WINDOWS}
+            value={win}
+            onChange={setWin}
+            ariaLabel={t("balance.window")}
+            renderLabel={(w) => t(w.key)}
           />
-          {mode === "volume" && (
-            <div className="hm-legend hm-volume" aria-label={t("balance.volume")}>
-              <span>{t("balance.less")}</span><div className="hm-c l1" />
-              <span>{t("balance.more")}</span><div className="hm-c l4" />
-            </div>
-          )}
-          {mode === "strength" && (
-            <div className="hm-legend hm-strength" aria-label={t("balance.strength")}>
-              <span>{t("balance.notTrained")}</span><div className="hm-c l0" />
-              <span>{t("balance.weak")}</span><div className="hm-c l1" />
-              <span>{t("balance.strong")}</span><div className="hm-c l4" />
-            </div>
-          )}
-          <Button
-            variant="ghost"
-            size="detail-small"
-            className="balance-flip"
-            onClick={flipSide}
-            aria-label={side === "back" ? t("balance.frontView") : t("balance.backView")}
-          >
-            {side === "back" ? t("balance.showFront") : t("balance.showBack")}
-          </Button>
-        </div>
-        <div className="balance-lists">
-          <h3>{t("balance.listHeading", { mode: mode === "volume" ? t("balance.hardestFirst") : mode === "ready" ? t("balance.ready") : mode === "recovery" ? t("balance.recovering") : mode === "fatigue" ? t("balance.fatigued") : t("balance.strongestFirst"), side: sideName(side) })}</h3>
-          {visibleSlugs.length === 0 ? (
-            <div className="balance-empty">
-              <p className="balance-hint">
-                {mode === "ready"
-                  ? otherSideCount > 0
-                    ? t("balance.emptyReadyOther", { a: sideName(side), n: otherSideCount, b: sideName(side === "back" ? "front" : "back") })
-                    : t("balance.emptyReadyNone")
-                  : mode === "recovery"
+        )}
+        <div className="balance-grid">
+          <div className="balance-map-wrap">
+            <MuscleBodyMap
+              levels={mapLevels}
+              states={mapStates}
+              selected={mapSelected}
+              onSelect={toggleSelect}
+              modeClass={mode === "volume" ? "" : mode === "strength" ? "hm-strength" : "hm-fatigue"}
+              side={side}
+              gender={gender ?? user?.gender}
+            />
+            {mode === "volume" && (
+              <div className="hm-legend hm-volume" aria-label={t("balance.volume")}>
+                <span>{t("balance.less")}</span><div className="hm-c l1" />
+                <span>{t("balance.more")}</span><div className="hm-c l4" />
+              </div>
+            )}
+            {mode === "strength" && (
+              <div className="hm-legend hm-strength" aria-label={t("balance.strength")}>
+                <span>{t("balance.notTrained")}</span><div className="hm-c l0" />
+                <span>{t("balance.weak")}</span><div className="hm-c l1" />
+                <span>{t("balance.strong")}</span><div className="hm-c l4" />
+              </div>
+            )}
+            <Button
+              variant="ghost"
+              size="detail-small"
+              className="balance-flip"
+              onClick={flipSide}
+              aria-label={side === "back" ? t("balance.frontView") : t("balance.backView")}
+            >
+              {side === "back" ? t("balance.showFront") : t("balance.showBack")}
+            </Button>
+          </div>
+          <div className="balance-lists">
+            <h3>{t("balance.listHeading", { mode: mode === "volume" ? t("balance.hardestFirst") : mode === "ready" ? t("balance.ready") : mode === "recovery" ? t("balance.recovering") : mode === "fatigue" ? t("balance.fatigued") : t("balance.strongestFirst"), side: sideName(side) })}</h3>
+            {visibleSlugs.length === 0 ? (
+              <div className="balance-empty">
+                <p className="balance-hint">
+                  {mode === "ready"
                     ? otherSideCount > 0
-                      ? t("balance.emptyRecoveryOther", { a: sideName(side), n: otherSideCount, b: sideName(side === "back" ? "front" : "back") })
-                      : recoveryStall
-                        ? t("balance.emptyRecoveryStall", { n: recoveryStall.count, eta: recoveryStall.eta })
-                        : t("balance.emptyRecoveryNone")
-                    : mode === "fatigue"
+                      ? t("balance.emptyReadyOther", { a: sideName(side), n: otherSideCount, b: sideName(side === "back" ? "front" : "back") })
+                      : t("balance.emptyReadyNone")
+                    : mode === "recovery"
                       ? otherSideCount > 0
-                        ? t("balance.emptyFatigueOther", { a: sideName(side), n: otherSideCount, b: sideName(side === "back" ? "front" : "back") })
-                        : t("balance.emptyFatigueNone")
-                      : t("balance.emptyDefault")}
-              </p>
-              {otherSideCount > 0 && (
-                <button
-                  type="button"
-                  className="ghost-button detail-small balance-flip"
-                  onClick={flipSide}
-                  aria-label={side === "back" ? t("balance.frontView") : t("balance.backView")}
+                        ? t("balance.emptyRecoveryOther", { a: sideName(side), n: otherSideCount, b: sideName(side === "back" ? "front" : "back") })
+                        : recoveryStall
+                          ? t("balance.emptyRecoveryStall", { n: recoveryStall.count, eta: recoveryStall.eta })
+                          : t("balance.emptyRecoveryNone")
+                      : mode === "fatigue"
+                        ? otherSideCount > 0
+                          ? t("balance.emptyFatigueOther", { a: sideName(side), n: otherSideCount, b: sideName(side === "back" ? "front" : "back") })
+                          : t("balance.emptyFatigueNone")
+                        : t("balance.emptyDefault")}
+                </p>
+              </div>
+            ) : (
+            <ul className="recovery-list" ref={listRef}>
+              {visibleSlugs.map((slug) => (
+                <li
+                  key={slug}
+                  data-slug={slug}
+                  className={`recovery-row is-clickable is-${mode === "recovery" ? "recovering" : mode === "fatigue" ? "fatigued" : mode}${mode === "strength" && !strengthTrained[slug] ? " is-untrained" : ""} ${selected === slug ? "is-selected" : ""}`}
                 >
-                  {side === "back" ? t("balance.showFront") : t("balance.showBack")}
-                </button>
-              )}
-            </div>
-          ) : (
-          <ul className="recovery-list" ref={listRef}>
-            {visibleSlugs.map((slug) => (
-              <li
-                key={slug}
-                data-slug={slug}
-                className={`recovery-row is-clickable is-${mode === "recovery" ? "recovering" : mode === "fatigue" ? "fatigued" : mode}${mode === "strength" && !strengthTrained[slug] ? " is-untrained" : ""} ${selected === slug ? "is-selected" : ""}`}
-              >
-                <button
-                  type="button"
-                  className="recovery-row-button"
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={selected === slug}
-                  aria-label={`${selected === slug ? t("balance.deselect") : t("balance.highlight")} ${localizedMuscleLabel(slug)} ${t("balance.onMap")}`}
-                  onClick={() => toggleSelect(slug)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault()
-                      toggleSelect(slug)
-                    }
-                  }}
-                >
-                  <div className="recovery-row-head">
-                    <div className="recovery-row-info">
-                      <span className="recovery-label">{localizedMuscleLabel(slug)}</span>
-                      <span className="recovery-sub">{detailFor(slug)}</span>
+                  <button
+                    type="button"
+                    className="recovery-row-button"
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={selected === slug}
+                    aria-label={`${selected === slug ? t("balance.deselect") : t("balance.highlight")} ${localizedMuscleLabel(slug)} ${t("balance.onMap")}`}
+                    onClick={() => toggleSelect(slug)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault()
+                        toggleSelect(slug)
+                      }
+                    }}
+                  >
+                    <div className="recovery-row-head">
+                      <div className="recovery-row-info">
+                        <span className="recovery-label">{localizedMuscleLabel(slug)}</span>
+                        <span className="recovery-sub">{detailFor(slug)}</span>
+                      </div>
+                      <span className="recovery-badge">{badgeFor(slug)}</span>
                     </div>
-                    <span className="recovery-badge">{badgeFor(slug)}</span>
-                  </div>
-                  <div className="recovery-bar" role="progressbar" aria-valuenow={barPercentFor(slug)} aria-valuemin={0} aria-valuemax={100} aria-label={`${localizedMuscleLabel(slug)} ${barPercentFor(slug)}%`}>
-                    <div className="recovery-bar-fill" style={{ width: `${barPercentFor(slug)}%` }} />
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
-          )}
+                    <div className="recovery-bar" role="progressbar" aria-valuenow={barPercentFor(slug)} aria-valuemin={0} aria-valuemax={100} aria-label={`${localizedMuscleLabel(slug)} ${barPercentFor(slug)}%`}>
+                      <div className="recovery-bar-fill" style={{ width: `${barPercentFor(slug)}%` }} />
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            )}
+          </div>
         </div>
-      </div>
+      </TabSlide>
 
       <div className="balance-card balance-open-card">
         <div className="balance-open-text">

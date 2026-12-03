@@ -1,0 +1,225 @@
+/* BottomSheet.css
+   Extracted from App.css. Covers the shared sheet shell
+   (.sheet-overlay / .sheet-overlay-bg / .sheet.rir-sheet),
+   the RIR picker content styles, and the sheet keyframes. */
+
+/* ---------- Shell: overlay + dim layer + panel ---------- */
+
+/* Outer overlay: positioning + flex context ONLY. No opacity here —
+   opacity on an ancestor would composite the sheet subtree and make the
+   panel translucent. */
+.sheet-overlay.rir-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-panel);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+/* Dim layer: sibling of the sheet, owns the 0 → 0.45 fade. */
+.sheet-overlay-bg {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  will-change: opacity;
+}
+
+/* Every width: same footprint as the wheel sheets (full-bleed, 20px top
+   corners, 8px padding) so every bottom picker lines up edge to edge. */
+.sheet.rir-sheet {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 100%;
+  max-height: 88dvh;
+  overflow-y: auto;
+  background: var(--bg-elev); /* must be opaque */
+  border: none;
+  border-radius: 20px 20px 0 0;
+  padding: var(--space-2) var(--space-2) calc(var(--space-2) + env(safe-area-inset-bottom));
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
+  transform: translateY(100%);
+  will-change: transform, opacity;
+  scrollbar-width: none;
+}
+
+.sheet.rir-sheet::-webkit-scrollbar { display: none; }
+
+/* ---------- Panel content (RIR picker) ---------- */
+
+.rir-sheet .grab {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  margin: var(--space-1) auto var(--gap-sm);
+}
+
+/* One title style for every bottom picker: 17px / 800 / left aligned, with
+   the same 8px gap before the picker's content. */
+.rir-sheet-title {
+  color: var(--text-strong);
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-align: left;
+  margin: 0 0 var(--space-2);
+}
+
+.rir-sheet-subtitle {
+  color: var(--text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-normal);
+  margin: 0 0 var(--space-2p5);
+}
+
+.rir-sheet .muted { color: var(--text-muted); }
+
+.rir-sheet .small { font-size: var(--font-size-small); line-height: var(--line-height-normal); }
+
+.rir-sheet .list { list-style: none; margin: 0; padding: 0; }
+
+.rir-sheet .menu-list.effpick { display: flex; flex-direction: column; gap: var(--gap-sm); }
+
+.rir-sheet .menu-item {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-md);
+  width: 100%;
+  text-align: left;
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: var(--padding-sm);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rir-sheet .menu-item:hover { border-color: var(--bc, var(--accent)); }
+
+.rir-sheet .menu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.rir-sheet .menu-item.is-active {
+  border-color: var(--bc, var(--accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bc, var(--accent)) 28%, transparent);
+}
+
+.rir-sheet .lrow-i {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rir-sheet .effpick-n {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--bc, var(--accent));
+  border: 1.5px solid var(--bc, var(--accent));
+  background: color-mix(in srgb, var(--bc, var(--accent)) 14%, var(--bg-elev));
+}
+
+.rir-sheet .effpick-n-sm {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.rir-sheet .grow { flex: 1; min-width: 0; }
+
+.rir-sheet .tt {
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.rir-sheet .menu-on { display: none; flex: none; color: var(--bc, var(--accent)); }
+
+.rir-sheet .menu-item.is-active .menu-on { display: inline-flex; }
+
+.rir-sheet .menu-on .icn {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rir-sheet .effpick-free { cursor: default; }
+
+.rir-sheet .effpick-free:hover { border-color: var(--border); }
+
+.rir-sheet .stp.effcell-stp {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-1);
+}
+
+.rir-sheet .effcell-stp button {
+  flex: 0 0 var(--tap-min);
+  height: var(--tap-min);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.rir-sheet .effcell-stp button:hover { color: var(--text-strong); background: var(--bg-hover); }
+
+.rir-sheet .effcell-stp .icn {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rir-sheet .effcell-stp .val { flex: 0 0 56px; display: flex; }
+
+.rir-sheet .effcell-stp .num {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  padding: var(--space-1) var(--space-1);
+}
+
+.rir-sheet .effcell-stp .num:focus { outline: none; }
+
+.rir-sheet .effcell-stp .num::placeholder { color: var(--text-muted); }
+
+/* ---------- Keyframes ---------- */
+
+@keyframes rir-sheet-up {
+  from { transform: translateY(16px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes rir-sheet-fade {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}

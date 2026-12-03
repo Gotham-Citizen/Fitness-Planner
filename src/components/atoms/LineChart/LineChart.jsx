@@ -37,7 +37,7 @@ const fmtMonth = (date, locale) => {
   return date.toLocaleDateString(locale || "en-US", { month: "short" })
 }
 
-export const LineChart = ({ points, h = 150, unit = "", color = "var(--accent)", axes = true, goal = null, invert = false, locale }) => {
+export const LineChart = ({ points, h = 150, unit = "", color = "var(--accent)", axes = true, goal = null, invert = false, locale, animate = false }) => {
   const { t, i18n } = useTranslation()
   const resolvedLocale = locale || appLocale(i18n?.language)
   const svgRef = useRef(null)
@@ -158,6 +158,15 @@ export const LineChart = ({ points, h = 150, unit = "", color = "var(--accent)",
   }
 
   const poly = pts.map((p) => `${X(p.t).toFixed(1)},${Y(p.y).toFixed(1)}`).join(" ")
+
+  // Geometric length in viewBox units: the draw-on animation needs it as its
+  // dash length, and it is cheaper here than measuring the path in the DOM.
+  let pathLen = 0
+  for (let i = 1; i < pts.length; i += 1) {
+    pathLen += Math.hypot(X(pts[i].t) - X(pts[i - 1].t), Y(pts[i].y) - Y(pts[i - 1].y))
+  }
+  const drawLen = Math.max(1, Math.ceil(pathLen))
+  const drawCls = (name) => (animate ? `${name} is-drawing` : name)
   const last = pts[pts.length - 1]
   const gid = `g${Math.round(t0 % 1e7)}_${H}`
   const showYear = new Set(points.map((p) => new Date(p.t).getFullYear())).size > 1
@@ -202,9 +211,22 @@ export const LineChart = ({ points, h = 150, unit = "", color = "var(--accent)",
             </text>
           </>
         )}
-        <polygon points={`${P.l},${H - P.b} ${poly} ${X(last.t).toFixed(1)},${H - P.b}`} fill={`url(#${gid})`} />
-        <polyline points={poly} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx={X(last.t)} cy={Y(last.y)} r="4" fill={color} />
+        <polygon
+          className={drawCls("chart-area")}
+          points={`${P.l},${H - P.b} ${poly} ${X(last.t).toFixed(1)},${H - P.b}`}
+          fill={`url(#${gid})`}
+        />
+        <polyline
+          className={drawCls("chart-line")}
+          style={animate ? { "--chart-len": String(drawLen) } : undefined}
+          points={poly}
+          fill="none"
+          stroke={color}
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        <circle className={drawCls("chart-dot")} cx={X(last.t)} cy={Y(last.y)} r="4" fill={color} />
         {hover && (
           <g>
             <line x1={hover.x} y1={P.t} x2={hover.x} y2={H - P.b} stroke="var(--text-muted)" strokeWidth="1" strokeDasharray="3 3" />

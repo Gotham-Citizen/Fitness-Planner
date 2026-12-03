@@ -1,12 +1,17 @@
+// React
 import { useCallback, useEffect, useRef, useState } from "react"
 
+// Libraries
 import { useTranslation } from "react-i18next"
 
+// Components
+import { Button } from "../../atoms/index.js"
+
+// Utils
 import { normalizeTimerSound, playTimerSound, vibrateTimerAlert } from "../../../lib/timerAlert.js"
 
+// Styles
 import "./RestTimer.css"
-
-import { Button } from "../../atoms/index.js"
 
 const PRESETS = [30, 60, 90, 120, 180, 300]
 const DEFAULT_SECS = 60
@@ -57,6 +62,9 @@ export const RestTimer = ({ exerciseId, initialSecs, initialEnabled, readOnly = 
   const [justDone, setJustDone] = useState(false)
   const [flashing, setFlashing] = useState(false)
   const intervalRef = useRef(null)
+  const deadlineRef = useRef(null)
+  const flashTimeoutRef = useRef(null)
+  const doneTimeoutRef = useRef(null)
   const remainingRef = useRef(null)
   const alertRef = useRef({ sound: alertSound, vibrate: alertVibrate, flash: alertFlash })
   const onFinishRef = useRef(onFinish)
@@ -90,24 +98,41 @@ export const RestTimer = ({ exerciseId, initialSecs, initialEnabled, readOnly = 
     }
   }
 
+  const clearAlertTimeouts = useCallback(() => {
+    if (flashTimeoutRef.current) {
+      clearTimeout(flashTimeoutRef.current)
+      flashTimeoutRef.current = null
+    }
+    if (doneTimeoutRef.current) {
+      clearTimeout(doneTimeoutRef.current)
+      doneTimeoutRef.current = null
+    }
+  }, [])
+
   const stop = useCallback(() => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current)
       intervalRef.current = null
     }
-  }, [])
+    deadlineRef.current = null
+    clearAlertTimeouts()
+  }, [clearAlertTimeouts])
 
   const start = useCallback((s) => {
     if (intervalRef.current) {
       clearInterval(intervalRef.current)
       intervalRef.current = null
     }
+    clearAlertTimeouts()
     setJustDone(false)
     setFlashing(false)
     remainingRef.current = s
+    deadlineRef.current = Date.now() + s * 1000
     setRemaining(s)
+    // Derive the countdown from a wall-clock deadline: throttled/background
+    // tabs otherwise lose ticks and slowly drift behind the real rest time.
     intervalRef.current = setInterval(() => {
-      const next = Math.max(0, (remainingRef.current ?? 1) - 1)
+      const next = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000))
       remainingRef.current = next
       setRemaining(next)
       if (next <= 0) {
@@ -115,19 +140,26 @@ export const RestTimer = ({ exerciseId, initialSecs, initialEnabled, readOnly = 
           clearInterval(intervalRef.current)
           intervalRef.current = null
         }
+        deadlineRef.current = null
         const alert = alertRef.current
         playTimerSound(alert.sound)
         if (alert.vibrate) vibrateTimerAlert()
         if (alert.flash) {
           setFlashing(true)
-          setTimeout(() => setFlashing(false), 1300)
+          flashTimeoutRef.current = setTimeout(() => {
+            setFlashing(false)
+            flashTimeoutRef.current = null
+          }, 1300)
         }
         setJustDone(true)
         notifyDone()
-        setTimeout(() => setJustDone(false), 6000)
+        doneTimeoutRef.current = setTimeout(() => {
+          setJustDone(false)
+          doneTimeoutRef.current = null
+        }, 6000)
       }
     }, 1000)
-  }, [])
+  }, [clearAlertTimeouts])
 
   // Starts a rest countdown. Returns false when the timer is off
   // (caller should proceed immediately instead of waiting).
@@ -173,6 +205,8 @@ export const RestTimer = ({ exerciseId, initialSecs, initialEnabled, readOnly = 
 
   useEffect(() => () => {
     if (intervalRef.current) clearInterval(intervalRef.current)
+    if (flashTimeoutRef.current) clearTimeout(flashTimeoutRef.current)
+    if (doneTimeoutRef.current) clearTimeout(doneTimeoutRef.current)
   }, [])
 
   const toggle = () => {
@@ -212,6 +246,7 @@ export const RestTimer = ({ exerciseId, initialSecs, initialEnabled, readOnly = 
     }
     const next = remaining + 15
     remainingRef.current = next
+    deadlineRef.current = Date.now() + next * 1000
     setRemaining(next)
   }
 

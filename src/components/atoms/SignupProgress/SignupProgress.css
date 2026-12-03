@@ -1,0 +1,21 @@
+/* SignupProgress styles — co-located atom. */
+
+.auth-progress {
+  display: flex;
+  gap: var(--space-1p5);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.auth-progress-segment {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-hover);
+  transition: background-color 0.25s ease;
+}
+
+.auth-progress-segment.is-reached {
+  background: var(--accent);
+}

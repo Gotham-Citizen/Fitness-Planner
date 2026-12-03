@@ -1,0 +1,96 @@
+.friend-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2p5);
+  padding: var(--space-2p5) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.friend-row:last-child {
+  border-bottom: 0;
+}
+
+.friend-row-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.friend-row-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.friend-row-name {
+  color: var(--text-strong);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-row-email {
+  color: var(--text-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friend-row-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-1);
+  /* Wide enough for four throw buttons to show their labels in full
+     ("cabbage" needs ~48px each, and the gap + padding take another 26px). */
+  flex: 0 1 250px;
+  min-width: 240px;
+}
+
+.friend-row-throws {
+  width: 100%;
+}
+
+.friend-row-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+}
+
+.friend-row-action {
+  padding: var(--space-1p5) var(--space-3);
+  font-size: 13px;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.friend-row-actions .secondary-button {
+  width: auto;
+}
+
+@media (max-width: 639px) {
+  .friend-row {
+    flex-wrap: wrap;
+  }
+
+  .friend-row-actions {
+    width: 100%;
+    flex: 1 1 100%;
+    min-width: 0;
+    padding-left: 48px;
+    box-sizing: border-box;
+  }
+}

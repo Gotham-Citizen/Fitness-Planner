@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 
 import { useScrollMemory } from "../../hooks/index.js"
 
-import { SearchBar } from "../../components/molecules/index.js"
+import { InactiveMemeNudge, SearchBar } from "../../components/molecules/index.js"
 import { AuthTemplate } from "../../components/templates/index.js"
 
 import { todayEntry, weekdayName } from "../../lib/schedule.js"
@@ -25,6 +25,8 @@ export const HomePage = ({
   workoutLists,
   startingSession,
   onStartSession,
+  inactiveReaction,
+  onStartFirstWorkout,
 }) => {
   const { t, i18n } = useTranslation()
   const locale = appLocale(i18n.language)
@@ -36,13 +38,14 @@ export const HomePage = ({
   const plannedList = entry?.type === "workout"
     ? (workoutLists || []).find((l) => l.id === entry.listId) ?? null
     : null
-  const showToday = Boolean(schedule)
+  // The inactivity nudge replaces the Today card entirely when it is shown.
+  const showTodayCard = Boolean(schedule) && !inactiveReaction
   const isWorkoutDay = Boolean(plannedList)
 
   return (
-    <AuthTemplate banner={banner}>
+    <AuthTemplate banner={banner} pageTitle={t("home.title")}>
       <section className="welcome">
-        {showToday && (
+        {showTodayCard && (
           <section className={`home-today${isWorkoutDay ? " has-workout" : ""}`} aria-label={t("home.todayAria")}>
             <p className="home-today-label">{t("home.today", { day: weekdayName(new Date().getDay(), locale) })}</p>
             {isWorkoutDay ? (
@@ -66,6 +69,11 @@ export const HomePage = ({
             )}
           </section>
         )}
+        <InactiveMemeNudge
+          reaction={inactiveReaction}
+          onStart={onStartFirstWorkout}
+          starting={startingSession}
+        />
         <h2>{t("home.title")}</h2>
         <p>
           {t("home.browseLead")} <strong>{t("home.exerciseCount")}</strong> {t("home.browseRest")}

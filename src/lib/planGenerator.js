@@ -5,8 +5,6 @@
 // upper/lower split. When a focus area is selected the matching preset leads;
 // remaining days fill from the goal's general track. When the requested days
 // exceed the available distinct presets, the track cycles.
-import { normalizeLang } from "../utils/locale.js"
-
 import {
   buildListPayload,
   EQUIPMENT_FALLBACK,
@@ -15,6 +13,8 @@ import {
   presetName,
   PRESETS,
 } from "./presets/index.js"
+
+import { normalizeLang } from "../utils/locale.js"
 
 // Tracks per goal+equipment. Arrays are ordered day sequences; `byDays`
 // overrides with a curated split when the day count has a better fit.

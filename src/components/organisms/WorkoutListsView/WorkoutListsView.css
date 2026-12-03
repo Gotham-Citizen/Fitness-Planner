@@ -2,11 +2,11 @@
 .workout-lists {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--space-4p5);
 }
 
 .workout-list-card {
-  padding: 16px;
+  padding: var(--space-4);
   min-width: 0;
   box-sizing: border-box;
 }
@@ -15,9 +15,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2p5);
   min-width: 0;
-  margin-bottom: 12px;
+  margin-bottom: var(--space-3);
 }
 
 .workout-list-title {
@@ -47,17 +47,17 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--space-1p5);
 }
 
 .workout-exercise-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 10px;
-  padding: 6px 8px 6px 6px;
+  padding: var(--space-1p5) var(--space-2) var(--space-1p5) var(--space-1p5);
 }
 
 .workout-exercise-main {
@@ -65,12 +65,12 @@
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-2p5);
   background: none;
   border: 0;
   color: var(--text);
   text-align: left;
-  padding: 4px;
+  padding: var(--space-1);
   border-radius: 8px;
 }
 
@@ -92,17 +92,20 @@
 }
 
 .workouts-create {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 
 .workouts-browse {
-  margin-top: 20px;
+  margin-top: var(--space-5);
+  /* Extra breathing room below the last row of the page. The shell already
+     reserves tab-bar clearance, so this is an optical nudge only. */
+  margin-bottom: var(--space-6);
 }
 
 .workouts-create-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: var(--space-2p5);
 }
 
 /* Goals-questionnaire prompt (shown until the user saves answers). */
@@ -110,13 +113,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: var(--space-3p5);
   flex-wrap: wrap;
   background: var(--accent-soft);
   border: 1px solid var(--accent);
   border-radius: var(--r-md);
-  padding: 14px 16px;
-  margin-bottom: 16px;
+  padding: var(--space-3p5) var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .goals-prompt strong {
@@ -125,7 +128,7 @@
 }
 
 .goals-prompt p {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   font-size: 13px;
   color: var(--text-muted);
 }
@@ -138,7 +141,7 @@
   color: var(--accent-strong);
   background: var(--accent-soft);
   border-radius: 999px;
-  padding: 3px 9px;
+  padding: var(--space-1) 9px;
   white-space: nowrap;
 }
 
@@ -150,7 +153,7 @@
   align-items: center;
   justify-content: flex-end;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -164,10 +167,6 @@
   text-overflow: ellipsis;
 }
 
-.workout-list-actions .icon-button {
-  flex: none;
-}
-
 .workout-list-actions .wl-short { display: none; }
 
 .workout-list-actions .wl-full { display: inline; }
@@ -176,25 +175,24 @@
   .workout-list-header {
     grid-template-columns: 1fr;
     align-items: start;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .workout-list-actions { justify-content: flex-start; }
 }
 
-@media (max-width: 480px) {
-  .workout-list-card { padding: 12px; }
+@media (max-width: 479px) {
+  .workout-list-card { padding: var(--space-3); }
   .workout-list-name { font-size: 15px; }
   .workout-list-count { font-size: 12px; }
-  .workout-list-actions { gap: 6px; }
-  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: 12px; padding: 6px 10px; }
-  .workout-list-actions .icon-button { width: 28px; height: 28px; }
+  .workout-list-actions { gap: var(--space-1p5); }
+  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: 12px; padding: var(--space-1p5) var(--space-2p5); }
   .workout-list-actions .wl-full { display: none; }
   .workout-list-actions .wl-short { display: inline; }
 }
 
-@media (max-width: 360px) {
-  .workout-list-actions { gap: 4px; }
-  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: 11px; padding: 5px 8px; }
+@media (max-width: 359px) {
+  .workout-list-actions { gap: var(--space-1); }
+  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: 11px; padding: var(--space-1) var(--space-2); }
 }
 
 /* ---------- Centered content column (mirrors AccountView) ----------

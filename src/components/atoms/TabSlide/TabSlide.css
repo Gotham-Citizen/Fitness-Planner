@@ -1,0 +1,60 @@
+.tab-slide {
+  display: grid;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.tab-slide-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: 0;
+  will-change: transform;
+}
+
+.tab-slide-layer.is-exit {
+  pointer-events: none;
+}
+
+.tab-slide-layer.is-enter[data-dir="1"] {
+  animation: tab-slide-in-next 525ms var(--tab-spring) both;
+}
+
+.tab-slide-layer.is-exit[data-dir="1"] {
+  animation: tab-slide-out-next 525ms var(--tab-spring) both;
+}
+
+.tab-slide-layer.is-enter[data-dir="-1"] {
+  animation: tab-slide-in-prev 525ms var(--tab-spring) both;
+}
+
+.tab-slide-layer.is-exit[data-dir="-1"] {
+  animation: tab-slide-out-prev 525ms var(--tab-spring) both;
+}
+
+@keyframes tab-slide-in-next {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes tab-slide-out-next {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-100%); }
+}
+
+@keyframes tab-slide-in-prev {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(0); }
+}
+
+@keyframes tab-slide-out-prev {
+  from { transform: translateX(0); }
+  to   { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-slide-layer.is-enter,
+  .tab-slide-layer.is-exit {
+    animation: none;
+    transform: none;
+  }
+}

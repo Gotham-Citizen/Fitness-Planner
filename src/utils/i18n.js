@@ -1,6 +1,8 @@
+// Libraries
 import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 
+// Utils
 import en from "./locales/en/translation.js"
 import es from "./locales/es/translation.js"
 import zh from "./locales/zh/translation.js"
@@ -18,16 +20,8 @@ export const normalizeLanguage = (raw) => {
 }
 
 // Sets <html lang> to a correct BCP-47 tag for the chosen UI language.
-const htmlLangFor = (lng) => {
-  switch (lng) {
-    case "zh":
-      return "zh-CN"
-    case "es":
-      return "es"
-    default:
-      return "en"
-  }
-}
+const HTML_LANGS = { zh: "zh-CN", es: "es" }
+const htmlLangFor = (lng) => HTML_LANGS[lng] ?? "en"
 
 export const storedLanguage = () => {
   try {

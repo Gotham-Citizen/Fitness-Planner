@@ -9,6 +9,28 @@
   color: var(--text);
   box-shadow: var(--card-shadow);
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  /* Staggered entry: each card waits 50ms × its batch index, rises 24px and
+     fades in over 350ms. `backwards` keeps it hidden during the delay, then
+     releases the transform so the hover lift keeps working. */
+  animation: movement-card-in 350ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--entry-index, 0) * 50ms);
+}
+
+@keyframes movement-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movement-card {
+    animation: none;
+  }
 }
 
 .movement-card:hover {
@@ -37,7 +59,7 @@
   border: 1.5px solid var(--accent);
   background: var(--bg-hover);
   color: var(--accent);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 800;
   line-height: 1;
   padding: var(--space-2) var(--space-3);
@@ -57,7 +79,7 @@
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
-  cursor: default;
+  cursor: pointer;
 }
 
 .movement-card-add.is-added:hover {
@@ -66,16 +88,20 @@
   transform: none;
 }
 
-.movement-card-add:disabled {
-  cursor: default;
-}
-
 .movement-card-media {
   aspect-ratio: 1;
-  background: #1b1f28;
+  background: var(--surface-media);
   display: flex;
   align-items: center;
   justify-content: center;
+  /* This element is what the card → detail morph travels (see lib/morph.js).
+     The corners it shows in the list come from .movement-card's own radius +
+     overflow clip, and a view-transition snapshot only captures the named
+     element, never an ancestor's clip. Declaring the radius here puts it in
+     the snapshot, so the frame keeps its rounded corners for the whole morph
+     instead of squaring off and snapping back at the end. Top corners only:
+     the media ends mid-card. */
+  border-radius: var(--r-md) var(--r-md) 0 0;
 }
 
 .movement-card-media img {
@@ -85,7 +111,7 @@
 }
 
 .movement-card-placeholder {
-  font-size: 44px;
+  font-size: 32px;
   line-height: 1;
 }
 
@@ -99,7 +125,7 @@
 
 .movement-card-name {
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.25;
   display: -webkit-box;
@@ -110,5 +136,12 @@
 
 .movement-card-equipment {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: 11px;
+}
+
+@media (min-width: 640px) {
+  .movement-card-placeholder { font-size: 44px; }
+  .movement-card-name { font-size: 14px; }
+  .movement-card-equipment { font-size: 12px; }
+  .movement-card-add { font-size: 14px; }
 }

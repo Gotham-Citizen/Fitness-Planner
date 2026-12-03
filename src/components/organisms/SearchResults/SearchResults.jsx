@@ -1,9 +1,9 @@
 import { useTranslation } from "react-i18next"
 
-import "./SearchResults.css"
-
 import { Button } from "../../atoms/index.js"
 import { MovementCard } from "../../molecules/index.js"
+
+import "./SearchResults.css"
 
 export const SearchResults = ({
   query,
@@ -38,10 +38,11 @@ export const SearchResults = ({
         </div>
       ) : (
         <div className="movement-grid">
-          {results.map((ex) => (
+          {results.map((ex, index) => (
             <MovementCard
               key={ex.id}
               exercise={ex}
+              entryIndex={index % 48}
               onSelect={onSelectExercise}
               onSave={onSaveExercise}
               quickAddActive={Boolean(quickAddListId)}

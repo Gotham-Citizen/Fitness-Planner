@@ -6,6 +6,7 @@ import { PlannerTemplate } from "../../components/templates/index.js"
  */
 export const HistoryPage = ({
   banner,
+  pageTitle,
   list,
   sessions,
   onBack,
@@ -16,6 +17,7 @@ export const HistoryPage = ({
   return (
     <PlannerTemplate
       banner={banner}
+      pageTitle={pageTitle}
       main={(
         <WorkoutHistoryView
           list={list}

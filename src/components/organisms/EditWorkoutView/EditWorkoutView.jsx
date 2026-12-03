@@ -1,22 +1,33 @@
-import { useState } from "react"
+// React
+import { useRef, useState } from "react"
 
+// Libraries
 import { useTranslation } from "react-i18next"
 
-import { useDragReorder } from "../../../hooks/index.js"
+// Hooks
+import { useDragReorder, useMediaQuery } from "../../../hooks/index.js"
 
+// Components
+import { Button, GifFrame, HoldToDeleteButton } from "../../atoms/index.js"
+import { EditWorkoutHeader, formatRestSecs, ReorderControls, RestTimePicker, SwipeToDeleteRow } from "../../molecules/index.js"
+
+// Utils
 import { isRirEligible } from "../../../lib/effort.js"
 import { exerciseName, mediaUrl } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
+// Styles
 import "./EditWorkoutView.css"
-
-import { Button, GifFrame } from "../../atoms/index.js"
-import { EditWorkoutHeader, ReorderControls } from "../../molecules/index.js"
-import { formatRestSecs } from "../../molecules/RestTimePicker/formatRest.js"
-import { RestTimePicker } from "../../molecules/RestTimePicker/RestTimePicker.jsx"
 
 const EMPTY = []
 const NO_PROPS = {}
+
+/* Back swipe: the panel follows a drag that starts at the left edge and closes
+   when it passes half the width, otherwise it springs back. */
+const SWIPE_EDGE_PX = 24
+const SWIPE_START_PX = 6
+const SWIPE_CANCEL_PX = 24
+const SWIPE_SETTLE_MS = 220
 
 const restSecsOf = (ex) => {
   const n = Number(ex?.restSecs)
@@ -36,9 +47,84 @@ export const EditWorkoutView = ({
   onUpdateSettings,
   onReorderExercises,
   onRenameList,
+  onRemoveList,
+  effortScale = "rir",
 }) => {
   const { t, i18n } = useTranslation()
   const [editingRestId, setEditingRestId] = useState(null)
+  const effortOff = effortScale === "off"
+  const pageRef = useRef(null)
+  const dragRef = useRef(null)
+  // Below 1024px the grip is gone: a held press lifts the row instead.
+  const holdToDrag = useMediaQuery("(max-width: 1023.98px)")
+
+  const resetDragStyles = (page) => {
+    if (!page) return
+    page.classList.remove("is-swiping")
+    page.style.transition = ""
+    page.style.transform = ""
+  }
+
+  const handleSwipeDown = (event) => {
+    if (event.button != null && event.button > 0) return
+    if (event.clientX > SWIPE_EDGE_PX) return
+    // Rows own their pointer drags (reorder) and buttons own their taps.
+    if (event.target.closest?.("button, a, input, textarea, select, [role='button'], .sortable-row")) return
+    dragRef.current = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      dx: 0,
+      active: false,
+    }
+  }
+
+  const handleSwipeMove = (event) => {
+    const drag = dragRef.current
+    const page = pageRef.current
+    if (!drag || !page || event.pointerId !== drag.id) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    if (!drag.active) {
+      if (Math.abs(dy) > SWIPE_CANCEL_PX && Math.abs(dy) > Math.abs(dx)) {
+        dragRef.current = null
+        return
+      }
+      if (dx < SWIPE_START_PX || Math.abs(dx) < Math.abs(dy)) return
+      drag.active = true
+      page.classList.add("is-swiping")
+    }
+    drag.dx = Math.max(0, dx)
+    page.style.transform = `translate3d(${drag.dx}px, 0, 0)`
+  }
+
+  const handleSwipeUp = (event) => {
+    const drag = dragRef.current
+    if (!drag || (event && event.pointerId !== drag.id)) return
+    dragRef.current = null
+    const page = pageRef.current
+    if (!drag.active || !page) return
+    const width = page.clientWidth || window.innerWidth || 1
+    const commit = drag.dx > width / 2 && event?.type !== "pointercancel"
+    const reduced = typeof window.matchMedia === "function"
+      && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    page.classList.remove("is-swiping")
+    if (reduced) {
+      resetDragStyles(page)
+      if (commit) onClose?.()
+      return
+    }
+    page.style.transition = `transform ${SWIPE_SETTLE_MS}ms cubic-bezier(0.32, 0.72, 0, 1)`
+    page.style.transform = commit ? "translate3d(100%, 0, 0)" : ""
+    window.setTimeout(() => {
+      if (commit) {
+        resetDragStyles(page)
+        onClose?.()
+      } else {
+        page.style.transition = ""
+      }
+    }, SWIPE_SETTLE_MS)
+  }
 
   // Drag-to-reorder. Hook order is kept unconditional so it survives the
   // early return below.
@@ -47,6 +133,7 @@ export const EditWorkoutView = ({
     items: canReorder ? list.exercises : EMPTY,
     onDrop: (next) => onReorderExercises?.(list.id, next.map((ex) => ex.id)),
     disabled: !canReorder,
+    longPressMs: holdToDrag ? 320 : 0,
   })
 
   if (!list) return null
@@ -70,17 +157,18 @@ export const EditWorkoutView = ({
 
   return (
     <div
+      ref={pageRef}
       className="edit-workout-page"
       role="region"
       aria-labelledby="edit-workout-title"
+      onPointerDown={handleSwipeDown}
+      onPointerMove={handleSwipeMove}
+      onPointerUp={handleSwipeUp}
+      onPointerCancel={handleSwipeUp}
     >
-      <EditWorkoutHeader
-        list={list}
-        onClose={onClose}
-        onRename={onRenameList}
-      />
+      <EditWorkoutHeader list={list} onBack={onClose} onRename={onRenameList} />
 
-      <main className="edit-workout-page-body">
+      <div className="edit-workout-page-body">
         <div className="edit-workout-add-row">
           <Button variant="secondary" onClick={() => onAddExercise?.(list)}>
             {t("editWorkout.addExercise")}
@@ -100,13 +188,22 @@ export const EditWorkoutView = ({
               const rirOn = rirEnabledOf(ex)
               const lifted = canReorder && liftedIndex === index
               const offset = canReorder ? offsetFor(index) : 0
+              // A lifted row sits slightly proud of the list; the others spring
+              // out of its way (see the transform transition in the CSS).
+              const rowTransform = [
+                offset ? `translateY(${offset}px)` : null,
+                lifted ? "scale(1.03)" : null,
+              ].filter(Boolean).join(" ")
               return (
-                <li
+                <SwipeToDeleteRow
                   key={ex.id}
+                  as="li"
                   data-drag-index={index}
                   className={`edit-workout-row sortable-row${lifted ? " is-lifted" : ""}`}
-                  style={offset ? { transform: `translateY(${offset}px)` } : undefined}
+                  style={rowTransform ? { transform: rowTransform } : undefined}
                   {...(canReorder ? handleProps : NO_PROPS)}
+                  onDelete={() => onRemoveExercise?.(list.id, ex.id)}
+                  deleteLabel={t("editWorkout.remove")}
                 >
                   <ReorderControls
                     index={index}
@@ -192,37 +289,52 @@ export const EditWorkoutView = ({
                       </button>
                     </div>
 
-                    <div className="edit-workout-rir">
-                      {isRirEligible(ex) ? (
-                        <>
-                          <button
-                            type="button"
-                            className={`rir-toggle ${rirOn ? "is-on" : ""}`}
-                            onClick={() => handleToggleRir(ex)}
-                            aria-pressed={rirOn}
-                            title={
-                              rirOn ? t("editWorkout.effortAriaOn") : t("editWorkout.effortAriaOff")
-                            }
-                          >
-                            {rirOn ? t("editWorkout.effortOn") : t("editWorkout.effortOff")}
-                          </button>
-                          {rirOn && <p className="rir-hint">{t("editWorkout.effortHint")}</p>}
-                        </>
-                      ) : (
-                        <p className="rir-hint">{t("editWorkout.effortNotEligible")}</p>
-                      )}
-                    </div>
+                    {!effortOff && (
+                      <div className="edit-workout-rir">
+                        {isRirEligible(ex) ? (
+                          <>
+                            <button
+                              type="button"
+                              className={`rir-toggle ${rirOn ? "is-on" : ""}`}
+                              onClick={() => handleToggleRir(ex)}
+                              aria-pressed={rirOn}
+                              title={
+                                rirOn ? t("editWorkout.effortAriaOn") : t("editWorkout.effortAriaOff")
+                              }
+                            >
+                              {rirOn ? t("editWorkout.effortOn") : t("editWorkout.effortOff")}
+                            </button>
+                            {rirOn && <p className="rir-hint">{t("editWorkout.effortHint")}</p>}
+                          </>
+                        ) : (
+                          <p className="rir-hint">{t("editWorkout.effortNotEligible")}</p>
+                        )}
+                      </div>
+                    )}
                   </div>
-                </li>
+                </SwipeToDeleteRow>
               )
             })}
           </ul>
         )}
-      </main>
+      </div>
 
-      <footer className="edit-workout-page-footer">
-        <Button onClick={onClose}>{t("editWorkout.done")}</Button>
-      </footer>
+      {/* Footer: hold-to-delete on the left, Done on the right. */}
+      <div className="edit-workout-page-footer">
+        <HoldToDeleteButton
+          variant="ghost"
+          tone="danger-text"
+          className="edit-workout-delete"
+          onConfirm={() => onRemoveList?.(list.id)}
+          ariaLabel={t("lists.deleteAria", { name: list.name })}
+          title={t("editWorkout.delete")}
+        >
+          {t("editWorkout.delete")}
+        </HoldToDeleteButton>
+        <Button onClick={onClose}>
+          {t("editWorkout.done")}
+        </Button>
+      </div>
 
       {activeEx && (
         <RestTimePicker

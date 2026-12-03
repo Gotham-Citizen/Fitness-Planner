@@ -67,10 +67,13 @@ const View = ({ view, levels, states, onSelect, selected }) => {
  * green / amber / red via `st-*` classes. `side` shows one view at a
  * time ('front' | 'back'). `modeClass` switches the heat scale: '' (volume,
  * blue), 'hm-fatigue' (fatigue views, red/amber with green ready states).
+ * `gender` selects the silhouette ('female' shows the female body; others use male).
  */
-export const MuscleBodyMap = ({ levels = {}, states = {}, selected = null, onSelect, modeClass = "", side = "front" }) => {
+export const MuscleBodyMap = ({ levels = {}, states = {}, selected = null, onSelect, modeClass = "", side = "front", gender = "male" }) => {
   const paths = useBodyPaths()
-  const g = paths && paths.male
+  const gVal = String(gender || "").toLowerCase()
+  const bodyGender = gVal === "female" || gVal === "other" ? "female" : "male"
+  const g = paths && paths[bodyGender]
   const view = g ? (side === "back" ? g.back : g.front) : null
   return (
     <div className={`bodymap tappable ${modeClass}`.trim()}>

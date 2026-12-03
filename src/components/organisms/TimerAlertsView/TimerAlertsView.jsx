@@ -2,10 +2,10 @@ import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { normalizeTimerSound, playTimerSound, resolveAlertSound, vibrateTimerAlert } from "../../../lib/timerAlert.js"
-
 import { Button, SegmentedToggle } from "../../atoms/index.js"
 import { SoundPickerSheet } from "../../molecules/index.js"
+
+import { normalizeTimerSound, playTimerSound, resolveAlertSound, vibrateTimerAlert } from "../../../lib/timerAlert.js"
 
 const ToggleRow = ({ label, ariaLabel, value, disabled, onPick, t }) => {
   return (
@@ -73,7 +73,7 @@ export const TimerAlertsView = ({ user, onUpdateProfile, onBack }) => {
         {t("timer.backToAccount")}
       </Button>
       <div className="account-card">
-        <h3 className="account-section-title">{t("timer.title")}</h3>
+        <h2 className="account-section-title">{t("timer.title")}</h2>
         <ToggleRow
           label={t("timer.playSound")}
           ariaLabel={t("timer.playSound")}

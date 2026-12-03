@@ -2,11 +2,11 @@ import { useMemo } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { MovementCard } from "../../molecules/index.js"
+
 import { localizedCategory, localizedTarget } from "../../../lib/muscles.js"
 
 import "./CategoryMovementList.css"
-
-import { MovementCard } from "../../molecules/index.js"
 
 export const CategoryMovementList = ({ category, toolbar, exercises, onSelectExercise, onSaveExercise, quickAddListId, addedIds }) => {
   const { t } = useTranslation()
@@ -51,8 +51,8 @@ export const CategoryMovementList = ({ category, toolbar, exercises, onSelectExe
             {localizedTarget(tg.name)} · {t("movement.movements", { n: tg.count })}
           </h3>
           <div className="movement-grid">
-            {tg.exercises.map((ex) => (
-              <MovementCard key={ex.id} exercise={ex} onSelect={onSelectExercise} onSave={onSaveExercise} quickAddActive={Boolean(quickAddListId)} isAdded={addedIds?.has(ex.id)} />
+            {tg.exercises.map((ex, index) => (
+              <MovementCard key={ex.id} exercise={ex} entryIndex={index % 48} onSelect={onSelectExercise} onSave={onSaveExercise} quickAddActive={Boolean(quickAddListId)} isAdded={addedIds?.has(ex.id)} />
             ))}
           </div>
         </div>

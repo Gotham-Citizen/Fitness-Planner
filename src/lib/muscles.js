@@ -1,3 +1,5 @@
+import { approximateScore } from "./search.js"
+
 import i18n from "../utils/i18n.js"
 import { normalizeLang } from "../utils/locale.js"
 
@@ -97,9 +99,19 @@ export const alphaCompare = (a, b, lang) => {
 }
 
 export const mediaUrl = (relPath) => {
-  if (!relPath) return ""
-  // Absolute URLs (custom-exercise GIF links) pass through untouched.
-  if (/^https?:\/\//i.test(relPath)) return relPath
+  if (!relPath || typeof relPath !== "string") return ""
+  // Absolute URLs (custom-exercise GIF links) pass through only when they are
+  // plain http(s) without credentials — never javascript:/data:/etc.
+  if (/^https?:\/\//i.test(relPath)) {
+    try {
+      const url = new URL(relPath)
+      if (url.username || url.password) return ""
+      return url.href
+    } catch {
+      return ""
+    }
+  }
+  if (/^[a-z][a-z0-9+.-]*:/i.test(relPath)) return ""
   const base = import.meta.env.BASE_URL || "/"
   return `${base}${relPath.replace(/^\.?[/\\]/, "")}`
 }
@@ -206,8 +218,10 @@ export const findExercise = (exercises, id) => {
   return exercises.find((ex) => ex.id === id)
 }
 export const searchExercises = (exercises, query, lang = "en") => {
+  const language = normalizeLang(lang)
   const q = typeof query === "string" ? query.trim().toLowerCase() : ""
   if (!q) return []
+  const useApproximate = language === "en" || language === "es"
   const haystack = (ex) => [
     ex?.name,
     ex?.nameZh,
@@ -216,11 +230,33 @@ export const searchExercises = (exercises, query, lang = "en") => {
     localizedTarget(ex?.target),
     localizedEquipment(ex?.equipment),
   ]
+  const latinHaystack = (ex) => [
+    ex?.name,
+    ex?.nameEs,
+    localizedCategory(ex?.category),
+    localizedTarget(ex?.target),
+    localizedEquipment(ex?.equipment),
+  ]
+
   return (exercises || [])
-    .filter((ex) => {
-      if (matchesPinyin(ex, q)) return true
-      return haystack(ex).some((h) => typeof h === "string" && h.toLowerCase().includes(q))
+    .map((ex) => {
+      if (matchesPinyin(ex, q)) return { ex, score: 1 }
+      if (haystack(ex).some((h) => typeof h === "string" && h.toLowerCase().includes(q))) {
+        return { ex, score: 1 }
+      }
+      if (!useApproximate) return null
+
+      let best = 0
+      for (const text of latinHaystack(ex)) {
+        const score = approximateScore(q, text)
+        if (score != null && score > best) best = score
+      }
+      return best > 0 ? { ex, score: best } : null
     })
-    .slice()
-    .sort((a, b) => exerciseName(a, lang).localeCompare(exerciseName(b, lang), normalizeLang(lang)))
+    .filter(Boolean)
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score
+      return exerciseName(a.ex, language).localeCompare(exerciseName(b.ex, language), language)
+    })
+    .map((entry) => entry.ex)
 }

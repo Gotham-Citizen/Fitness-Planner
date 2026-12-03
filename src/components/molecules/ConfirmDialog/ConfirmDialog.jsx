@@ -2,10 +2,10 @@ import { createPortal } from "react-dom"
 
 import { useTranslation } from "react-i18next"
 
-import "./ConfirmDialog.css"
-
-import { Button } from "../../atoms/index.js"
+import { Button, HoldToDeleteButton } from "../../atoms/index.js"
 import { ModalShell } from "../ModalShell/ModalShell.jsx"
+
+import "./ConfirmDialog.css"
 
 /**
  * Themed confirmation dialog for destructive actions. Uses ModalShell so the
@@ -17,6 +17,7 @@ export const ConfirmDialog = ({
   confirmLabel,
   cancelLabel,
   busy = false,
+  holdToConfirm = false,
   onConfirm,
   onCancel,
 }) => {
@@ -49,9 +50,22 @@ export const ConfirmDialog = ({
             <Button variant="ghost" onClick={handleCancel} disabled={busy}>
               {dismissLabel}
             </Button>
-            <Button tone="danger" onClick={onConfirm} disabled={busy}>
-              {confirmLabel ?? t("weighins.delete")}
-            </Button>
+            {holdToConfirm ? (
+              <HoldToDeleteButton
+                variant="primary"
+                tone="danger"
+                onConfirm={onConfirm}
+                disabled={busy}
+                busy={busy}
+                ariaLabel={confirmLabel ?? t("weighins.delete")}
+              >
+                {confirmLabel ?? t("weighins.delete")}
+              </HoldToDeleteButton>
+            ) : (
+              <Button tone="danger" onClick={onConfirm} disabled={busy}>
+                {confirmLabel ?? t("weighins.delete")}
+              </Button>
+            )}
           </>
         )}
       >

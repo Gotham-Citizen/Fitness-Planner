@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, GifFrame,TextInput } from "../../atoms/index.js"
+import { ModalShell } from "../ModalShell/ModalShell.jsx"
+
 import { exerciseName, mediaUrl } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./SavePanel.css"
-
-import { Button, GifFrame,TextInput } from "../../atoms/index.js"
-import { ModalShell } from "../ModalShell/ModalShell.jsx"
 
 const RenameConfirm = ({ inline, pendingRename, busy, renaming, resolving, confirmRef, onConfirm, onDecline, t }) => {
   return (
@@ -193,8 +193,8 @@ export const SavePanel = ({ exercise, workoutLists, onAddToList, onCreateList, o
       titleClassName="save-panel-exercise"
       onClose={onClose}
       closeLabel={t("save.close")}
-      footer={(
-        <Button onClick={onClose}>
+      footer={(close) => (
+        <Button onClick={close}>
           {t("save.done")}
         </Button>
       )}

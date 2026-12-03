@@ -1,0 +1,195 @@
+.pk-breakdown {
+  --pk-value-col: 5rem;
+  width: 100%;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  text-align: start;
+}
+
+.pk-breakdown-title {
+  margin: 0 0 var(--space-3);
+  color: var(--text-strong);
+  font-size: var(--font-size-ui);
+  font-weight: 700;
+}
+
+/* Summary comparison — a real table so row labels stay attached to values. */
+.pk-breakdown-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-ui);
+}
+
+.pk-breakdown-table th,
+.pk-breakdown-table td {
+  padding: var(--space-2) 0;
+  vertical-align: baseline;
+}
+
+.pk-breakdown-table th:not(:first-child),
+.pk-breakdown-table td:not(:first-child) {
+  width: var(--pk-value-col);
+  padding-inline-start: var(--space-3);
+  text-align: end;
+}
+
+.pk-breakdown-table thead th {
+  color: var(--text-muted);
+  font-size: var(--font-size-overline);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-wide);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.pk-breakdown-table tbody th {
+  color: var(--text-muted);
+  font-weight: 500;
+  text-align: start;
+}
+
+.pk-breakdown-table tbody td {
+  color: var(--text-strong);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Per-exercise rows — name once, both point totals, detail on demand. */
+.pk-breakdown-exercises {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.pk-breakdown-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--pk-value-col), auto) minmax(var(--pk-value-col), auto);
+  /* Headings sit halfway between the section rule above and the first row
+     rule below. */
+  align-items: center;
+  min-height: var(--space-6);
+  padding-block: 0 var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--font-size-overline);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-wide);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.pk-breakdown-columns span:not(:first-child) {
+  padding-inline-start: var(--space-3);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.pk-breakdown-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pk-breakdown-row {
+  border-top: 1px solid var(--border);
+}
+
+.pk-breakdown-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--pk-value-col), auto) minmax(var(--pk-value-col), auto);
+  align-items: center;
+  padding: var(--space-3) 0;
+  color: var(--text-strong);
+  font-size: var(--font-size-ui);
+  list-style: none;
+  cursor: pointer;
+}
+
+.pk-breakdown-summary::-webkit-details-marker {
+  display: none;
+}
+
+.pk-breakdown-summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pk-breakdown-name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-width: 0;
+  color: var(--text-strong);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pk-breakdown-chevron {
+  flex: none;
+  color: var(--text-muted);
+  font-size: var(--font-size-overline);
+  transition: transform 150ms ease;
+}
+
+.pk-breakdown-row[open] .pk-breakdown-chevron {
+  transform: rotate(90deg);
+}
+
+.pk-breakdown-points {
+  padding-inline-start: var(--space-3);
+  color: var(--text-strong);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.pk-breakdown-points.is-empty {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.pk-breakdown-detail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding: 0 0 var(--space-3);
+}
+
+.pk-breakdown-detail-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2);
+  border-radius: var(--r-xs);
+  background: var(--bg-hover);
+}
+
+.pk-breakdown-detail-label {
+  color: var(--text-muted);
+  font-size: var(--font-size-overline);
+  font-weight: 700;
+  letter-spacing: var(--letter-spacing-wide);
+  text-transform: uppercase;
+}
+
+.pk-breakdown-detail-value {
+  color: var(--text-strong);
+  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.pk-breakdown-note {
+  margin: var(--space-3) 0 0;
+  max-width: 68ch;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  line-height: 1.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pk-breakdown-chevron {
+    transition: none;
+  }
+}

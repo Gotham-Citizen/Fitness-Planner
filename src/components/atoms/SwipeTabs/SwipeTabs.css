@@ -1,0 +1,27 @@
+/* SwipeTabs — horizontal page swipe between top-level tabs.
+   The panel follows the finger; the spring animation is driven in JS so the
+   motion keeps its momentum when the page changes mid-gesture. */
+
+.swipe-tabs {
+  position: relative;
+  width: 100%;
+  /* Stand in for the page container the wrapper sits in front of: the shell
+     is a column flex box and the page inside still needs to fill its height. */
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  /* Vertical scrolling stays with the browser; horizontal moves are ours. */
+  touch-action: pan-y;
+  /* Pages translate past the viewport edge; clip them instead of letting the
+     scroller grow sideways. */
+  overflow-x: clip;
+}
+
+.swipe-tabs-panel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+}

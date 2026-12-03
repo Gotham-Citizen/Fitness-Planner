@@ -1,0 +1,64 @@
+/* Toast — brief, non-blocking feedback. Keep the timings in sync with
+   src/hooks/useToast.js: 260ms in, 1200ms hold, 200ms out. */
+
+.app-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom));
+  z-index: var(--z-toast);
+  max-width: min(420px, calc(100vw - 2 * var(--space-6)));
+  padding: var(--space-2p5) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-elev);
+  color: var(--text-strong);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  box-shadow: var(--card-shadow);
+  /* Feedback only: taps pass through to the page underneath. */
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 28px);
+  animation: app-toast-in 260ms ease-out forwards;
+}
+
+.app-toast.is-leaving {
+  animation: app-toast-out 200ms ease-in forwards;
+}
+
+@keyframes app-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 28px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes app-toast-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-toast {
+    bottom: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-toast,
+  .app-toast.is-leaving {
+    animation-duration: 1ms;
+  }
+}

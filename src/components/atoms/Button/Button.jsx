@@ -1,4 +1,5 @@
 import "./Button.css"
+
 /**
  * Shared button primitive (atom). Class-preserving wrapper over the
  * global button styles. Variants map to `${variant}-button`:
@@ -19,6 +20,7 @@ export const Button = ({
   const cls = [`${variant}-button`, size, tone, active ? "is-active" : "", className]
     .filter(Boolean)
     .join(" ")
+
   return (
     <button type={type} className={cls} {...rest}>
       {children}

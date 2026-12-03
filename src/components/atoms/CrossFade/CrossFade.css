@@ -1,0 +1,37 @@
+.crossfade {
+  display: grid;
+  min-width: 0;
+}
+
+.crossfade-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+  will-change: opacity, transform;
+}
+
+.crossfade-layer.is-out {
+  pointer-events: none;
+  animation: crossfade-out 180ms ease forwards;
+}
+
+.crossfade-layer.is-in {
+  animation: crossfade-in 240ms ease forwards;
+}
+
+@keyframes crossfade-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@keyframes crossfade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crossfade-layer.is-out,
+  .crossfade-layer.is-in {
+    animation: none;
+    transform: none;
+  }
+}

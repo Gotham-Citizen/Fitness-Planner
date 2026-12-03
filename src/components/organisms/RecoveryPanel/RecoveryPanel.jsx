@@ -1,3 +1,5 @@
+import { createPortal } from "react-dom"
+
 import { useTranslation } from "react-i18next"
 
 import { usePanelDrawer } from "../../../hooks/index.js"
@@ -46,19 +48,22 @@ export const RecoveryPanel = ({ recovery, loading, onSelectMuscle }) => {
           <span className="panel-fab-label">{t("recovery.title")}</span>
         </button>
       )}
-      {panelOpen && (
-        <div className="panel-backdrop" onClick={close} aria-hidden="true" />
-      )}
-      <aside
-        id="recovery-panel-drawer"
-        className={drawerClass}
-        aria-label={t("recovery.title")}
-        aria-hidden={isSmall && !drawerOpen ? true : undefined}
-        role={isSmall ? "dialog" : undefined}
-        aria-modal={isSmall && drawerOpen ? true : undefined}
-        onTouchStart={isSmall && drawerOpen ? onTouchStart : undefined}
-        onTouchEnd={isSmall && drawerOpen ? onTouchEnd : undefined}
-      >
+      {typeof document !== "undefined"
+        ? createPortal(
+            <>
+              {panelOpen && (
+                <div className="panel-backdrop" onClick={close} aria-hidden="true" />
+              )}
+              <aside
+                id="recovery-panel-drawer"
+                className={drawerClass}
+                aria-label={t("recovery.title")}
+                aria-hidden={isSmall && !drawerOpen ? true : undefined}
+                role={isSmall ? "dialog" : undefined}
+                aria-modal={isSmall && drawerOpen ? true : undefined}
+                onTouchStart={isSmall && drawerOpen ? onTouchStart : undefined}
+                onTouchEnd={isSmall && drawerOpen ? onTouchEnd : undefined}
+              >
         <div className="panel-title-row">
           <h2 className="panel-title">{t("recovery.title")}</h2>
           <button
@@ -133,6 +138,10 @@ export const RecoveryPanel = ({ recovery, loading, onSelectMuscle }) => {
           </ul>
         )}
       </aside>
+            </>,
+            document.body,
+          )
+        : null}
     </>
   )
 }

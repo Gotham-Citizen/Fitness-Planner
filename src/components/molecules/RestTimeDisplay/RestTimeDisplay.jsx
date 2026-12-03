@@ -1,9 +1,11 @@
+// React
 import { useCallback, useState } from "react"
 
-import "./RestTimeDisplay.css"
+// Components
+import { formatRestSecs, formatRestSecsCompact, RestTimePicker } from "../RestTimePicker/index.js"
 
-import { formatRestSecs, formatRestSecsCompact } from "../RestTimePicker/formatRest.js"
-import { RestTimePicker } from "../RestTimePicker/RestTimePicker.jsx"
+// Styles
+import "./RestTimeDisplay.css"
 
 /**
  * Label + trigger in one element.

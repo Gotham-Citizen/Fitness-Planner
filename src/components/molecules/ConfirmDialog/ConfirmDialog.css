@@ -5,7 +5,7 @@
 }
 
 .confirm-dialog .modal-title {
-  color: var(--danger, #e5534b);
+  color: var(--danger);
 }
 
 .confirm-dialog-icon {
@@ -20,17 +20,17 @@
 }
 
 .confirm-dialog .modal-footer {
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 /* tone="danger" is only styled for icon buttons globally; give the confirm
    action the same themed danger palette used elsewhere in the app. */
 .confirm-dialog .primary-button.danger {
-  background: var(--danger, #e5534b);
+  background: var(--danger);
   color: #fff;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--danger, #e5534b) 30%, transparent);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--danger) 30%, transparent);
 }
 
 .confirm-dialog .primary-button.danger:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--danger, #e5534b) 85%, #000);
+  background: color-mix(in srgb, var(--danger) 85%, #000);
 }

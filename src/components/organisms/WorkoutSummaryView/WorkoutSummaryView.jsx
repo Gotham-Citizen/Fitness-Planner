@@ -2,6 +2,12 @@ import { useMemo, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { Button, ComparisonImage, StatCard } from "../../atoms/index.js"
+import { PageCarousel, SetTags } from "../../molecules/index.js"
+import { StatIcon } from "./statIcons.jsx"
+
+import { sessionBodyweightKg } from "../../../lib/bodyweight.js"
+import { calcKcal, calorieComparisonFor } from "../../../lib/calories.js"
 import { resolveShowEffort } from "../../../lib/effort.js"
 import { buildExerciseMeta, lookupExercise } from "../../../lib/exerciseIds.js"
 import { exerciseName } from "../../../lib/muscles.js"
@@ -12,10 +18,6 @@ import { formatDateTime } from "../../../utils/format.js"
 import { localeFromI18n, normalizeLang } from "../../../utils/locale.js"
 
 import "./WorkoutSummaryView.css"
-
-import { Button, ComparisonImage, StatCard } from "../../atoms/index.js"
-import { PageCarousel, SetTags } from "../../molecules/index.js"
-import { StatIcon } from "./statIcons.jsx"
 
 const formatDate = (iso, locale) => {
   if (!iso) return ""
@@ -59,7 +61,7 @@ const RankBadge = ({ rank, inLbs, prefix }) => {
 // mode="finish" (post-workout: Done + View sessions) or
 // mode="history" (from a sessions card: single primary Back button at the top).
 // gender: 'male' | 'female' | 'other' | null (null = unspecified -> show both).
-export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, onDone, onBack, previousSessions, gender, weightUnit = "kg" }) => {
+export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, onDone, onBack, previousSessions, gender, weightUnit = "kg", bodyweightKg = null }) => {
   const { t, i18n } = useTranslation()
   const locale = localeFromI18n(i18n)
   const lang = normalizeLang(i18n.language)
@@ -73,6 +75,16 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
   const totalVolume = inLbs ? summary.totalVolumeLbs : summary.totalVolumeKg
   const comparison = inLbs ? summary.comparisonLbs : summary.comparison
 
+  // Values — kg-normalized sets and calorie estimate (no fallback weight).
+  const kcalSets = (session?.sets || [])
+    .map((set) => ({ weight: toKg(set?.weight, set?.weight_unit), reps: Number(set?.reps) || 0 }))
+    .filter((set) => set.weight > 0 && set.reps > 0)
+  const weightKg = sessionBodyweightKg(session, bodyweightKg)
+  const durationMin = Number.isFinite(summary.durationMs) ? summary.durationMs / 60000 : 0
+  const calories = calcKcal(weightKg, durationMin, kcalSets)
+  const calorieLabels = t("summary.cmpKcal", { returnObjects: true })
+  const calorieComparison = calorieComparisonFor(calories.kcal, calorieLabels)
+
   const exerciseMeta = useMemo(() => buildExerciseMeta(list?.exercises || []), [list])
 
   // Logged effort shows only on exercises with effort logging enabled
@@ -81,13 +93,21 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
     return resolveShowEffort(lookupExercise(exerciseMeta, exerciseId), exSets)
   }
 
+  // Weight is optional (bodyweight work logs reps only), so a missing or zero
+  // weight drops the "× kg" part instead of rendering "× ? kg".
   const displaySetWeight = (s) => {
     const raw = typeof s?.weight === "number" ? s.weight : parseFloat(s?.weight)
-    if (!Number.isFinite(raw)) return { weight: "?", unit }
-    if (raw === 0) return { weight: 0, unit }
+    if (!Number.isFinite(raw) || raw <= 0) return null
     const converted = fromKg(toKg(raw, s.weight_unit), unit)
     if (converted == null) return { weight: raw, unit: s.weight_unit || unit }
     return { weight: converted, unit }
+  }
+
+  const formatSetTag = (s, i) => {
+    const dw = displaySetWeight(s)
+    return dw
+      ? t("summary.setTag", { i: i + 1, reps: s.reps ?? "?", weight: dw.weight, unit: dw.unit })
+      : t("summary.setTagNoWeight", { i: i + 1, reps: s.reps ?? "?" })
   }
 
   const prevBests = useMemo(
@@ -123,8 +143,16 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
       <PageCarousel
         className="summary-carousel"
         ariaLabel={t("summary.carouselLabel")}
-        pageTitles={[list.name, t("summary.funFact")]}
-        pageLabels={[t("summary.statsPage"), t("summary.funPage")]}
+        pageTitles={[
+          list.name,
+          t("summary.funFact"),
+          ...(calorieComparison ? [t("summary.calorieFact")] : []),
+        ]}
+        pageLabels={[
+          t("summary.statsPage"),
+          t("summary.funPage"),
+          ...(calorieComparison ? [t("summary.caloriePage")] : []),
+        ]}
         prevLabel={t("carousel.prev")}
         nextLabel={t("carousel.next")}
       >
@@ -157,6 +185,16 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
               {comparison.times > 1 ? `${comparison.times}× ` : ""}{comparison.label}!
             </p>
             <ComparisonImage slug={comparison.slug} className="summary-fun-img" />
+          </div>
+        )}
+        {calorieComparison && (
+          <div className="summary-fun summary-fun-kcal" role="status">
+            <p className="summary-fun-text">
+              {t("summary.kcalLead", { v: formatNum(Math.round(calories.kcal), locale) })}{" "}
+              {calorieComparison.times > 1 ? `${calorieComparison.times}× ` : ""}{calorieComparison.label}!
+            </p>
+            <ComparisonImage slug={calorieComparison.slug} className="summary-fun-img" />
+            <p className="summary-fun-note">{t("summary.kcalEstimateNote")}</p>
           </div>
         )}
       </PageCarousel>
@@ -218,10 +256,7 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
                   <SetTags
                     sets={ex.sets}
                     showEffort={showEffortFor(ex.exerciseId, ex.sets)}
-                    formatSet={(s, i) => {
-                      const dw = displaySetWeight(s)
-                      return t("summary.setTag", { i: i + 1, reps: s.reps ?? "?", weight: dw.weight, unit: dw.unit })
-                    }}
+                    formatSet={formatSetTag}
                   />
                 </div>
               </div>
@@ -264,10 +299,7 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
                 <SetTags
                   sets={ex.sets}
                   showEffort={showEffortFor(ex.exerciseId, ex.sets)}
-                  formatSet={(s, i) => {
-                    const dw = displaySetWeight(s)
-                    return t("summary.setTag", { i: i + 1, reps: s.reps ?? "?", weight: dw.weight, unit: dw.unit })
-                  }}
+                  formatSet={formatSetTag}
                 />
               </div>
             </div>
