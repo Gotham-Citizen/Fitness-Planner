@@ -5,7 +5,7 @@ import { CUSTOM_EQUIPMENT_KEY, equipmentGroupRawValues, knownNonOtherEquipmentRa
 import { isPositiveNumber } from './validate.js'
 import { scorePkMatch } from './pkScoring.js'
 import { hasReps, hasWeight } from '../shared/setRules.js'
-import { normalizeDisplayName, normalizeEffortScale, normalizeGender, normalizeMemeMode } from '../shared/normalize.js'
+import { normalizeDisplayName, normalizeEffortScale, normalizeGender, normalizeMemeMode, normalizeTheme } from '../shared/normalize.js'
 
 // The weekly demo reset preserves this QA account and all of its rows.
 const PERMANENT_TEST_EMAIL = 'permanent-test@example.com'
@@ -379,6 +379,7 @@ function toUser(row) {
     timerFlash: row.timer_flash === null || row.timer_flash === undefined ? 0 : (Number(row.timer_flash) !== 0 ? 1 : 0),
     showMuscleBubbles: row.show_muscle_bubbles === null || row.show_muscle_bubbles === undefined ? 1 : (Number(row.show_muscle_bubbles) !== 0 ? 1 : 0),
     memeMode: normalizeMemeMode(row.meme_mode),
+    theme: normalizeTheme(row.theme),
     friendCode: row.friend_code ?? null,
     plan: parsePlan(row.plan),
   }
@@ -1648,8 +1649,10 @@ const db = {
   },
 
   async listReportUsers() {
+    await this.ensureThemeColumn()
+    // `theme` drives the email palette; unknown/missing values read as 'dark'.
     const { results } = await env.DB
-      .prepare('SELECT id, email, name, language FROM users ORDER BY created_at ASC')
+      .prepare('SELECT id, email, name, language, theme FROM users ORDER BY created_at ASC')
       .all()
     return results || []
   },
@@ -2080,6 +2083,16 @@ const db = {
   async ensureMemeModeColumn() {
     await env.DB
       .prepare("ALTER TABLE users ADD COLUMN meme_mode TEXT NOT NULL DEFAULT 'off'")
+      .run()
+      .catch(() => {})
+  },
+
+  // Chosen UI theme, stored so the monthly report email can be rendered in the
+  // same palette. Older D1 files get the column on first write; reads fall back
+  // to 'dark'.
+  async ensureThemeColumn() {
+    await env.DB
+      .prepare("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'dark'")
       .run()
       .catch(() => {})
   },
@@ -2610,9 +2623,12 @@ const db = {
     return this.updateUserProfile(userId, { gender })
   },
 
-  async updateUserProfile(userId, { email, gender, name, bodyweight, bodyweightUnit, unit, effortScale, timerSound, timerPlaySound, timerVibrate, timerFlash, showMuscleBubbles, memeMode, language, schedule, plan }) {
+  async updateUserProfile(userId, { email, gender, name, bodyweight, bodyweightUnit, unit, effortScale, timerSound, timerPlaySound, timerVibrate, timerFlash, showMuscleBubbles, memeMode, language, schedule, plan, theme }) {
     if (memeMode !== undefined) {
       await this.ensureMemeModeColumn()
+    }
+    if (theme !== undefined) {
+      await this.ensureThemeColumn()
     }
     if (effortScale !== undefined) {
       await this.ensureEffortScaleOff()
@@ -2751,6 +2767,12 @@ const db = {
       await env.DB
         .prepare('UPDATE users SET meme_mode = ? WHERE id = ?')
         .bind(normalizeMemeMode(memeMode), userId)
+        .run()
+    }
+    if (theme !== undefined) {
+      await env.DB
+        .prepare('UPDATE users SET theme = ? WHERE id = ?')
+        .bind(normalizeTheme(theme), userId)
         .run()
     }
     return this.getUserById(userId)

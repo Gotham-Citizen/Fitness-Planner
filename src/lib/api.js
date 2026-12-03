@@ -161,7 +161,7 @@ export const fetchMe = async () => {
   return { user: parseUser(data.user) }
 }
 
-export const updateProfile = ({ email, gender, name, bodyweight, bodyweightUnit, unit, effortScale, timerSound, timerPlaySound, timerVibrate, timerFlash, showMuscleBubbles, memeMode, language, schedule } = {}) => {
+export const updateProfile = ({ email, gender, name, bodyweight, bodyweightUnit, unit, effortScale, timerSound, timerPlaySound, timerVibrate, timerFlash, showMuscleBubbles, memeMode, theme, language, schedule } = {}) => {
   const body = {}
   if (email !== undefined) body.email = email
   if (gender !== undefined) body.gender = gender
@@ -176,6 +176,7 @@ export const updateProfile = ({ email, gender, name, bodyweight, bodyweightUnit,
   if (timerFlash !== undefined) body.timerFlash = timerFlash
   if (showMuscleBubbles !== undefined) body.showMuscleBubbles = showMuscleBubbles
   if (memeMode !== undefined) body.memeMode = memeMode
+  if (theme !== undefined) body.theme = theme
   if (language !== undefined) body.language = language
   if (schedule !== undefined) body.schedule = schedule
   return request("/auth/profile", { method: "PUT", body })

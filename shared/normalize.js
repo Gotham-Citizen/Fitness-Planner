@@ -34,3 +34,11 @@ export const EFFORT_SCALES = ['rir', 'rpe', 'off']
 export function normalizeEffortScale(value) {
   return normalizeEnum(value, EFFORT_SCALES, 'rir')
 }
+
+/** UI themes — ids must match src/utils/themes.js. Defaults to 'dark'. */
+export const THEME_IDS = ['dark', 'light', 'forest', 'violet', 'rose', 'iron']
+
+/** Account theme, stored so the monthly report email can use its palette. */
+export function normalizeTheme(value) {
+  return normalizeEnum(value, THEME_IDS, 'dark')
+}

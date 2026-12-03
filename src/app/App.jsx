@@ -52,7 +52,7 @@ import { AppView } from "./AppView/AppView.jsx"
 import { pageTransitionFor } from "./pageTransition.js"
 
 // Utils
-import { finishPkMatch, logout, proposePkExercise, readyPkMatch } from "../lib/index.js"
+import { finishPkMatch, logout, proposePkExercise, readyPkMatch, updateProfile } from "../lib/index.js"
 import { todayKeyLocal } from "../lib/journal.js"
 import { buildQuitReaction } from "../lib/memes.js"
 import { exerciseName } from "../lib/muscles.js"
@@ -489,6 +489,15 @@ export const App = () => {
     backfillWeighInHistory,
     handleLogout,
   })
+
+  // The palette lives in localStorage, but the monthly report email is rendered
+  // on the server, so mirror the active theme onto the account. Best-effort: a
+  // failed write only means the next email keeps the previous palette.
+  useEffect(() => {
+    if (!authenticated || !user) return
+    if ((user.theme || "dark") === theme) return
+    updateProfile({ theme }).catch(() => {})
+  }, [authenticated, user, theme])
 
   const {
     friends,

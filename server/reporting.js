@@ -154,6 +154,7 @@ export const runMonthlyReports = async (envVars, scheduledTime) => {
         to: user.email,
         name: user.name || 'there',
         language: user.language || 'en',
+        theme: user.theme,
         yearMonth: window.yearMonth,
         report,
       })

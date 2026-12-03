@@ -58,6 +58,22 @@ const COPY = {
 
 const LOCALES = { en: 'en-US', zh: 'zh-CN', es: 'es-ES' }
 
+// One palette per UI theme, copied from the CSS tokens in src/index.css. Emails
+// can't read CSS variables, so the report is painted with literal values — an
+// account that picked rose gets a rose email, forest gets mint, and so on.
+const PALETTES = {
+  dark: { page: '#0f1115', card: '#171a21', border: '#3a4050', heading: '#f4f6f8', body: '#c8ccd4', muted: '#8b919c', accent: '#8fb6ff' },
+  light: { page: '#faf6ef', card: '#ffffff', border: '#b8b0a8', heading: '#16130e', body: '#3d3a34', muted: '#6f675c', accent: '#b05018' },
+  forest: { page: '#0c1310', card: '#151e19', border: '#3a4a3f', heading: '#f0f5f1', body: '#c5cfc8', muted: '#8a998f', accent: '#8fe3b4' },
+  violet: { page: '#f8f6fc', card: '#ffffff', border: '#b8b0c8', heading: '#181322', body: '#3a3544', muted: '#6b6578', accent: '#5f45b5' },
+  rose: { page: '#150e14', card: '#1f1620', border: '#4a3d4b', heading: '#f8eff4', body: '#d3c6ce', muted: '#988a94', accent: '#f78fa7' },
+  iron: { page: '#131413', card: '#1b1d1b', border: '#6b716b', heading: '#f2f4f2', body: '#cbcfcb', muted: '#a3a9a3', accent: '#e8ece6' },
+}
+
+// Unknown or missing themes (accounts that never picked one) use the default.
+export const paletteForTheme = (theme) =>
+  PALETTES[String(theme ?? '').toLowerCase()] || PALETTES.dark
+
 const escapeHtml = (value) => String(value ?? '')
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
@@ -73,8 +89,9 @@ export const monthLabel = (yearMonth, language) => {
   return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }).format(date)
 }
 
-export const sendMonthlyReport = async ({ apiKey, from, to, name, language, yearMonth, report }) => {
+export const sendMonthlyReport = async ({ apiKey, from, to, name, language, theme, yearMonth, report }) => {
   const copy = COPY[language] || COPY.en
+  const palette = paletteForTheme(theme)
   const month = monthLabel(yearMonth, language)
   const number = new Intl.NumberFormat(LOCALES[language] || LOCALES.en)
   const weight = report.weightDelta === null
@@ -92,19 +109,21 @@ export const sendMonthlyReport = async ({ apiKey, from, to, name, language, year
     [copy.weight, weight],
   ]
   const rowsHtml = rows
-    .map(([label, value]) => `<tr><td style="padding:10px 12px;border-bottom:1px solid #e7e9ee;color:#394052;">${escapeHtml(label)}</td><td style="padding:10px 12px;border-bottom:1px solid #e7e9ee;text-align:right;font-weight:700;color:#141824;">${escapeHtml(value)}</td></tr>`)
+    .map(([label, value]) => `<tr><td style="padding:10px 12px;border-bottom:1px solid ${palette.border};color:${palette.body};">${escapeHtml(label)}</td><td style="padding:10px 12px;border-bottom:1px solid ${palette.border};text-align:right;font-weight:700;color:${palette.accent};">${escapeHtml(value)}</td></tr>`)
     .join('')
   const note = report.sessions === 0
-    ? `<p style="margin:20px 0 0;color:#5a6272;">${escapeHtml(copy.empty)}</p>`
+    ? `<p style="margin:20px 0 0;color:${palette.muted};">${escapeHtml(copy.empty)}</p>`
     : ''
-  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:#f4f6f9;font-family:Arial,'Helvetica Neue',sans-serif;">
-    <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e7e9ee;border-radius:16px;padding:28px;">
-      <h1 style="margin:0 0 8px;font-size:22px;color:#141824;">${escapeHtml(fill(copy.subject, { month }))}</h1>
-      <p style="margin:0 0 20px;color:#394052;">${escapeHtml(fill(copy.greeting, { name }))}</p>
-      <p style="margin:0 0 20px;color:#5a6272;">${escapeHtml(fill(copy.intro, { month }))}</p>
+  // The 4px accent rule across the top of the card is the theme's signature
+  // colour; every number below it is painted in the same accent.
+  const html = `<!doctype html><html><body style="margin:0;padding:24px;background:${palette.page};font-family:Arial,'Helvetica Neue',sans-serif;">
+    <div style="max-width:560px;margin:0 auto;background:${palette.card};border:1px solid ${palette.border};border-top:4px solid ${palette.accent};border-radius:16px;padding:28px;">
+      <h1 style="margin:0 0 8px;font-size:22px;color:${palette.heading};">${escapeHtml(fill(copy.subject, { month }))}</h1>
+      <p style="margin:0 0 20px;color:${palette.body};">${escapeHtml(fill(copy.greeting, { name }))}</p>
+      <p style="margin:0 0 20px;color:${palette.muted};">${escapeHtml(fill(copy.intro, { month }))}</p>
       <table style="width:100%;border-collapse:collapse;font-size:15px;">${rowsHtml}</table>
       ${note}
-      <p style="margin:24px 0 0;font-size:12px;color:#8b91a0;">${escapeHtml(copy.footer)}</p>
+      <p style="margin:24px 0 0;font-size:12px;color:${palette.muted};">${escapeHtml(copy.footer)}</p>
     </div>
   </body></html>`
 

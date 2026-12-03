@@ -50,6 +50,8 @@ CREATE TABLE users (
   timer_flash INTEGER NOT NULL DEFAULT 0 CHECK (timer_flash IN (0, 1)),
   show_muscle_bubbles INTEGER NOT NULL DEFAULT 1 CHECK (show_muscle_bubbles IN (0, 1)),
   meme_mode TEXT NOT NULL DEFAULT 'off' CHECK (meme_mode IN ('off', 'cat', 'dog', 'both')),
+  -- Chosen UI theme; the monthly report email is rendered in this palette.
+  theme TEXT NOT NULL DEFAULT 'dark' CHECK (theme IN ('dark', 'light', 'forest', 'violet', 'rose', 'iron')),
   -- Public, unguessable code embedded in QR invite links (QR add-friend flow).
   friend_code TEXT,
   questionnaire TEXT,

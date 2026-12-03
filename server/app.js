@@ -7,7 +7,7 @@ import { requireAuth, optionalAuth, requireCsrf } from './authMiddleware.js'
 import { SESSION_COOKIE, CSRF_COOKIE, getCookie, serializeCookie, clearCookie, isSecureRequest, cookieSameSite } from './cookies.js'
 import { broadcastRoom } from './realtime.js'
 import { fetchSafe, validateFetchUrl, configuredApiOrigin } from './ssrf.js'
-import { MEME_MODES, normalizeGender } from '../shared/normalize.js'
+import { MEME_MODES, normalizeGender, THEME_IDS } from '../shared/normalize.js'
 import { GENDERS, isPositiveNumber, isValidEmail } from './validate.js'
 
 const GOALS = ['strength', 'muscle', 'fat_loss', 'general'] // 按你的问卷选项改
@@ -185,7 +185,7 @@ export function createApp() {
       const token = await createToken(user.id, version)
       const csrfToken = createCsrfToken()
       setSessionCookies(req, res, token, csrfToken)
-      const safeUser = { id: user.id, email: user.email, name: user.name ?? null, createdAt: user.createdAt, gender: user.gender ?? null, bodyweight: user.bodyweight ?? null, bodyweightUnit: user.bodyweightUnit || 'kg', unit: user.unit || 'kg', targetWeight: user.targetWeight ?? null, effortScale: user.effortScale || 'rir', timerSound: user.timerSound || 'beep', timerPlaySound: user.timerPlaySound ?? 1, timerVibrate: user.timerVibrate ?? 1, timerFlash: user.timerFlash ?? 0, showMuscleBubbles: user.showMuscleBubbles ?? 1, memeMode: user.memeMode || 'off', friendCode: user.friendCode ?? null, language: user.language || 'en', schedule: user.schedule ?? null, questionnaire: user.questionnaire ?? null, questionnaireUpdatedAt: user.questionnaireUpdatedAt ?? null }
+      const safeUser = { id: user.id, email: user.email, name: user.name ?? null, createdAt: user.createdAt, gender: user.gender ?? null, bodyweight: user.bodyweight ?? null, bodyweightUnit: user.bodyweightUnit || 'kg', unit: user.unit || 'kg', targetWeight: user.targetWeight ?? null, effortScale: user.effortScale || 'rir', timerSound: user.timerSound || 'beep', timerPlaySound: user.timerPlaySound ?? 1, timerVibrate: user.timerVibrate ?? 1, timerFlash: user.timerFlash ?? 0, showMuscleBubbles: user.showMuscleBubbles ?? 1, memeMode: user.memeMode || 'off', theme: user.theme || 'dark', friendCode: user.friendCode ?? null, language: user.language || 'en', schedule: user.schedule ?? null, questionnaire: user.questionnaire ?? null, questionnaireUpdatedAt: user.questionnaireUpdatedAt ?? null }
       res.json({ user: safeUser, csrfToken })
     } catch (err) {
       next(err)
@@ -249,13 +249,14 @@ export function createApp() {
       const hasTimerFlash = has('timerFlash')
       const hasShowMuscleBubbles = has('showMuscleBubbles')
       const hasMemeMode = has('memeMode')
+      const hasTheme = has('theme')
       const hasLanguage = has('language')
       const hasSchedule = has('schedule')
       const hasPlan = has('plan')
       if (
         !hasGender && !hasEmail && !hasName && !hasBw && !hasBwUnit && !hasUnit &&
         !hasEffort && !hasTimerSound && !hasTimerPlaySound && !hasTimerVibrate &&
-        !hasTimerFlash && !hasShowMuscleBubbles && !hasMemeMode && !hasLanguage && !hasSchedule && !hasPlan
+        !hasTimerFlash && !hasShowMuscleBubbles && !hasMemeMode && !hasTheme && !hasLanguage && !hasSchedule && !hasPlan
       ) {
         return res.status(400).json({ error: 'Nothing to update' })
       }
@@ -335,6 +336,15 @@ export function createApp() {
           return res.status(400).json({ error: 'memeMode must be off, cat, dog, or both' })
         }
         updates.memeMode = mode
+      }
+      if (hasTheme) {
+        // Keep the account's theme aligned with the app so the monthly report
+        // email uses the palette the user actually sees.
+        const theme = String(body.theme || '').toLowerCase()
+        if (!THEME_IDS.includes(theme)) {
+          return res.status(400).json({ error: `theme must be one of: ${THEME_IDS.join(', ')}` })
+        }
+        updates.theme = theme
       }
       if (hasLanguage) {
         const lang = String(body.language || '').toLowerCase()
