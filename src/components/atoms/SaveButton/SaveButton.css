@@ -1,0 +1,137 @@
+/* =========================================================
+   SaveButton
+   弹簧参数：stiffness 240 / damping 18 / mass 1
+   ζ = 18 / (2·√240) ≈ 0.58，ωd ≈ 12.6 rad/s，过冲约 10%
+   下面的 linear() 是该弹簧按 50ms 间隔采样得到的曲线。
+   ========================================================= */
+
+.save-btn {
+  --save-green: #22c55e;
+  --save-size: 56px;
+  --spring: linear(
+    0, 0.217, 0.599, 0.906, 1.066, 1.106, 1.083,
+    1.042, 1.01, 0.993, 0.989, 0.991, 1
+  );
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: var(--save-size);
+  padding: 0 var(--space-8, 40px);
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--primary, #4f46e5);
+  cursor: pointer;
+  overflow: visible; /* 光晕要溢出按钮 */
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 120ms ease-out,
+    background-color 200ms ease-out;
+}
+
+.save-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.save-btn:focus-visible {
+  outline: 2px solid var(--primary, #4f46e5);
+  outline-offset: 3px;
+}
+
+.save-btn-label {
+  white-space: nowrap;
+  transition: opacity 120ms ease-out;
+}
+
+/* ---------- 成功态：收缩成正圆 + 变绿 ---------- */
+.save-btn.is-success {
+  /* JS 在点击时写入 --save-circle = 按钮当前高度，圆直径随之等于原高度。
+     min-width 必须一起固定，否则调用方的 min-width（如桌面端 240px）
+     会把宽度撑回去，圆就成了椭圆。 */
+  width: var(--save-circle, var(--save-size)) !important;
+  min-width: var(--save-circle, var(--save-size)) !important;
+  height: var(--save-circle, var(--save-size));
+  padding: 0;
+  border-radius: 50%;
+  background: var(--save-green);
+  cursor: default;
+  transition:
+    width 200ms ease-out,
+    padding 200ms ease-out,
+    background-color 200ms ease-out;
+}
+
+.save-btn.is-success .save-btn-label {
+  opacity: 0;
+  position: absolute; /* 不再撑开宽度 */
+  pointer-events: none;
+}
+
+/* ---------- 对勾：350ms 描边 ---------- */
+.save-btn-check {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.save-btn-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.save-btn.is-success .save-btn-check {
+  opacity: 1;
+}
+
+.save-btn.is-success .save-btn-check path {
+  animation: save-check-draw 350ms cubic-bezier(0.65, 0, 0.35, 1) 200ms forwards;
+}
+
+@keyframes save-check-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* ---------- 光晕：对勾画完后扩散一圈并淡出 ---------- */
+.save-btn-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--save-green);
+  box-shadow: 0 0 16px 2px var(--save-green);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.save-btn.is-success .save-btn-halo {
+  animation: save-halo 600ms ease-out 550ms forwards;
+}
+
+@keyframes save-halo {
+  0%   { transform: scale(1);   opacity: 0.55; }
+  100% { transform: scale(2.1); opacity: 0; }
+}
+
+/* ---------- 减少动效：遵循系统辅助功能设置 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .save-btn.is-success {
+    transition: background-color 150ms linear;
+  }
+  .save-btn.is-success .save-btn-check path {
+    animation-duration: 1ms;
+    animation-delay: 0s;
+  }
+  .save-btn.is-success .save-btn-halo {
+    animation: none;
+  }
+}

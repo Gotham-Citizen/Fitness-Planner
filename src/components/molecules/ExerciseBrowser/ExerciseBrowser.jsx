@@ -2,13 +2,13 @@ import { useMemo } from "react"
 
 import { useTranslation } from "react-i18next"
 
+import { EquipmentImage } from "../../atoms/index.js"
+
 import { CUSTOM_EQUIPMENT_KEY, groupExercisesByEquipment } from "../../../lib/equipmentGroups.js"
 import { localizedEquipment, titleCase } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
 import "./ExerciseBrowser.css"
-
-import { EquipmentImage } from "../../atoms/index.js"
 
 // Equipment picker: one card per equipment type. Selecting a card hands
 // the equipment scope to the main page (which lists its exercises) and

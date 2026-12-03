@@ -1,0 +1,54 @@
+/* Inline inactivity nudge — sits directly below the Home "Today" card. */
+
+.inactive-meme-nudge {
+  width: 100%;
+  margin: 0 0 var(--space-6);
+  padding: var(--padding-md) var(--padding-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  color: var(--text-strong);
+  text-align: center;
+}
+
+.inactive-meme-nudge-title {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--font-size-h4);
+}
+
+.inactive-meme-nudge .inactive-meme-nudge-media {
+  max-height: 220px;
+}
+
+.inactive-meme-nudge-caption {
+  margin: 0;
+  color: var(--text-strong);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.inactive-meme-nudge .inactive-meme-nudge-start {
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-6);
+  border: 0;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-wide);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.inactive-meme-nudge .inactive-meme-nudge-start:hover:not(:disabled) {
+  background: var(--accent-strong);
+}
+
+.inactive-meme-nudge .inactive-meme-nudge-start:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

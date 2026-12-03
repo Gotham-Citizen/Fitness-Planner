@@ -19,6 +19,7 @@ export const WorkoutHistoryPage = ({
   return (
     <JournalTemplate
       banner={banner}
+      pageTitle={title}
       journal={(
         <WorkoutHistoryView
           list={list}

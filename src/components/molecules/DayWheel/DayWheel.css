@@ -1,0 +1,126 @@
+/* DayWheel styles — co-located. Mobile-only vertical weekday picker used by
+   PlanScheduleView (<640px). Item height must match ITEM_HEIGHT in
+   useWheelDrag.js. */
+
+.day-wheel {
+  --day-wheel-item-h: 44px;
+  --day-wheel-rows: 5;
+
+  position: relative;
+  width: 100%;
+  height: calc(var(--day-wheel-item-h) * var(--day-wheel-rows));
+  border-radius: 14px;
+  background: var(--bg-elev);
+  box-shadow: inset 0 0 0 1px var(--border);
+  overflow: hidden;
+  touch-action: none;
+  overscroll-behavior: contain;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  outline: none;
+}
+
+.day-wheel:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.day-wheel.is-dragging {
+  cursor: grabbing;
+}
+
+.day-wheel.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* The mask lives on this child so the centre band below stays crisp. */
+.day-wheel-fade {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 20%,
+    #000 80%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    #000 20%,
+    #000 80%,
+    transparent 100%
+  );
+}
+
+.day-wheel-track {
+  display: flex;
+  flex-direction: column;
+  padding-block: calc(
+    (var(--day-wheel-item-h) * var(--day-wheel-rows) - var(--day-wheel-item-h)) / 2
+  );
+  will-change: transform;
+}
+
+.day-wheel-item {
+  flex: none;
+  height: var(--day-wheel-item-h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1p5);
+  padding-inline: var(--space-4);
+  color: var(--text-muted);
+  font-size: 16px;
+  text-align: center;
+  white-space: nowrap;
+  opacity: 0.38;
+  transition: color 140ms ease, opacity 140ms ease, transform 140ms ease;
+}
+
+.day-wheel-item[data-distance="1"] { opacity: 0.62; }
+.day-wheel-item[data-distance="2"] { opacity: 0.32; }
+.day-wheel-item[data-distance="3"] { opacity: 0.14; }
+
+.day-wheel-item.is-active {
+  color: var(--text-strong);
+  font-weight: 700;
+  opacity: 1;
+  transform: scale(1.04);
+}
+
+.day-wheel-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.day-wheel-note {
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0.72;
+}
+
+.day-wheel-band {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  top: 50%;
+  z-index: 0;
+  height: var(--day-wheel-item-h);
+  transform: translateY(-50%);
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  background: var(--accent-soft);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-wheel-item { transition: none; }
+}
+

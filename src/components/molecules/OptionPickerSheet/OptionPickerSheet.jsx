@@ -1,17 +1,19 @@
 import { BottomSheet } from "../BottomSheet/BottomSheet.jsx"
+import { useBottomSheetClose } from "../BottomSheet/BottomSheetCloseContext.js"
 
-export const OptionPickerSheet = ({ title, subtitle, options, value, onPick, onClose }) => {
+const OptionPickerContent = ({ title, subtitle, options, value, onPick, onClose }) => {
+  const animatedClose = useBottomSheetClose()
+  const close = animatedClose || onClose
+
   const pick = (v) => {
     if (v !== value) onPick?.(v)
-    onClose?.()
+    close?.()
   }
 
   return (
-    <BottomSheet label={title} onClose={onClose}>
-      <h3 className="rir-sheet-title" style={{ marginBottom: "2px" }}>{title}</h3>
-      {subtitle ? (
-        <div className="muted small" style={{ marginBottom: "10px" }}>{subtitle}</div>
-      ) : null}
+    <>
+      <h3 className="rir-sheet-title">{title}</h3>
+      {subtitle ? <div className="rir-sheet-subtitle">{subtitle}</div> : null}
       <div className="list menu-list effpick">
         {(options || []).map((opt) => {
           const active = value === opt.value
@@ -44,6 +46,19 @@ export const OptionPickerSheet = ({ title, subtitle, options, value, onPick, onC
         })}
         <div style={{ height: "4px" }}></div>
       </div>
-    </BottomSheet>
+    </>
   )
 }
+
+export const OptionPickerSheet = ({ title, subtitle, options, value, onPick, onClose }) => (
+  <BottomSheet label={title} onClose={onClose}>
+    <OptionPickerContent
+      title={title}
+      subtitle={subtitle}
+      options={options}
+      value={value}
+      onPick={onPick}
+      onClose={onClose}
+    />
+  </BottomSheet>
+)

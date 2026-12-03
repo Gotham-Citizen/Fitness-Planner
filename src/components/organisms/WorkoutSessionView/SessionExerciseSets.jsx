@@ -1,9 +1,12 @@
+// Libraries
 import { useTranslation } from "react-i18next"
 
-import { effortColor, effortDisplayValue, effortFeelKey, isRirEligible, rirOf } from "../../../lib/effort.js"
-
-import { Button } from "../../atoms/index.js"
+// Components
+import { Button, HoldToDeleteButton } from "../../atoms/index.js"
 import { RestTimer } from "../../molecules/index.js"
+
+// Utils
+import { effortColor, effortDisplayValue, effortFeelKey, isRirEligible, rirOf } from "../../../lib/effort.js"
 
 /**
  * Private sibling of WorkoutSessionView — not part of the organisms barrel.
@@ -11,7 +14,7 @@ import { RestTimer } from "../../molecules/index.js"
  * its rest timer, the set table, and the Add set / duplicate / Finish set row.
  *
  * It is pure presentation: every action is a prop, and all per-exercise session
- * state (open set, resting, weight drafts) lives in WorkoutSessionView, so a
+ * state (open set, resting, weight/reps drafts) lives in WorkoutSessionView, so a
  * single movement on screen and a list of them would both work unchanged.
  */
 export const SessionExerciseSets = ({
@@ -26,6 +29,7 @@ export const SessionExerciseSets = ({
   timerFlash,
   invalidIds,
   weightDrafts,
+  repDrafts,
   resting,
   open,
   onAddSet,
@@ -36,13 +40,14 @@ export const SessionExerciseSets = ({
   onToggleUnit,
   onCommitWeight,
   onWeightDraft,
+  onCommitReps,
   onOpenRir,
   onRestFinish,
   onRestStart,
   onRestApi,
 }) => {
   const { t } = useTranslation()
-  const showRir = exercise.rirEnabled && isRirEligible(exercise)
+  const showRir = userScale !== "off" && exercise.rirEnabled && isRirEligible(exercise)
 
   return (
     <>
@@ -95,9 +100,20 @@ export const SessionExerciseSets = ({
                     <input
                       className={`set-input${invalidIds.has(s.id) ? " is-invalid" : ""}`}
                       type="number"
+                      inputMode="numeric"
+                      enterKeyHint="done"
+                      autoComplete="off"
                       min="0"
-                      value={s.reps ?? ""}
+                      value={repDrafts[s.id] ?? (s.reps ?? "")}
                       onChange={(e) => onSetChange(s.id, "reps", e.target.value)}
+                      onBlur={() => onCommitReps(s.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault()
+                          onCommitReps(s.id)
+                          e.currentTarget.blur()
+                        }
+                      }}
                       placeholder="0"
                       aria-label={t("session.setReps", { n: i + 1 })}
                       aria-invalid={invalidIds.has(s.id) || undefined}
@@ -144,22 +160,23 @@ export const SessionExerciseSets = ({
                         aria-label={feel ? t("session.ratedHint", { scale: setScaleLabel, v: displayVal, feel }) : t("session.unratedAria", { n: i + 1, scale: setScaleLabel })}
                         onClick={() => onOpenRir(s.id)}
                       >
-                        <span className="rir-value" role="status">
+                        <span className="rir-value">
                           {displayVal ?? "–"}
                         </span>
                       </button>
                     </div>
                   )}
                 </div>
-                <Button
+                <HoldToDeleteButton
                   variant="icon"
                   tone="danger"
                   className="set-delete"
-                  onClick={() => onDeleteSet(exercise.id, s.id)}
-                  aria-label={t("session.removeSet", { n: i + 1 })}
+                  onConfirm={() => onDeleteSet(exercise.id, s.id)}
+                  ariaLabel={t("session.removeSet", { n: i + 1 })}
+                  title={t("session.removeSet", { n: i + 1 })}
                 >
                   &times;
-                </Button>
+                </HoldToDeleteButton>
               </div>
               {invalidIds.has(s.id) && (
                 <div className="set-invalid-hint" role="alert">{t("session.needsReps")}</div>

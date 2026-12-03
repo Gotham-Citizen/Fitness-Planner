@@ -1,80 +1,79 @@
 :root {
-  --app-header-h: 56px;
   --library-drawer-w: min(86vw, 360px);
 
-  /* 页面左右 gutter —— .app-main 的 padding 和 FAB 的 right 都引用它，
-     保证 FAB 右边缘与 .workout-list-card 右边缘严格对齐。 */
-  --page-gutter: 16px;
+  /* Dialog motion: mask fades to 0.45 opacity, card springs 0.8 → 1.
+     Spring: stiffness 260 / damping 20 / mass 1 (ζ ≈ 0.62, peak ≈ 1.083). */
+  --dialog-spring: linear(
+    0, 0.0683, 0.2273, 0.4213, 0.6119, 0.7765, 0.9045, 0.9942, 1.0493,
+    1.0766, 1.0834, 1.077, 1.0635, 1.0472, 1.0314, 1.0179, 1.0074, 1.0001,
+    0.9957, 0.9935, 0.993, 0.9936, 0.9948, 0.9962, 0.9975
+  );
 
-  /* FAB 位置变量 —— 全部断点只在这一处集中定义。
-     --panel-fab-top: FAB 距离 .app-body 顶部的距离。
-     --panel-fab-right: FAB 距离视口右侧的距离（= --page-gutter）。 */
-  --panel-fab-top: 21px;
-  --panel-fab-right: var(--page-gutter);
-
-  /* FAB 占位（供搜索框预留右侧空间）。 */
+  /* FAB geometry — the only breakpoint map for both side panels.
+     The library FAB sits below the planner search area; the recovery FAB
+     sits just under the header. --panel-fab-reserve keeps search fields
+     clear of whichever panel FAB is visible. */
   --panel-fab-width: 120px;
   --panel-fab-gap: 27px;
+  --panel-fab-top: 90px;
+  --panel-fab-right: 17px;
   --panel-fab-reserve: calc(var(--panel-fab-width) + var(--panel-fab-right) + var(--panel-fab-gap));
+  --panel-fab-recovery-top: 25px;
+  --panel-fab-recovery-right: 16px;
 }
 
-/* 640–1023（含 iPad mini 768px）：
-   - top 从 15 收到 12，视觉更贴近 header；
-   - right 通过 --page-gutter 保持 16，与卡片右边缘对齐。 */
+/* Tablet 640–767px */
 @media (min-width: 640px) {
   :root {
-    --panel-fab-top: 24px;
-    --page-gutter: 16px;
+    --panel-fab-top: 92px;
+    --panel-fab-right: 31px;
+    --panel-fab-recovery-top: 25px;
+    --panel-fab-recovery-right: 20px;
   }
 }
 
-/* ---------- iPad mini FAB 位置修正（768–1023px） ----------
-   该区间原规则来自 .app-body.has-panel .panel-fab（top:15 right:31）。
-   这里用 body 前缀提升优先级，单独收紧位置，不影响其它断点。 */
-@media (min-width: 768px) and (max-width: 1023px) {
-  body .app-body.has-panel .panel-fab {
-    top: 82px;
-    right: 16px;
+/* iPad mini 768–899px */
+@media (min-width: 768px) and (max-width: 899px) {
+  :root {
+    --panel-fab-top: 92px;
+    --panel-fab-right: 16px;
+    --panel-fab-recovery-right: 24px;
   }
 }
 
+/* Narrow desktop 900–1023px */
 @media (min-width: 900px) and (max-width: 1023px) {
-  body .app-body.has-panel .panel-fab {
-    top: 89px;
-    right: 30px;
+  :root {
+    --panel-fab-top: 83px;
+    --panel-fab-right: 30px;
+    --panel-fab-recovery-top: 15px;
+    --panel-fab-recovery-right: 120px;
   }
 }
 
-/* 1024–1439（桌面）：top 从 27 收到 22。 */
+/* Desktop 1024–1439px */
 @media (min-width: 1024px) {
   :root {
-    --panel-fab-top: 22px;
-    --page-gutter: 32px;
+    --panel-fab-top: 84px;
+    --panel-fab-right: 31px;
+    --panel-fab-recovery-top: 13px;
+    --panel-fab-recovery-right: 280px;
   }
 }
 
-/* ≥1440（宽屏）：top 从 28 收到 24。 */
+/* Wide ≥1440px */
 @media (min-width: 1440px) {
   :root {
-    --panel-fab-top: 24px;
+    --panel-fab-top: 85px;
+    --panel-fab-right: 32px;
+    --panel-fab-recovery-top: 16px;
+    --panel-fab-recovery-right: 360px;
   }
 }
 
 /* FAB 以 .app-body 为定位祖先，永远落在 app-header 下方（header 高度不固定）。 */
 .app-body {
   position: relative;
-}
-
-/* 搜索框常驻、粘在 header 下方 */
-.planner-toolbar {
-  position: sticky;
-  top: var(--app-header-h);
-  z-index: 10;
-  background: var(--bg);
-  display: flex;
-  justify-content: flex-start;
-  padding: var(--space-2) 0 var(--space-3);
-  padding-right: var(--panel-fab-reserve);
 }
 
 /* 搜索框本体：宽度同时受"内容上限"和"可用宽度上限"两个约束。
@@ -88,7 +87,7 @@
 
 @media (min-width: 640px) {
   .app-main .search-results-bar {
-    max-width: min(260px, calc(100% - var(--panel-fab-reserve)));
+      max-width: min(260px, calc(100% - var(--panel-fab-reserve)));
   }
 }
 
@@ -98,19 +97,19 @@
   }
 }
 
-@media (min-width: 1024px) {
+@media (min-width: 900px) {
   .app-main .search-results-bar {
     max-width: min(800px, calc(100% - var(--panel-fab-reserve)));
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .app-main .search-results-bar {
     max-width: min(1000px, calc(100% - var(--panel-fab-reserve)));
   }
 }
 
-@media (min-width: 1536px) {
+@media (min-width: 1440px) {
   .app-main .search-results-bar {
     max-width: min(1200px, calc(100% - var(--panel-fab-reserve)));
   }
@@ -153,7 +152,7 @@
 }
 
 .movement-list-header {
-  margin-bottom: 22px;
+  margin-bottom: var(--space-5p5);
 }
 
 .movement-list-title {
@@ -165,13 +164,19 @@
 .movement-list-subtitle {
   color: var(--text-muted);
   font-size: 14px;
-  margin-top: 2px;
+  margin-top: var(--space-0p5);
 }
 
 .movement-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
   gap: var(--grid-gutter);
+}
+
+@media (min-width: 640px) {
+  .movement-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  }
 }
 
 .session-exercise-placeholder,
@@ -226,13 +231,20 @@
 
 .modal-overlay {
   align-items: center;
-  z-index: 50;
+  z-index: var(--z-modal);
   padding: var(--padding-lg);
 }
 
-.modal-overlay:has(.custom-exercise-modal) { z-index: 55; }
+.modal-overlay:has(.custom-exercise-modal) { z-index: var(--z-dialog); }
+
+.modal.is-closing {
+  animation: dialog-card-out 180ms ease-in both;
+}
 
 .modal {
+  position: relative;
+  z-index: 1;
+  animation: dialog-card-in 600ms var(--dialog-spring) both;
   width: 460px;
   max-width: 100%;
   max-height: 85vh;
@@ -281,17 +293,17 @@
   color: var(--text-strong);
   font-size: 14px;
   font-weight: 600;
-  margin: 0 0 10px;
+  margin: 0 0 var(--space-2p5);
 }
 
 .rename-confirm-actions {
   display: flex;
-  gap: 8px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
 .modal-footer {
-  padding: 12px 16px;
+  padding: var(--space-3) var(--space-4);
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: flex-end;
@@ -303,7 +315,7 @@
   color: var(--text-strong);
   font-size: 24px;
   font-weight: 700;
-  margin-bottom: 18px;
+  margin-bottom: var(--space-4p5);
 }
 
 .workouts-empty,
@@ -312,7 +324,7 @@
   background: var(--bg-elev);
   border: 1px dashed var(--border);
   border-radius: var(--r-md);
-  padding: 32px;
+  padding: var(--space-8);
   text-align: center;
 }
 
@@ -320,11 +332,11 @@
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--space-0p5);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 3px;
+  padding: var(--space-1);
 }
 
 .set-rir-group[style],
@@ -334,213 +346,21 @@
 }
 
 .rir-step {
-  flex: 0 0 26px;
+  flex: 0 0 var(--tap-min);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
   background: none;
   border: 0;
   color: var(--text-muted);
   font-size: 16px;
   font-weight: 800;
   line-height: 1;
-  padding: 4px 0;
+  padding: var(--space-1) 0;
   cursor: pointer;
   border-radius: 6px;
 }
 
 .rir-step:hover { color: var(--text-strong); background: var(--bg-elev); }
-
-/* ---------- RIR effort bottom-sheet (openGym-style) ---------- */
-
-.sheet-overlay.rir-sheet-overlay {
-  z-index: 60;
-  align-items: flex-end;
-  padding: 0;
-  animation: rir-sheet-fade 0.18s ease;
-}
-
-.sheet.rir-sheet {
-  width: min(520px, 100%);
-  max-height: 88dvh;
-  overflow-y: auto;
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-bottom: 0;
-  border-radius: 18px 18px 0 0;
-  padding: var(--padding-sm) var(--padding-md) calc(var(--padding-md) + env(safe-area-inset-bottom));
-  box-shadow: var(--shadow);
-  animation: rir-sheet-up 0.22s ease;
-}
-
-@media (min-width: 640px) {
-  .sheet-overlay.rir-sheet-overlay { align-items: center; padding: var(--padding-lg); }
-  .sheet.rir-sheet {
-    border-radius: 18px;
-    border-bottom: 1px solid var(--border);
-    max-height: calc(100dvh - 40px);
-    scrollbar-width: none;
-  }
-  .sheet.rir-sheet::-webkit-scrollbar { display: none; }
-}
-
-.rir-sheet .grab {
-  width: 40px;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--border);
-  margin: var(--space-1) auto var(--gap-sm);
-}
-
-.rir-sheet-title {
-  color: var(--text-strong);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  margin: 0;
-}
-
-.rir-sheet .muted { color: var(--text-muted); }
-
-.rir-sheet .small { font-size: 13px; line-height: 1.45; }
-
-.rir-sheet .list { list-style: none; margin: 0; padding: 0; }
-
-.rir-sheet .menu-list.effpick { display: flex; flex-direction: column; gap: var(--gap-sm); }
-
-.rir-sheet .menu-item {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-md);
-  width: 100%;
-  text-align: left;
-  background: var(--bg-hover);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: var(--padding-sm);
-  color: var(--text);
-  cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-
-.rir-sheet .menu-item:hover { border-color: var(--bc, var(--accent)); }
-
-.rir-sheet .menu-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.rir-sheet .menu-item.is-active {
-  border-color: var(--bc, var(--accent));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--bc, var(--accent)) 28%, transparent);
-}
-
-.rir-sheet .lrow-i {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.rir-sheet .effpick-n {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--bc, var(--accent));
-  border: 1.5px solid var(--bc, var(--accent));
-  background: color-mix(in srgb, var(--bc, var(--accent)) 14%, var(--bg-elev));
-}
-
-.rir-sheet .effpick-n-sm {
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.rir-sheet .grow { flex: 1; min-width: 0; }
-
-.rir-sheet .tt {
-  color: var(--text-strong);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-}
-
-.rir-sheet .menu-on { display: none; flex: none; color: var(--bc, var(--accent)); }
-
-.rir-sheet .menu-item.is-active .menu-on { display: inline-flex; }
-
-.rir-sheet .menu-on .icn {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.rir-sheet .effpick-free { cursor: default; }
-
-.rir-sheet .effpick-free:hover { border-color: var(--border); }
-
-.rir-sheet .stp.effcell-stp {
-  flex: none;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: var(--space-1);
-}
-
-.rir-sheet .effcell-stp button {
-  flex: 0 0 28px;
-  height: 28px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: none;
-  border: 0;
-  border-radius: var(--r-sm);
-  color: var(--text-muted);
-  cursor: pointer;
-}
-
-.rir-sheet .effcell-stp button:hover { color: var(--text-strong); background: var(--bg-hover); }
-
-.rir-sheet .effcell-stp .icn {
-  width: 15px;
-  height: 15px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.rir-sheet .effcell-stp .val { flex: 0 0 56px; display: flex; }
-
-.rir-sheet .effcell-stp .num {
-  width: 100%;
-  background: transparent;
-  border: 0;
-  color: var(--text-strong);
-  font-size: 14px;
-  font-weight: 700;
-  text-align: center;
-  padding: var(--space-1) var(--space-1);
-}
-
-.rir-sheet .effcell-stp .num:focus { outline: none; }
-
-.rir-sheet .effcell-stp .num::placeholder { color: var(--text-muted); }
-
-@keyframes rir-sheet-up {
-  from { transform: translateY(16px); opacity: 0.6; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-@keyframes rir-sheet-fade {
-  from { opacity: 0.6; }
-  to { opacity: 1; }
-}
 
 .effort-hist { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--gap-sm); }
 
@@ -623,11 +443,29 @@
 
 .auth-error {
   background: var(--danger-soft);
-  border: 1px solid var(--danger, #e5534b);
-  color: var(--danger, #e5534b);
+  border: 1px solid var(--danger);
+  color: var(--danger);
   border-radius: var(--r-sm);
   padding: var(--space-2) var(--space-3);
   font-size: 13px;
+  animation: auth-error-in 200ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-error {
+    animation: none;
+  }
+}
+
+@keyframes auth-error-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes toast-in {
@@ -641,7 +479,7 @@
   }
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1023px) {
   .tabbar-icon {
     display: inline-flex;
     align-items: center;
@@ -669,7 +507,7 @@
 
 .account-save { width: 100%; }
 
-@media (max-width: 640px) {
+@media (max-width: 639px) {
   .modal-overlay:has(.edit-workout-modal) { padding: 0; }
 }
 
@@ -677,18 +515,45 @@
 
 .balance-tabs { display: flex; gap: var(--gap-xs); flex-wrap: wrap; }
 
-.balance-tab { border: 1px solid var(--border); background: transparent; color: var(--text-muted); border-radius: 999px; padding: var(--space-1) var(--space-3); font-size: 13px; cursor: pointer; }
+.balance-tab { border: 1px solid var(--border); background: transparent; color: var(--text-muted); border-radius: 999px; padding: var(--space-1) var(--space-3); font-size: 13px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
 
 .balance-tab:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.balance-tab.is-active { font-weight: 700; }
+/* Active window tab: the same solid accent fill as a pressed target chip, plus
+   the same short jelly on selection, so the change is felt as well as seen.
+   Only the fill and the motion are borrowed — the tap target keeps its size. */
+.balance-tab.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  animation: balance-tab-jelly 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.balance-tab:active {
+  transform: scale(0.97);
+}
+
+@keyframes balance-tab-jelly {
+  0%   { transform: scale(1, 1); }
+  34%  { transform: scale(1.11, 0.93); }
+  64%  { transform: scale(0.98, 1.03); }
+  100% { transform: scale(1, 1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balance-tab.is-active,
+  .balance-tab:active {
+    animation: none;
+    transform: none;
+  }
+}
 
 .rir-toggle.is-on,
 .unit-toggle-button.is-selected,
-.balance-tab.is-active,
 .rest-toggle.is-on,
 .rest-preset.is-selected,
 .recent-tag.is-trained,
@@ -738,7 +603,6 @@
   overflow: hidden;
 }
 
-.primary-button,
 .save-button {
   background: var(--accent);
   color: var(--on-accent);
@@ -756,13 +620,61 @@
   border-radius: 999px;
 }
 
+/* Dialog motion: mask fades to 0.45 opacity while the card springs from
+   scale 0.8 to 1; closing fades both out and shrinks the card slightly. */
+@keyframes dialog-mask-in {
+  from { opacity: 0; }
+  to { opacity: 0.45; }
+}
+
+@keyframes dialog-mask-out {
+  to { opacity: 0; }
+}
+
+@keyframes dialog-card-in {
+  from { transform: scale(0.8); }
+  to { transform: scale(1); }
+}
+
+@keyframes dialog-card-out {
+  to { opacity: 0; transform: scale(0.96); }
+}
+
 .modal-overlay,
 .sheet-overlay.rir-sheet-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(8, 10, 13, 0.65);
   display: flex;
   justify-content: center;
+}
+
+.modal-overlay {
+  background: transparent;
+}
+
+/* Dim layer is a sibling of the card so the mask fade never composites the
+   card itself (opacity on an ancestor would make the whole panel see-through). */
+.modal-overlay-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 10, 13, 0.65);
+  pointer-events: none;
+  animation: dialog-mask-in 220ms ease-out both;
+}
+
+.modal-overlay-bg.is-closing {
+  animation: dialog-mask-out 180ms ease-in both;
+
+}
+
+.sheet-overlay.rir-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-panel);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
 }
 
 .session-exercise-header img,
@@ -786,13 +698,6 @@
   color: var(--text-muted);
   font-size: var(--font-size-overline);
   margin: 0;
-}
-
-.panel-tab.is-selected {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--text-strong);
-  box-shadow: inset var(--space-1) 0 0 var(--accent);
 }
 
 .account-card,

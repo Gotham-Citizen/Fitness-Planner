@@ -10,8 +10,8 @@
 .history-header {
   display: flex;
   align-items: center;
-  gap: 16px;
-  margin-bottom: 20px;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
 }
 
 .history-title {
@@ -23,7 +23,7 @@
 .history-list {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .history-card {
@@ -35,9 +35,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--text);
-  padding: 8px 8px 8px 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) 0;
 }
 
 .history-card-main {
@@ -47,7 +47,7 @@
   background: none;
   border: 0;
   color: inherit;
-  padding: 8px 0 8px 16px;
+  padding: var(--space-2) 0 var(--space-2) var(--space-4);
   text-align: left;
   cursor: pointer;
   border-radius: 8px;
@@ -60,7 +60,7 @@
 .history-card-info {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
 }
 
@@ -81,11 +81,11 @@
 
 .history-card-detail {
   border-top: 1px solid var(--border);
-  padding: 16px;
+  padding: var(--space-4);
 }
 
 .history-exercise {
-  margin-bottom: 14px;
+  margin-bottom: var(--space-3p5);
 }
 
 .history-exercise:last-child {
@@ -95,8 +95,8 @@
 .history-exercise-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 8px;
+  gap: var(--space-2p5);
+  margin-bottom: var(--space-2);
 }
 
 .history-exercise-header img {
@@ -114,14 +114,14 @@
 .history-sets {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .history-set-tag {
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 4px 10px;
+  padding: var(--space-1) var(--space-2p5);
   font-size: 13px;
   color: var(--text-muted);
 }

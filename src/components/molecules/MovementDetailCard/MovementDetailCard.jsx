@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 
+import { gifCoverUrl } from "../../../lib/api.js"
 import { exerciseName, mediaUrl, movementInstructions } from "../../../lib/muscles.js"
 import { normalizeLang } from "../../../utils/locale.js"
 
@@ -29,9 +30,7 @@ export const MovementDetailCard = ({ exercise, children }) => {
   // gif_url goes through mediaUrl so sub-path deployments (VITE_BASE) resolve
   // correctly; the worker's /api/gif-cover endpoint needs the absolute path.
   const gifUrl = exercise.gif_url ? mediaUrl(exercise.gif_url) : null
-  const imgSrc = gifUrl
-    ? `/api/gif-cover?url=${encodeURIComponent(gifUrl)}`
-    : null
+  const imgSrc = gifUrl ? gifCoverUrl(gifUrl) : null
 
   return (
     <article className="movement-detail-card">

@@ -5,14 +5,14 @@
 /* Inline sidebar variant is gone: the recovery panel is a fixed overlay
    drawer sliding in from the right, opened by its FAB — same mechanics as
    the exercise panel (.app-body > .exercise-panel). */
-.app-body > .recovery-panel {
+.recovery-panel {
   position: fixed;
   top: 0;
   right: 0;
   height: 100vh;
   height: 100dvh;
   width: min(86vw, 360px);
-  z-index: 60;
+  z-index: var(--z-panel);
   background: var(--bg-elev);
   border-left: 1px solid var(--border);
   padding: var(--space-4) var(--space-3) var(--space-10);
@@ -26,47 +26,32 @@
   border-radius: 18px 0 0 18px;
 }
 
-.app-body > .recovery-panel.is-drawer-open {
+.recovery-panel.is-drawer-open {
+  /* Right-anchored drawer: full viewport height so it covers the header and
+     the bottom tab bar, but stays on the right instead of stretching left. */
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  height: 100vh;
+  height: 100dvh;
+  /* z-index must exceed --z-header (20) and --z-tabbar (30); --z-panel is 60. */
+  z-index: var(--z-panel);
+  overflow: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
   transform: none;
   visibility: visible;
   box-shadow: var(--shadow);
 }
 
-@media (max-width: 900px) {
-  .app-body > .recovery-panel {
+@media (max-width: 899px) {
+  .recovery-panel {
     padding: var(--space-3) var(--space-3) calc(var(--space-5) + env(safe-area-inset-bottom));
   }
 }
 
-/* ---------- FAB 定位覆盖（RecoveryPanel 专用） ----------
-   优先级 0,4,0 高于 root.css 里 `.app-body.has-panel .panel-fab` 的 0,3,0，
-   无论两份 CSS 加载顺序如何，这套规则都会赢。
-   right 引用 --page-gutter，与 .app-main 的左右 padding 同源，
-   保证 FAB 右边缘与 .workout-list-card 右边缘严格对齐。 */
-
-.app-body.has-panel .panel-fab.panel-fab--recovery {
-  top: 17px;
-  right: var(--page-gutter);
-}
-
-@media (min-width: 640px) {
-  .app-body.has-panel .panel-fab.panel-fab--recovery {
-    top: 18px;
-    right: 30px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .app-body.has-panel .panel-fab.panel-fab--recovery {
-    top: 22px;
-  }
-}
-
-@media (min-width: 1440px) {
-  .app-body.has-panel .panel-fab.panel-fab--recovery {
-    top: 24px;
-  }
-}
+/* The FAB is positioned by the shared --panel-fab-recovery-* tokens in
+   App.css; this panel only owns the drawer geometry below. */
 
 .recovery-list {
   list-style: none;
@@ -138,8 +123,8 @@
 .recovery-badge.is-fatigued,
 .recovery-badge.is-fatigue {
   background: var(--fatigue-soft, var(--danger-soft));
-  border-color: var(--fatigue, var(--danger, #e5534b));
-  color: var(--fatigue, var(--danger, #e5534b));
+  border-color: var(--fatigue, var(--danger));
+  color: var(--fatigue, var(--danger));
 }
 
 .recovery-bar {
@@ -188,7 +173,7 @@
 
 .recovery-row.is-fatigued .recovery-bar-fill,
 .recovery-row.is-fatigue .recovery-bar-fill {
-  background: var(--fatigue, var(--danger, #e5534b));
+  background: var(--fatigue, var(--danger));
   background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.22) 0 6px, transparent 6px 12px);
 }
 
