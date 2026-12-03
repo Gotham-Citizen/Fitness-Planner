@@ -62,6 +62,11 @@ npx wrangler d1 create fitness-db
 npm run db:schema:remote
 npm run db:data:remote
 
+# Existing databases created before this change need the migrations instead of a schema reset:
+npm run db:migrate:remote   # 0001_pk_throw.sql
+npx wrangler d1 execute fitness-db --config server/wrangler.jsonc \
+  --remote --file=server/sql/migrations/0002_points_shop.sql
+
 npx wrangler secret put JWT_SECRET --config server/wrangler.jsonc
 # Monthly reports (1st of each month, 01:00 UTC) — both are Worker secrets:
 npx wrangler secret put RESEND_API_KEY --config server/wrangler.jsonc
@@ -119,7 +124,12 @@ npm run preview
 - **Recovery tracking** — per-target-muscle recovery state computed from your recent sessions, shown on the Workouts page
 - **Recent muscles** — recently viewed/trained targets resurface in the library's Recent tab, with "not explored yet" markers
 - **Bodyweight tracking** — weigh-ins with trend chart, target weight goal, and unit toggle (kg/lbs); the latest weigh-in mirrors to your profile
-- **Trilingual, themed, responsive** — English / 中文 / Español UI (browser detection, overridable per account), with curated Spanish names for the exercise catalog and localized preset workouts; dark/light themes and a mobile tab-bar layout
+- **Friends** — look someone up by email or friend code, send and answer requests, remove friends, and add a training partner in person with an invite link or a QR code (`qrcode` to generate, `jsqr` to scan from the camera or a picked image); pending requests and new invitations land live on the header badge
+- **PK duels** — challenge a friend, propose and counter-propose the exercises, ready up, train, then compare; scores are computed **server-side** from your logged sets against rank benchmarks, so a client cannot report a result it did not earn ([`docs/pk-scoring.md`](docs/pk-scoring.md))
+- **Points shop** — earn points from training (20 for the first session of the day, 5 per personal record, 1 for opening the shop) and spend them on throwable items (egg 2, tomato 3, cabbage 5, rose 5); every change is an append-only row in `point_events`
+- **Throwing** — send 1–10 of a redeemed item at an accepted friend; the projectile flies across the app, bursts on impact, and waits in their inbox until they open it — only the card being redeemed goes busy
+- **Realtime updates** — a Durable Object room plus short-lived websocket tickets push friend requests, PK invitations and progress, throws and balance changes to both sides without polling
+- **Trilingual, themed, responsive** — English / 中文 / Español UI (browser detection, overridable per account), with curated Spanish names for the exercise catalog and localized preset workouts; six themes (Azure, Ember, Forest, Violet, Rose, Night Iron) and a mobile tab-bar layout
 - **Zero tracking, locally bundled media** — no third-party trackers or external media CDN for the seed library; every GIF, thumbnail, and equipment photo is bundled locally (custom exercises may optionally reference a pasted GIF URL, decoded to a cover via `/api/gif-cover`)
 
 ## How It Works
@@ -174,6 +184,28 @@ npm run preview
 | POST | `/api/bodyweight` | Log a weigh-in `{ weight, unit, loggedAt }` |
 | DELETE | `/api/bodyweight/:id` | Delete a weigh-in |
 | PUT | `/api/bodyweight/goal` | Set a target weight |
+| GET | `/api/friends` | Accepted friends plus pending incoming/outgoing requests |
+| GET | `/api/friends/lookup?email=…` / `?code=…` | Profile card for an email or QR friend code before sending a request |
+| POST | `/api/friends/requests` | Send a friend request `{ email }` or `{ code }` |
+| POST | `/api/friends/requests/:id/accept` | Accept an incoming request |
+| DELETE | `/api/friends/requests/:id` | Decline a request, or cancel one you sent |
+| DELETE | `/api/friends/:id` | Remove a friend |
+| POST | `/api/pk/matches` | Challenge a friend `{ friendId }` |
+| GET | `/api/pk/matches` | Your matches, active and finished |
+| GET | `/api/pk/matches/:id` | One match with participants, proposals and scores |
+| DELETE | `/api/pk/matches/:id` | Drop a finished match from both sides' history |
+| POST | `/api/pk/matches/:id/respond` | Accept or decline the challenge `{ accept }` |
+| POST | `/api/pk/matches/:id/cancel` | Cancel a match you started |
+| POST | `/api/pk/matches/:id/exercises` | Propose an exercise `{ exerciseId }` |
+| POST | `/api/pk/matches/:id/exercises/:proposalId/respond` | Approve or reject a proposal `{ approve }` |
+| POST | `/api/pk/matches/:id/ready` | Mark yourself ready; the match starts when both are |
+| POST | `/api/pk/matches/:id/finish` | Submit your finished session `{ sessionId }` — the server scores it |
+| POST | `/api/throws` | Throw `{ toUserId, type, count, source?, matchId? }` at a friend, spending inventory |
+| GET | `/api/throws/inbox` | Throws waiting to be opened |
+| POST | `/api/throws/:id/played` | Mark a throw as opened |
+| GET | `/api/points` | Balance, throw inventory and shop costs |
+| POST | `/api/points/redeem` | Spend points on an item `{ type }` |
+| GET | `/api/realtime/ticket?room=…` | Short-lived ticket for the `/api/realtime` websocket upgrade |
 
 ## Tech Stack
 
@@ -183,6 +215,7 @@ npm run preview
 - **Vite** — dev server, proxy, and build tooling
 - **i18next + react-i18next** — full i18n (`en`/`zh`/`es`) with browser detection and per-account language; translations live in `src/utils/locales/{en,zh,es}/translation.js`
 - **pinyin-pro** — pinyin romanization so Chinese search also matches typed pinyin
+- **qrcode + jsqr** — friend invite QR codes, and scanning them from the camera or a picked image
 - **Atomic component architecture** — `src/components/` is layered atoms → molecules → organisms → templates, each with a barrel `index.js`
 - **Plain CSS** — co-located component stylesheets plus global theme variables in `src/index.css`
 - **ESLint flat config** — import sorting, React hooks, refresh, and simple-import-sort rules
@@ -190,11 +223,14 @@ npm run preview
 ### Backend / Infrastructure
 
 - **Express 5** — API routes, mounted on Cloudflare Workers (`nodejs_compat`) via `server/worker.js`
-- **Cloudflare D1** (SQLite) — exercises, custom exercises, users, workout lists, sessions, sets, weigh-ins (`server/sql/schema.sql`)
+- **Cloudflare D1** (SQLite) — exercises, custom exercises, users, workout lists, sessions, sets, weigh-ins, friendships, PK matches, throws and the points ledger (`server/sql/schema.sql`, migrations in `server/sql/migrations/`)
 - **jose** — JWT signing/verification (HS256) with the secret held server-side
 - **Web Crypto PBKDF2** — password hashing (100k iterations, SHA-256, per-user salt)
 - **imagescript** — decodes pasted GIF URLs into cached PNG covers (`/api/gif-cover`)
-- **Wrangler** — Workers/D1 CLI for local dev (Miniflare) and deployment
+- **Cloudflare Durable Objects** — one `RealtimeRoom` class (binding `PK_REALTIME`, migration tag `v1-pk-realtime`) fans PK, throw and friend events out to per-user and per-match rooms; browsers upgrade a short-lived `/api/realtime/ticket` against it
+- **Resend** — monthly report email sent from the Worker; the cron skips cleanly without `RESEND_API_KEY` / `REPORT_FROM_EMAIL`
+- **Cron triggers** — `0 3 * * 1` weekly demo reset and `0 1 1 * *` monthly report, branched on `controller.cron`
+- **Wrangler** — Workers/D1 CLI for local dev (Miniflare) and deployment (`^4.170.0`)
 - **GitHub Actions** — CI/CD pipeline to build and deploy to GitHub Pages
 
 ## Project Structure
@@ -204,6 +240,9 @@ npm run preview
 ├── vite.config.js                   # Vite config (/api dev proxy, VITE_BASE)
 ├── eslint.config.js                 # ESLint flat config
 ├── .env.example                     # Template for the optional .env values
+├── AGENTS.md                        # Agent conventions: component layers, tokens, verification
+├── docs/
+│   └── pk-scoring.md                # How PK sets are scored (server-side)
 ├── .github/workflows/
 │   └── deploy-pages.yml             # GitHub Actions: build + deploy to Pages
 ├── public/                          # Static media served as-is
@@ -220,17 +259,23 @@ npm run preview
 │   └── generate-test-data.mjs       # Emit server/sql/generated/test-data.sql (generated, gitignored)
 ├── shared/                          # Modules imported by BOTH client and server
 │   ├── normalize.js                 # Effort-scale / language / unit normalization
+│   ├── equipment.js                 # Equipment slugs/cards shared by client and server
 │   └── setRules.js                  # Set validity rules (weight-but-no-reps etc.)
 ├── server/
 │   ├── app.js                       # Express app: CORS, auth, all API routes
 │   ├── worker.js                    # Cloudflare Workers entry point
-│   ├── db.js                        # D1 repository (users, exercises, lists, sessions, weigh-ins)
+│   ├── db.js                        # D1 repository (users, exercises, lists, sessions, weigh-ins, friends, PK, throws, points)
+│   ├── realtime.js                  # RealtimeRoom Durable Object + websocket ticket upgrade
+│   ├── pkScoring.js                 # Server-side PK scoring against rank benchmarks
+│   ├── email.js                     # Resend client for the monthly report
+│   ├── reporting.js                 # Monthly report aggregation + monthly_report_log dedupe
 │   ├── auth.js                      # PBKDF2 hashing + JWT create/verify (jose)
 │   ├── authMiddleware.js            # requireAuth / optionalAuth guards
 │   ├── validate.js                  # Email / gender / number validation
 │   ├── curated/                     # Tracked curated localized names (exercise-names-es.json)
 │   ├── sql/
 │   │   ├── schema.sql               # D1 schema (destructive reset — fresh databases only)
+│   │   ├── migrations/              # 0001_pk_throw.sql + 0002_points_shop.sql for existing databases
 │   │   └── generated/               # Generated seed.sql + test-data.sql (gitignored)
 │   ├── wrangler.jsonc               # Worker config (assets, D1 binding, nodejs_compat)
 │   ├── .dev.vars                    # Local secrets (gitignored) — JWT_SECRET
@@ -238,6 +283,7 @@ npm run preview
 └── src/
     ├── main.jsx                     # React mount point
     ├── index.css                    # Global styles + theme variables
+    ├── styles/                      # Shared stylesheets (wheel-sheet.css for the day/rest wheels)
     ├── app/                         # Thin page shells — one folder per view
     │   ├── App.jsx                  # Root state machine: auth, lists, sessions, navigation
     │   ├── HomePage/                # Landing dashboard + search entry + schedule surfacing
@@ -253,16 +299,25 @@ npm run preview
     │   ├── PlanSchedulePage/        # Weekly plan schedule editor
     │   ├── AccountPage/             # Profile settings (questionnaire, schedule, timer alerts)
     │   ├── AuthPage/                # Login / signup (with onboarding questionnaire)
-    │   └── TimerAlertsPage/         # Rest-timer alert settings
+    │   ├── TimerAlertsPage/         # Rest-timer alert settings
+    │   ├── FriendsPage/             # Friends, requests, PK invitations, throw inbox
+    │   ├── AddFriendPage/           # Email / friend-code / QR add-a-friend flow
+    │   ├── PkPage/                  # PK match: proposals, ready-up, live progress
+    │   ├── PkHistoryPage/           # Active and past PK matches
+    │   ├── PkResultPage/            # Match result breakdown (server-scored)
+    │   └── PointsShopPage/          # Points balance, shop and throw inventory
     ├── components/
     │   ├── atoms/                   # Single-purpose UI (Button, TextInput, LineChart,
-    │   │                            #   EquipmentImage, ThemeToggle, SegmentedToggle, …)
+    │   │                            #   EquipmentImage, ThemeToggle, SegmentedToggle, SegSelection, PagePush, Toast, …)
     │   ├── molecules/               # Atom combos (SearchBar, RestTimer, ExerciseBrowser,
-    │   │                            #   CustomExerciseForm, MuscleBodyMap, WeighInsModal, …)
+    │   │                            #   CustomExerciseForm, MuscleBodyMap, WeighInsModal, QrScanner,
+    │   │                            #   FriendRow, ThrowItemButtons, …)
     │   ├── organisms/               # Full views (ExerciseLibrary, MovementDetail,
-    │   │                            #   WorkoutSessionView, StructuralBalance, RecoveryPanel, …)
+    │   │                            #   WorkoutSessionView, StructuralBalance, RecoveryPanel,
+    │   │                            #   FriendsView, PkMatchView, PointsShopView, ThrowHitOverlay, …)
     │   └── templates/               # Page shells (AppShell, AuthTemplate, PlannerTemplate, …)
-    ├── hooks/                       # Reusable hooks (drawer, drag reorder, scroll memory, …)
+    ├── hooks/                       # Reusable hooks (drawer, drag reorder, scroll memory, friends,
+    │                                #   PK, realtime rooms, throws, in-view count-up, …)
     ├── lib/                         # Domain logic (pure modules, unit-testable)
     │   ├── api.js                   # API client (fetch + cookie session + CSRF token + same-origin or VITE_API_BASE)
     │   ├── muscles.js               # Hierarchy builders, search (en/zh/pinyin), media URLs
@@ -273,6 +328,8 @@ npm run preview
     │   │                            #   strength.js, build.js, slim.js, endurance.js, focus.js,
     │   │                            #   index.js (resolution, grouping, localization, payloads)
     │   ├── equipmentGroups.js       # Canonical equipment grouping (23 cards, "Other" bucket)
+    │   ├── throwItems.js            # Throw catalogue + per-throw limits (same rules as the server)
+    │   ├── morph.js                 # Shared-element morph helpers for page transitions
     │   ├── effort.js                # RIR/RPE conversion + effort statistics
     │   ├── ranks.js                 # Iron→Challenger rank tables (StrengthLevel-calibrated)
     │   ├── onerm.js                 # Estimated 1RM formulas (Epley, Brzycki, etc.)
@@ -299,6 +356,10 @@ npm run preview
         ├── i18n.js                  # i18next setup (en/zh/es) + language persistence
         ├── locale.js                # App language → Intl locale mapping
         ├── themes.js                # Theme tokens
+        ├── spring.js                # Spring/lerp helpers for the motion layer
+        ├── friendInvite.js          # Invite link + friend-code payload helpers
+        ├── throwBurst.js            # Impact burst for thrown items
+        ├── throwFlight.js           # Projectile flight path for thrown items
         ├── format.js                # Number/date formatting
         ├── validation.js            # Client-side form validation
         └── locales/
@@ -410,8 +471,18 @@ Key tables (see `server/sql/schema.sql` for full DDL):
 | `workout_sessions` | Completed sessions (snapshot of list name + bodyweight at training time) |
 | `workout_session_sets` | Individual sets with reps, weight, unit, RIR, effort_scale |
 | `bodyweight_log` | Weigh-in history with unit and timestamp |
+| `friendships` | Friend links: `pending` requests (requester → addressee) and `accepted` pairs, plus the per-user `friend_code` used by email and QR lookup |
+| `monthly_report_log` | One row per user per report month, so a retried cron never emails the same month twice |
+| `pk_matches` | A PK between two friends: status, chosen exercises, stored result `{ winnerId, reason }`, timings |
+| `pk_participants` | Match membership, ready/finish state and each side's submitted session |
+| `pk_exercise_proposals` | Exercise proposals and counter-proposals waiting on the other side's approval |
+| `throws` | Thrown items with sender name, type, count and `played_at` for the recipient's inbox |
+| `realtime_tickets` | Short-lived websocket tickets bound to a user and room, with an expiry |
+| `point_accounts` | Current points balance per user (the ledger lives in `point_events`) |
+| `point_events` | Append-only points ledger: daily session, personal records, shop visits, redemptions |
+| `user_throw_items` | Throw inventory per user and item type, spent when a throw is sent |
 
-Indexes support common query patterns: exercises by category/target/user, workout lists by user, sessions by list, sets by session/exercise, weigh-ins by user+date.
+Indexes support common query patterns: exercises by category/target/user, workout lists by user, sessions by list, sets by session/exercise, weigh-ins by user+date, friendships by addressee, PK participants and proposals by user/match, the throw inbox and daily-quota lookups, realtime ticket expiry, and point events by user+date.
 
 ## Security Note
 
