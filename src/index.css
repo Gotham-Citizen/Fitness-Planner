@@ -626,6 +626,68 @@ button {
   outline-offset: 2px;
 }
 
+/* --- Gesture page turn (SwipeTabs + SwipeSwitch) --- */
+/* The surface stretches along the drag axis and thins across it while the
+   finger moves; the shared spring retracts it, and the spring's overshoot
+   becomes the small squash that closes the movement. `--swipe-dx`,
+   `--swipe-stretch` and `--swipe-origin` are written per frame by the
+   gesture components. */
+.swipe-surface {
+  transform: translate3d(calc(var(--swipe-dx, 0px) * var(--swipe-follow, 1)), 0, 0)
+    scaleX(calc(1 + var(--swipe-stretch, 0)))
+    scaleY(calc(1 - var(--swipe-stretch, 0) * 0.5));
+  transform-origin: var(--swipe-origin, center center);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-surface {
+    transform: translate3d(calc(var(--swipe-dx, 0px) * var(--swipe-follow, 1)), 0, 0);
+  }
+}
+
+/* Labels crossfade with the same progress: `--d` is a label's slot distance
+   from the active item and `--swipe-p` the gesture (−1 → 1 per slot), so the
+   nearest label carries the accent ink and the heavier weight while the one
+   being left falls back to muted. The middle of the drag is the blend. */
+[data-swipe-labels] {
+  --swipe-p: 0;
+}
+
+.mobile-tabbar[data-swipe-labels] {
+  --swipe-p: var(--tabbar-swipe-p, 0);
+}
+
+[data-swipe-labels] [data-swipe-label] {
+  --swipe-near: clamp(0, calc(1 - max(var(--d, 0) - var(--swipe-p, 0), var(--swipe-p, 0) - var(--d, 0))), 1);
+}
+
+.mobile-tabbar[data-swipe-labels] .tabbar-button {
+  color: color-mix(in srgb, var(--text-muted), var(--accent) calc(var(--swipe-near, 0) * 100%));
+}
+
+.mobile-tabbar[data-swipe-labels] .tabbar-label {
+  font-weight: calc(600 + var(--swipe-near, 0) * 200);
+}
+
+[data-swipe-labels] .seg button[data-swipe-label] {
+  color: color-mix(in srgb, var(--text-muted), var(--seg-sel-ink) calc(var(--swipe-near, 0) * 100%));
+  font-weight: calc(500 + var(--swipe-near, 0) * 200);
+}
+
+/* The selected pill rides the gesture, so it lands with its label instead of
+   waiting for the switch to commit. */
+[data-swipe-labels] .seg-sel {
+  transform: translateX(calc(var(--seg-x, 0px) + var(--swipe-p, 0) * var(--seg-w, 0px)));
+}
+
+/* Horizontal rails keep their own sideways pan inside a pan-y swipe wrapper. */
+.page-carousel-track,
+.metric-card-actions,
+.header-nav,
+.programs-tabs-track {
+  touch-action: pan-x;
+}
+
 @media (min-width: 360px) {
   .seg button {
     padding-inline: clamp(var(--space-1), 1.5vw, var(--space-2p5));
