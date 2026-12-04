@@ -56,9 +56,12 @@ export const BodyweightCard = ({
   const points = useMemo(() => weighInPoints(weighIns, unit), [weighIns, unit])
   const windowed = useMemo(() => pointsInRange(points, range), [points, range])
   const current = points.length ? points[points.length - 1] : null
-  // Data awakening: the run starts when the card is scrolled into view.
+  // Data awakening: the run starts when the card is scrolled into view, and
+  // opens on the 40 kg floor (88.2 lb) instead of zero — a bodyweight figure
+  // climbing out of 0 reads as a glitch, and nobody on the card is lighter.
   const [cardRef, awake] = useInView()
-  const currentCount = useCountUp(current?.y ?? 0, { duration: 950, delay: 160, start: awake })
+  const countFloor = fromKg(40, unit) ?? 0
+  const currentCount = useCountUp(current?.y ?? 0, { from: countFloor, duration: 950, delay: 160, start: awake })
   const groups = useMemo(() => weeklyGroups(weighIns, unit), [weighIns, unit])
   // Week-over-week change of the current week's average (null until 2 weeks).
   const change = groups.length > 0 ? groups[0].delta : null
