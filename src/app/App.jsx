@@ -75,6 +75,14 @@ const AUTH_REQUIRED_NAV = ["workouts", "journal", "balance"]
 // carries on from exercises to programs and the next one on to Workouts.
 const SWIPE_TAB_ORDER = ["home", "planner", "planner-programs", "workouts", "journal", "balance"]
 const SWIPE_PLANNER_MODES = { planner: "exercises", "planner-programs": "programs" }
+// Pages that live inside a bottom tab swipe as well: a drill-down (a workout's
+// sessions, personal records, structural balance, …) still turns to the
+// neighbouring tab one step at a time instead of swallowing the gesture.
+const SWIPE_TAB_VIEWS = [
+  "home", "planner", "workouts", "session", "summary", "history",
+  "history-summary", "pk-result", "journal", "personal-records",
+  "workout-history", "balance", "structural-balance",
+]
 const JOURNAL_TAB_VIEWS = ["journal", "personal-records", "workout-history"]
 const WORKOUT_TAB_VIEWS = ["workouts", "session", "summary", "history", "history-summary", "pk-result"]
 const BALANCE_TAB_VIEWS = ["balance", "structural-balance"]
@@ -998,10 +1006,15 @@ export const App = () => {
 
   const homeInactiveReaction = inactiveNudge && inactiveNudge.userId === user?.id ? inactiveNudge.reaction : null
 
-  // Swiping between pages only makes sense on the five top-level tabs, never
-  // over a drill-down, the auth gate or the meme page.
-  const swipeSlide = activeView === "planner" && plannerTab === "programs" ? "planner-programs" : activeView
-  const swipeTabIndex = SWIPE_TAB_ORDER.indexOf(swipeSlide)
+  // Swiping walks the bottom tabs, one page per swipe. A drill-down borrows
+  // its tab's position (the same owner the tab bar highlights), so the gesture
+  // never dies on a sub-page; the auth gate, the meme page and the standalone
+  // pages (account, friends, shop …) keep it off.
+  const swipeOwner = activeView === "streak"
+    ? streakTab
+    : SWIPE_TAB_VIEWS.includes(activeView) ? tabId : null
+  const swipeSlide = swipeOwner === "planner" && plannerTab === "programs" ? "planner-programs" : swipeOwner
+  const swipeTabIndex = swipeSlide ? SWIPE_TAB_ORDER.indexOf(swipeSlide) : -1
   const swipeTabsEnabled = swipeTabIndex >= 0
     && !selectedExercise
     && !showAuthGate
@@ -1010,6 +1023,7 @@ export const App = () => {
   const body = (
     <SwipeTabs
       enabled={swipeTabsEnabled}
+      backEdge={canSwipeBack}
       tabs={SWIPE_TAB_ORDER}
       activeIndex={swipeTabIndex}
       onNavigate={guardedSwipeNavigate}
