@@ -3,12 +3,12 @@
 # Fitness Planner
 
 A full-stack workout planner built around a 1,324-exercise library. Browse movements by body part → target muscle, watch animated demos, build named workout lists, log live sessions with a rest timer, and track recovery, bodyweight, and strength-balance analytics. English, Chinese, and Spanish UI.
-[![Demo](https://gotham-citizen.github.io/Fitness-Planner/media/demo.gif)](https://gotham-citizen.github.io/Fitness-Planner/)
+[![Demo](https://fitness-planner.fit/media/demo.gif)](https://fitness-planner.fit/)
 
 ## ▶️ Live Demo
 
-<a href="https://gotham-citizen.github.io/Fitness-Planner/">
-  <img src="https://gotham-citizen.github.io/Fitness-Planner/media/demo.png" alt="Fitness Planner Screenshot" width="600">
+<a href="https://fitness-planner.fit/">
+  <img src="https://fitness-planner.fit/media/demo.png" alt="Fitness Planner Screenshot" width="600">
 </a>
 
 Click the link to try it! The deployed frontend talks to a live [Cloudflare Worker](https://fitness-planner.myenglishnameisbennie.workers.dev/api/health) API backed by Cloudflare D1. Browse the exercise library as a guest, or create an account to build workout lists, log sessions, and track your progress.
@@ -90,9 +90,9 @@ GitHub Pages is static-only, so the API stays on Cloudflare Workers:
 1. Deploy the Worker first (above) and note its URL, e.g. `https://fitness-planner.<your-subdomain>.workers.dev`.
 2. Push the repo to GitHub and add a repository **Variable** named `VITE_API_BASE` set to that Worker URL.
 3. In **Settings → Pages**, set Source to **"GitHub Actions"**.
-4. Push to `main`. The [deploy workflow](.github/workflows/deploy-pages.yml) builds with `VITE_BASE=/<repo-name>/` and `VITE_API_BASE`, then publishes `dist/`.
+4. Push to `main`. The [deploy workflow](.github/workflows/deploy-pages.yml) builds from the domain root (base `/`, as `vite.config.js` defaults to) with `VITE_API_BASE`, then publishes `dist/`. `public/CNAME` pins the custom domain on every deploy; a project site at `https://<user>.github.io/<repo>/` would instead need `VITE_BASE=/<repo-name>/`.
 
-Cross-origin calls require an exact `CORS_ORIGIN` allowlist on the Worker (no wildcards — browsers send `Origin` without a path), `SESSION_SAME_SITE=None`, and `PUBLIC_API_ORIGIN` set to the Worker URL. Browser calls send credentials and replay the CSRF token from `/api/auth/csrf` in `X-CSRF-Token`. Cross-site cookies are emitted as `SameSite=None; Secure; Partitioned` (CHIPS) so browsers keep them across the GitHub Pages → Worker boundary. **Redeploy the Worker** after changing any of these vars — the Pages workflow only builds the frontend. If a login still returns `CSRF token missing or invalid`, check in DevTools that `fitplan_csrf` is stored and attached to the login request.
+Cross-origin calls require an exact `CORS_ORIGIN` allowlist on the Worker — comma-separated origins, no wildcards, browsers send `Origin` without a path (this repo lists both `https://gotham-citizen.github.io` and `https://fitness-planner.fit`) — plus `SESSION_SAME_SITE=None` and `PUBLIC_API_ORIGIN` set to the Worker URL. Browser calls send credentials and replay the CSRF token from `/api/auth/csrf` in `X-CSRF-Token`. Cross-site cookies are emitted as `SameSite=None; Secure; Partitioned` (CHIPS) so browsers keep them across the GitHub Pages → Worker boundary. **Redeploy the Worker** after changing any of these vars — the Pages workflow only builds the frontend. If a login still returns `CSRF token missing or invalid`, check in DevTools that `fitplan_csrf` is stored and attached to the login request.
 
 ### Build for Production
 

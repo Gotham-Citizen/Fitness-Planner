@@ -36,8 +36,10 @@ jobs:
       - name: Build site
         run: npm run build
         env:
-          # SPA subpath for GitHub Pages project sites: /<repo-name>/
-          VITE_BASE: /${{ github.event.repository.name }}/
+          # The Pages site is served from the custom domain root
+          # (fitness-planner.fit, fixed by public/CNAME), so vite.config.js's
+          # "/" base is correct. Do not set VITE_BASE here: a "/<repo-name>/"
+          # prefix makes every asset 404 under the custom domain.
           # Absolute URL of the deployed API Worker. Frontend fetches /api from
           # this origin. Set it as a repo Variable or Secret, e.g.
           # https://fitness-planner.<your-subdomain>.workers.dev
