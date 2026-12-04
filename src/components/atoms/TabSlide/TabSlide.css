@@ -1,4 +1,12 @@
 .tab-slide {
+  /* In-page tab groups only: the panels nudge a short way and cross-fade, so
+     the switch reads as a local change instead of a page turn (SwipeTabs
+     travels a full width). Capped in px as well as scaled by width: 22% of a
+     wide panel was still a long slide, and every card inside travelled with
+     it. */
+  --tab-slide-dist: min(6%, 40px);
+  /* Keep in step with SLIDE_MS in TabSlide.jsx. */
+  --tab-slide-ms: 320ms;
   display: grid;
   min-width: 0;
   overflow-x: clip;
@@ -16,39 +24,47 @@
 }
 
 .tab-slide-layer.is-enter[data-dir="1"] {
-  animation: tab-slide-in-next 525ms var(--tab-spring) both;
+  animation: tab-slide-in-next var(--tab-slide-ms) var(--tab-spring) both;
 }
 
 .tab-slide-layer.is-exit[data-dir="1"] {
-  animation: tab-slide-out-next 525ms var(--tab-spring) both;
+  animation: tab-slide-out-next var(--tab-slide-ms) var(--tab-spring) both;
 }
 
 .tab-slide-layer.is-enter[data-dir="-1"] {
-  animation: tab-slide-in-prev 525ms var(--tab-spring) both;
+  animation: tab-slide-in-prev var(--tab-slide-ms) var(--tab-spring) both;
 }
 
 .tab-slide-layer.is-exit[data-dir="-1"] {
-  animation: tab-slide-out-prev 525ms var(--tab-spring) both;
+  animation: tab-slide-out-prev var(--tab-slide-ms) var(--tab-spring) both;
 }
 
 @keyframes tab-slide-in-next {
-  from { transform: translateX(100%); }
-  to   { transform: translateX(0); }
+  from { transform: translateX(var(--tab-slide-dist)); opacity: 0.8; }
+  to   { transform: translateX(0); opacity: 1; }
 }
 
 @keyframes tab-slide-out-next {
-  from { transform: translateX(0); }
-  to   { transform: translateX(-100%); }
+  from { transform: translateX(0); opacity: 1; }
+  to   { transform: translateX(calc(var(--tab-slide-dist) * -1)); opacity: 0; }
 }
 
 @keyframes tab-slide-in-prev {
-  from { transform: translateX(-100%); }
-  to   { transform: translateX(0); }
+  from { transform: translateX(calc(var(--tab-slide-dist) * -1)); opacity: 0.8; }
+  to   { transform: translateX(0); opacity: 1; }
 }
 
 @keyframes tab-slide-out-prev {
-  from { transform: translateX(0); }
-  to   { transform: translateX(100%); }
+  from { transform: translateX(0); opacity: 1; }
+  to   { transform: translateX(var(--tab-slide-dist)); opacity: 0; }
+}
+
+/* A panel switching in place does not restage its content: the cards' own
+   entry rise (StaggeredEntry, MovementCard) would stack on top of the nudge
+   and make a local switch feel like a second, competing page move. */
+.tab-slide-layer.is-enter .staggered-entry,
+.tab-slide-layer.is-enter .movement-card {
+  animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
