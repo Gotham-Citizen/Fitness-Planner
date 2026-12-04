@@ -70,12 +70,44 @@ export const startsInHorizontalScroller = (target) => {
   let el = target instanceof Element ? target : null
   while (el && el !== document.body && el !== document.documentElement) {
     if (typeof el.scrollWidth === "number" && el.scrollWidth > el.clientWidth + 2) {
-      const overflowX = getComputedStyle(el).overflowX
-      if (overflowX === "auto" || overflowX === "scroll") return true
+      const { overflowX, overflowY } = getComputedStyle(el)
+      if (overflowX === "auto" || overflowX === "scroll") {
+        // A box that scrolls vertically is the page column, not a rail: it can
+        // report a few pixels of stray inline overflow, and treating that as a
+        // rail used to swallow every swipe on the page it belongs to.
+        const scrollsVertically = (overflowY === "auto" || overflowY === "scroll")
+          && el.scrollHeight > el.clientHeight + 2
+        if (!scrollsVertically) return true
+      }
     }
     el = el.parentElement
   }
   return false
+}
+
+// A burst that pauses longer than this has ended; the next events start a new
+// one.
+export const WHEEL_BURST_GAP_MS = 160
+
+/**
+ * Trackpad start travel for a burst of wheel events.
+ *
+ * A two-finger swipe ramps in with a run of 1–3px events, so testing the start
+ * threshold against a single event threw the beginning of the gesture away and
+ * the surface only answered once the hand had already travelled — which reads
+ * as a late swipe. This accumulates the burst and returns the sideways travel
+ * once the direction is clearly horizontal, or 0 while it is still undecided.
+ */
+export const wheelStartTravel = (acc, { dx, dy, now, startPx, bias }) => {
+  if (!acc.at || now - acc.at > WHEEL_BURST_GAP_MS) {
+    acc.dx = 0
+    acc.dy = 0
+  }
+  acc.dx += dx
+  acc.dy += dy
+  acc.at = now
+  if (Math.abs(acc.dx) < startPx || Math.abs(acc.dx) <= Math.abs(acc.dy) * bias) return 0
+  return acc.dx
 }
 
 /** Drag progress in pages: 1 means "one page toward the next". */
