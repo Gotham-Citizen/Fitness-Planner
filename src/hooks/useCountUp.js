@@ -13,15 +13,18 @@ const prefersReducedMotion = () => (
 )
 
 /**
- * Counts a displayed number from 0 up to `target` with ease-out, so a metric
- * "wakes up" when its card enters the page. The value lands exactly on
- * `target` and stays there. Non-finite targets settle at 0 (callers show a
- * placeholder instead) and reduced-motion users get the final value at once.
- * Pass `start: false` to hold the count until the card is scrolled into view.
+ * Counts a displayed number from `from` (0 by default) up to `target` with
+ * ease-out, so a metric "wakes up" when its card enters the page. The value
+ * lands exactly on `target` and stays there. Non-finite targets settle at 0
+ * (callers show a placeholder instead) and reduced-motion users get the final
+ * value at once. Pass `start: false` to hold the count until the card is
+ * scrolled into view, and `from` to open the count on a realistic floor
+ * instead of zero (bodyweight starts at 40 kg).
  */
-export const useCountUp = (target, { duration = DEFAULT_DURATION, delay = 0, start = true } = {}) => {
+export const useCountUp = (target, { duration = DEFAULT_DURATION, delay = 0, start = true, from = 0 } = {}) => {
   const to = Number.isFinite(target) ? target : 0
-  const [value, setValue] = useState(0)
+  const base = Number.isFinite(from) ? from : 0
+  const [value, setValue] = useState(base)
 
   useEffect(() => {
     if (!start) return undefined
@@ -34,7 +37,7 @@ export const useCountUp = (target, { duration = DEFAULT_DURATION, delay = 0, sta
     const tick = (now) => {
       if (!beginAt) beginAt = now
       const t = Math.min(1, (now - beginAt) / duration)
-      setValue(to * easeOutCubic(t))
+      setValue(base + (to - base) * easeOutCubic(t))
       if (t < 1) raf = requestAnimationFrame(tick)
     }
     const kick = window.setTimeout(() => {
@@ -44,7 +47,7 @@ export const useCountUp = (target, { duration = DEFAULT_DURATION, delay = 0, sta
       window.clearTimeout(kick)
       cancelAnimationFrame(raf)
     }
-  }, [to, duration, delay, start])
+  }, [to, base, duration, delay, start])
 
   return value
 }
