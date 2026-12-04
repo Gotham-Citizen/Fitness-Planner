@@ -95,6 +95,9 @@ const clampIndex = (n, max) => Math.min(max, Math.max(0, n))
 
 export const MobileTabBar = ({ active, onNavigate }) => {
   const { t } = useTranslation()
+  // -1 when the current view is not one of the five tabs (friends, a drill-
+  // down, the auth gate): no label is "near", so the gradient stays off.
+  const activeIndex = TABS.findIndex((tab) => tab.id === active)
   const tabsRef = useRef([])
   const barRef = useRef(null)
   const dragRef = useRef(null)
@@ -178,6 +181,7 @@ export const MobileTabBar = ({ active, onNavigate }) => {
     <nav
       ref={barRef}
       className="mobile-tabbar"
+      data-swipe-labels=""
       role="tablist"
       aria-label={t("common.primary")}
       onPointerDown={handlePointerDown}
@@ -194,6 +198,8 @@ export const MobileTabBar = ({ active, onNavigate }) => {
             type="button"
             role="tab"
             className={`tabbar-button${isSelected ? " is-active" : ""}`}
+            data-swipe-label=""
+            style={{ "--d": activeIndex < 0 ? 99 : index - activeIndex }}
             aria-selected={isSelected}
             id={`tab-${tab.id}`}
             tabIndex={isSelected ? 0 : -1}
