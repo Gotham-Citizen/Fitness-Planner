@@ -480,6 +480,13 @@ small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-hei
   box-sizing: border-box;
 }
 
+/* Two-finger horizontal swipes belong to the app's page turn. Without this
+   the browser can read one as its own back/forward gesture where the pointer
+   sits outside the page scroller (the header and the bottom tab bar). */
+html {
+  overscroll-behavior-x: none;
+}
+
 body {
   margin: 0;
   background: var(--bg);

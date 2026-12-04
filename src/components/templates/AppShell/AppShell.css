@@ -20,6 +20,17 @@
   padding: var(--container-padding-tablet) var(--container-padding-mobile);
   padding-bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom));
   overflow-y: auto;
+  /* No sideways scrolling for the page itself: a few stray pixels of inline
+     overflow used to make this a horizontal scroll container, which both
+     blocked the swipe and let the browser pan the page a little. */
+  overflow-x: clip;
+  /* The page turn's `touch-action: pan-y` lives on `.swipe-tabs`, but the
+     browser only looks at the touched element and its ancestors up to the
+     nearest scroll container — this one. Without the value here a horizontal
+     drag inside the page stayed the browser's, so it could start a sideways
+     pan and cancel the pointer mid-swipe (the "sometimes it won't swipe" bug).
+     Horizontal rails stay pan-x on their own boxes, which sit closer. */
+  touch-action: pan-y;
   /* The page scrolls inside this <main>, not the window, so the one scrollbar
      lives here — inside the reading column rather than at the window edge.
      Chromium/WebKit paint it with the global ::-webkit-scrollbar defaults in
@@ -28,8 +39,10 @@
      Chromium then drops every ::-webkit-scrollbar rule and falls back to
      Windows' native bar with stepper arrows. */
   /* The touch bounce is handled in JS; keep the browser's own rubber band
-     from fighting it on iOS. */
-  overscroll-behavior-y: contain;
+     from fighting it on iOS. The inline axis is `contain` too, so a two-finger
+     horizontal swipe is never chained up into the browser's own back/forward
+     gesture instead of the page turn. */
+  overscroll-behavior: contain;
 }
 
 /* Firefox has no ::-webkit-scrollbar, so it gets the standard properties.
