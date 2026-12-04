@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react"
 
 import "./TabSlide.css"
 
-const SLIDE_MS = 530
+// Keep in step with --tab-slide-ms in TabSlide.css.
+const SLIDE_MS = 340
 
 /**
  * Directional horizontal slide transition for tabbed content panels.
