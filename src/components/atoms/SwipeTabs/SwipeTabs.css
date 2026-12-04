@@ -25,3 +25,11 @@
   flex-direction: column;
   will-change: transform;
 }
+
+/* Above 900px the gesture is off, so sideways pans belong to the browser
+   again (pen and touch laptops still scroll rails that way). */
+@media (min-width: 900px) {
+  .swipe-tabs {
+    touch-action: auto;
+  }
+}

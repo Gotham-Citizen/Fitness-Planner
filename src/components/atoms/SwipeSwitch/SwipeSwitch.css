@@ -1,0 +1,24 @@
+/* SwipeSwitch — gesture page turn for an in-page tab group.
+   Only the vertical pan is native: sideways drags belong to the gesture, and
+   the labels inside interpolate with `--swipe-p` (written by the component). */
+
+.swipe-switch {
+  position: relative;
+  min-width: 0;
+  /* The wrapper sits between members that used to be siblings (the `.seg`
+     tablist and its slide panel), so it has to reproduce the parent's spacing
+     instead of collapsing it: same column rhythm, same gap, and margins the
+     children already carry (e.g. `.planner-mode-tabs`) still work. */
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+  touch-action: pan-y;
+}
+
+/* Above 900px the gesture is off, so horizontal panning goes back to the
+   browser (touch laptops, pens). */
+@media (min-width: 900px) {
+  .swipe-switch {
+    touch-action: auto;
+  }
+}

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { useScrollMemory } from "../../hooks/index.js"
 
-import { JellyRadio, SegSelection, TabSlide } from "../../components/atoms/index.js"
+import { JellyRadio, SegSelection, SwipeSwitch, TabSlide } from "../../components/atoms/index.js"
 import { OptionPickerSheet, SearchBar } from "../../components/molecules/index.js"
 import { AllExercisesView, CategoryMovementList, EquipmentMovementList, ExerciseLibrary, MovementList, ProgramsView, SearchResults } from "../../components/organisms/index.js"
 import { PlannerTemplate } from "../../components/templates/index.js"
@@ -433,6 +433,8 @@ export const PlannerPage = ({
         type="button"
         role="tab"
         aria-selected={activeTab === "exercises"}
+        data-swipe-label=""
+        style={{ "--d": -activeIndex }}
         className={activeTab === "exercises" ? "on" : ""}
         onClick={() => onTabChange("exercises")}
       >
@@ -442,6 +444,8 @@ export const PlannerPage = ({
         type="button"
         role="tab"
         aria-selected={activeTab === "programs"}
+        data-swipe-label=""
+        style={{ "--d": 1 - activeIndex }}
         className={activeTab === "programs" ? "on" : ""}
         onClick={() => onTabChange("programs")}
       >
@@ -479,12 +483,17 @@ export const PlannerPage = ({
   )
 
   const content = (
-    <>
+    <SwipeSwitch
+      index={activeIndex}
+      count={2}
+      onCommit={(next) => onTabChange(next === 0 ? "exercises" : "programs")}
+      className="planner-tab-switch"
+    >
       {tabbar}
-      <TabSlide activeKey={activeTab} activeIndex={activeIndex} className="planner-tab-stack">
+      <TabSlide activeKey={activeTab} activeIndex={activeIndex} className="planner-tab-stack swipe-surface">
         {renderTabPanel(activeTab)}
       </TabSlide>
-    </>
+    </SwipeSwitch>
   )
 
   // Programs tab renders full width — the exercise library sidebar is
