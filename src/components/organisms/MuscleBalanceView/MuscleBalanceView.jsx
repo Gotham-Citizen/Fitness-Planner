@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { Button, SegSelection, TabSlide } from "../../atoms/index.js"
+import { Button, SegSelection, SwipeSwitch, TabSlide } from "../../atoms/index.js"
 import { MuscleBodyMap, RangeTabs } from "../../molecules/index.js"
 
 import { profileBodyweightKg } from "../../../lib/bodyweight.js"
@@ -239,16 +239,22 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural,
       <h2 className="workouts-title">{t("balance.title")}</h2>
       <p className="movement-list-subtitle">{t("balance.subtitle")}</p>
 
+      <SwipeSwitch
+        index={modeIndex}
+        count={MODES.length}
+        onCommit={(next) => setMode(MODES[next].id)}
+        className="balance-mode-switch"
+      >
       <div className="seg" role="tablist" aria-label={t("balance.mode")} style={{ "--n": MODES.length, "--i": modeIndex }}>
         <SegSelection index={modeIndex} count={MODES.length} />
-        {MODES.map((m) => (
-          <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} className={mode === m.id ? "on" : ""} onClick={() => setMode(m.id)}>
+        {MODES.map((m, i) => (
+          <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} data-swipe-label="" style={{ "--d": i - modeIndex }} className={mode === m.id ? "on" : ""} onClick={() => setMode(m.id)}>
             <span>{t(m.key)}</span>
           </button>
         ))}
       </div>
 
-      <TabSlide activeKey={mode} activeIndex={modeIndex} className="balance-crossfade">
+      <TabSlide activeKey={mode} activeIndex={modeIndex} className="balance-crossfade swipe-surface">
         {mode === "volume" && (
           <RangeTabs
             options={WINDOWS}
@@ -355,6 +361,7 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural,
           </div>
         </div>
       </TabSlide>
+      </SwipeSwitch>
 
       <div className="balance-card balance-open-card">
         <div className="balance-open-text">
