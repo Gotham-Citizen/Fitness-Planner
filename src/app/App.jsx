@@ -71,7 +71,10 @@ const PROTECTED_VIEWS = [
 ]
 const AUTH_REQUIRED_NAV = ["workouts", "journal", "balance"]
 // Left-to-right order of the bottom tabs; horizontal swipes walk this list.
-const SWIPE_TAB_ORDER = ["home", "planner", "workouts", "journal", "balance"]
+// Build contributes two stops (exercises, then programs), so one left swipe
+// carries on from exercises to programs and the next one on to Workouts.
+const SWIPE_TAB_ORDER = ["home", "planner", "planner-programs", "workouts", "journal", "balance"]
+const SWIPE_PLANNER_MODES = { planner: "exercises", "planner-programs": "programs" }
 const JOURNAL_TAB_VIEWS = ["journal", "personal-records", "workout-history"]
 const WORKOUT_TAB_VIEWS = ["workouts", "session", "summary", "history", "history-summary", "pk-result"]
 const BALANCE_TAB_VIEWS = ["balance", "structural-balance"]
@@ -708,6 +711,20 @@ export const App = () => {
     action()
   }
   const guardedTabNavigate = (tab) => requestLeave(guardedAction(() => handleTabNavigate(tab)))
+  // The swipe order has two Build stops; both land on the planner with the
+  // matching sub-tab, so a left swipe turns exercises → programs → Workouts
+  // instead of skipping a step.
+  const guardedSwipeNavigate = (slide) => requestLeave(guardedAction(() => {
+    const plannerMode = SWIPE_PLANNER_MODES[slide]
+    if (plannerMode) {
+      setFriendInviteCode(null)
+      setPlannerTab(plannerMode)
+      setSelectedExercise(null)
+      setView("planner")
+      return
+    }
+    handleTabNavigate(slide)
+  }))
   const guardedNavigate = (next) => requestLeave(guardedAction(() => handleNavigate(next)))
   const guardedGoHome = () => requestLeave(guardedAction(goHome))
   const guardedLogin = () => requestLeave(guardedAction(goLogin))
@@ -983,7 +1000,8 @@ export const App = () => {
 
   // Swiping between pages only makes sense on the five top-level tabs, never
   // over a drill-down, the auth gate or the meme page.
-  const swipeTabIndex = SWIPE_TAB_ORDER.indexOf(activeView)
+  const swipeSlide = activeView === "planner" && plannerTab === "programs" ? "planner-programs" : activeView
+  const swipeTabIndex = SWIPE_TAB_ORDER.indexOf(swipeSlide)
   const swipeTabsEnabled = swipeTabIndex >= 0
     && !selectedExercise
     && !showAuthGate
@@ -994,7 +1012,7 @@ export const App = () => {
       enabled={swipeTabsEnabled}
       tabs={SWIPE_TAB_ORDER}
       activeIndex={swipeTabIndex}
-      onNavigate={guardedTabNavigate}
+      onNavigate={guardedSwipeNavigate}
     >
     <PagePush
       pageKey={pageTransition.key}
