@@ -242,6 +242,7 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural,
       <SwipeSwitch
         index={modeIndex}
         count={MODES.length}
+        claim="panel"
         onCommit={(next) => setMode(MODES[next].id)}
         className="balance-mode-switch"
       >
