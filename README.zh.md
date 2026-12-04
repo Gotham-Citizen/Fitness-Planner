@@ -3,12 +3,12 @@
 # Fitness Planner
 
 一个围绕 1,324 个动作库搭建的全栈健身训练规划器。按 身体部位 → 目标肌肉 浏览动作、观看动画演示、创建自己的训练列表、配合休息计时器记录训练组数，并追踪恢复状态、体重与力量均衡分析。支持中文、英文与西班牙语界面，动作库也内置西语名称。
-[![Demo](https://gotham-citizen.github.io/Fitness-Planner/media/demo.gif)](https://gotham-citizen.github.io/Fitness-Planner/)
+[![Demo](https://fitness-planner.fit/media/demo.gif)](https://fitness-planner.fit/)
 
 ## ▶️ 在线体验
 
-<a href="https://gotham-citizen.github.io/Fitness-Planner/">
-  <img src="https://gotham-citizen.github.io/Fitness-Planner/media/demo.png" alt="Fitness Planner 截图" width="600">
+<a href="https://fitness-planner.fit/">
+  <img src="https://fitness-planner.fit/media/demo.png" alt="Fitness Planner 截图" width="600">
 </a>
 
 点击链接立即体验！部署在前端页面的请求会打到运行于 [Cloudflare Worker](https://fitness-planner.myenglishnameisbennie.workers.dev/api/health) 上的 API（数据库为 Cloudflare D1）。游客可以直接浏览动作库；注册登录后即可创建训练列表、记录训练并追踪进度。
@@ -88,9 +88,9 @@ GitHub Pages 只能托管静态文件，因此 API 继续留在 Cloudflare Worke
 1. 先部署 Worker（见上一步），记下它的地址，例如 `https://fitness-planner.<你的子域>.workers.dev`。
 2. 将仓库推送到 GitHub，并添加一个名为 `VITE_API_BASE` 的仓库**变量**，值为该 Worker 地址。
 3. 在 **Settings → Pages** 中将 Source 设为 **"GitHub Actions"**。
-4. 推送到 `main` 分支。[部署工作流](.github/workflows/deploy-pages.yml) 会以 `VITE_BASE=/<仓库名>/` + `VITE_API_BASE` 构建，并发布 `dist/`。
+4. 推送到 `main` 分支。[部署工作流](.github/workflows/deploy-pages.yml) 会从域名根构建（base 为 `/`，即 `vite.config.js` 的默认值）并带上 `VITE_API_BASE`，然后发布 `dist/`。`public/CNAME` 会在每次部署时固定自定义域名；若改用 `https://<用户>.github.io/<仓库>/` 项目站点，则需要 `VITE_BASE=/<仓库名>/`。
 
-跨域请求要求 Worker 上配置精确的 `CORS_ORIGIN` 白名单（禁止通配符 —— 浏览器发送的 `Origin` 不带路径）、`SESSION_SAME_SITE=None`，并将 `PUBLIC_API_ORIGIN` 设为 Worker 地址。浏览器请求会携带凭证，并在 `X-CSRF-Token` 中回传 `/api/auth/csrf` 下发的令牌。跨站 Cookie 会以 `SameSite=None; Secure; Partitioned`（CHIPS）下发，使浏览器在 GitHub Pages → Worker 之间保留它们。修改上述任一变量后**必须重新部署 Worker** —— Pages 工作流只构建前端。若登录仍返回 `CSRF token missing or invalid`，请在 DevTools 中确认 `fitplan_csrf` 已保存并随登录请求一起发送。
+跨域请求要求 Worker 上配置精确的 `CORS_ORIGIN` 白名单（逗号分隔的多个来源、禁止通配符 —— 浏览器发送的 `Origin` 不带路径；本仓库同时列出了 `https://gotham-citizen.github.io` 和 `https://fitness-planner.fit`），并把 `SESSION_SAME_SITE=None`、将 `PUBLIC_API_ORIGIN` 设为 Worker 地址。浏览器请求会携带凭证，并在 `X-CSRF-Token` 中回传 `/api/auth/csrf` 下发的令牌。跨站 Cookie 会以 `SameSite=None; Secure; Partitioned`（CHIPS）下发，使浏览器在 GitHub Pages → Worker 之间保留它们。修改上述任一变量后**必须重新部署 Worker** —— Pages 工作流只构建前端。若登录仍返回 `CSRF token missing or invalid`，请在 DevTools 中确认 `fitplan_csrf` 已保存并随登录请求一起发送。
 
 ### 生产构建
 

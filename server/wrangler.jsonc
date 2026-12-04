@@ -6,10 +6,11 @@
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
-	// GitHub Pages is the only frontend. Cross-site fetch needs an exact CORS
-	// allowlist and a None cookie so the HttpOnly session is replayed.
+	// GitHub Pages frontend: the custom domain and the github.io project URL.
+	// Cross-site fetch needs an exact allowlist and a None cookie so the
+	// HttpOnly session is replayed.
 	"vars": {
-		"CORS_ORIGIN": "https://gotham-citizen.github.io",
+		"CORS_ORIGIN": "https://gotham-citizen.github.io,https://fitness-planner.fit",
 		"SESSION_SAME_SITE": "None",
 		"PUBLIC_API_ORIGIN": "https://fitness-planner.myenglishnameisbennie.workers.dev"
 	},
