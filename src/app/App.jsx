@@ -75,6 +75,10 @@ const AUTH_REQUIRED_NAV = ["workouts", "journal", "balance"]
 // carries on from exercises to programs and the next one on to Workouts.
 const SWIPE_TAB_ORDER = ["home", "planner", "planner-programs", "workouts", "journal", "balance"]
 const SWIPE_PLANNER_MODES = { planner: "exercises", "planner-programs": "programs" }
+// Build's two stops are the same bottom tab, so stepping between them must not
+// turn the page (a full sweep carried the search bar and cards away). The step
+// commits like a swipe but animates like a click on the planner's mode tab.
+const SOFT_SWIPE_PAIRS = [["planner", "planner-programs"]]
 // Pages that live inside a bottom tab swipe as well: a drill-down (a workout's
 // sessions, personal records, structural balance, …) still turns to the
 // neighbouring tab one step at a time instead of swallowing the gesture.
@@ -1026,6 +1030,7 @@ export const App = () => {
       backEdge={canSwipeBack}
       tabs={SWIPE_TAB_ORDER}
       activeIndex={swipeTabIndex}
+      softPairs={SOFT_SWIPE_PAIRS}
       onNavigate={guardedSwipeNavigate}
     >
     <PagePush

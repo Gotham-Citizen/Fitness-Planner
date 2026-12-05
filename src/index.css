@@ -681,12 +681,6 @@ button {
   font-weight: calc(500 + var(--swipe-near, 0) * 200);
 }
 
-/* The selected pill rides the gesture, so it lands with its label instead of
-   waiting for the switch to commit. */
-[data-swipe-labels] .seg-sel {
-  transform: translateX(calc(var(--seg-x, 0px) + var(--swipe-p, 0) * var(--seg-w, 0px)));
-}
-
 /* Horizontal rails keep their own sideways pan inside a pan-y swipe wrapper. */
 .page-carousel-track,
 .metric-card-actions,
