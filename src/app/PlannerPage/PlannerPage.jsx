@@ -54,6 +54,8 @@ export const PlannerPage = ({
   recentRows,
   recentLoading,
   user,
+  authenticated = false,
+  onOpenAuth,
   onSelectExercise,
   onSaveExercise,
   onClearSearch,
@@ -460,6 +462,8 @@ export const PlannerPage = ({
         exercises={exercises}
         questionnaire={questionnaire}
         workoutLists={workoutLists}
+        authenticated={authenticated}
+        onOpenAuth={onOpenAuth}
         onAddPreset={onAddPreset}
         onOpenExercise={onSelectExercise}
       />
