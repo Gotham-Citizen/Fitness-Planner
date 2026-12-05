@@ -102,24 +102,23 @@
   to { stroke-dashoffset: 0; }
 }
 
-/* ---------- 光晕：对勾画完后扩散一圈并淡出 ---------- */
+/* ---------- 光圈：对勾画完后扩散一圈并消失（不再外发光） ---------- */
 .save-btn-halo {
   position: absolute;
   inset: 0;
   border-radius: 50%;
   border: 2px solid var(--save-green);
-  box-shadow: 0 0 16px 2px var(--save-green);
   opacity: 0;
   pointer-events: none;
 }
 
 .save-btn.is-success .save-btn-halo {
-  animation: save-halo 600ms ease-out 550ms forwards;
+  animation: save-halo 480ms ease-out 550ms forwards;
 }
 
 @keyframes save-halo {
-  0%   { transform: scale(1);   opacity: 0.55; }
-  100% { transform: scale(2.1); opacity: 0; }
+  0%   { transform: scale(0.92); opacity: 0.7; }
+  100% { transform: scale(1.7);  opacity: 0; }
 }
 
 /* ---------- 减少动效：遵循系统辅助功能设置 ---------- */

@@ -1,11 +1,11 @@
 // Workout calorie estimate plus a 14-rung food comparison ladder.
 // Kept separate from summary.js so the calorie page can reuse the visual
 // hierarchy of the volume fun fact without coupling the two calculators.
+//
+// The estimate itself lives in shared/calories.js because the monthly report
+// uses the same model; this module only owns the comparison ladder.
 
-const DENSITY_TO_MET = [
-  { max: 1.5, met: 3.5 },
-  { max: 3, met: 5.0 },
-]
+export { kcalForSession } from "../../shared/calories.js"
 
 // Ascending typical kcal per item. The count mirrors COMPARISONS_KG in
 // summary.js (14 rungs); labels are supplied by i18n at render time.
@@ -25,36 +25,6 @@ export const CALORIE_COMPARISONS = [
   { amount: 900, slug: "steak-dinner", label: "a steak dinner (900 kcal)" },
   { amount: 1200, slug: "nachos", label: "a large plate of nachos (1,200 kcal)" },
 ]
-
-const metForDensity = (density) => {
-  const tier = DENSITY_TO_MET.find((entry) => density < entry.max)
-  return tier?.met ?? 6.0
-}
-
-/**
- * Pure calorie calculator. `sets` entries must already be in kg.
- * Returns zeros when there is no usable data so callers can hide the page.
- */
-export const calcKcal = (bodyKg, durationMin, sets) => {
-  if (!(bodyKg > 0) || !(durationMin > 0) || !sets?.length) {
-    return { kcal: 0, met: 0, volume: 0, density: 0 }
-  }
-
-  const volume = sets.reduce(
-    (sum, set) => sum + (Number(set?.weight) || 0) * (Number(set?.reps) || 0),
-    0,
-  )
-  const density = volume / durationMin / bodyKg
-  const met = metForDensity(density)
-  const kcal = met * bodyKg * (durationMin / 60)
-
-  return {
-    kcal: Math.round(kcal * 10) / 10,
-    met,
-    volume,
-    density: Math.round(density * 100) / 100,
-  }
-}
 
 /** Highest food rung reached by `kcal`, with a repeat multiplier. */
 export const calorieComparisonFor = (kcal, labelList = null) => {

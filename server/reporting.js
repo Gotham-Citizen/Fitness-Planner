@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers'
 
+import { kcalForSession } from '../shared/calories.js'
 import db from './db.js'
 import { sendMonthlyReport } from './email.js'
 
@@ -41,8 +42,6 @@ const streakAt = (allDates, endIso) => {
   return streak
 }
 
-const metForDensity = (density) => (density < 1.5 ? 3.5 : density < 3 ? 5 : 6)
-
 export const buildMonthlyReport = async (userId, window) => {
   const [sessionsResult, setsResult, allDaysResult, weighInsResult, userRow] = await Promise.all([
     env.DB.prepare(
@@ -52,9 +51,12 @@ export const buildMonthlyReport = async (userId, window) => {
        ORDER BY s.completed_at ASC`,
     ).bind(userId, window.start, window.end).all(),
     env.DB.prepare(
-      `SELECT ss.reps, ss.weight, ss.weight_unit FROM workout_session_sets ss
+      `SELECT ss.session_id, ss.reps, ss.weight, ss.weight_unit,
+              e.category, e.equipment, e.name
+       FROM workout_session_sets ss
        JOIN workout_sessions s ON s.id = ss.session_id
        JOIN workout_lists l ON l.id = s.list_id
+       LEFT JOIN exercises e ON e.id = ss.exercise_id
        WHERE l.user_id = ? AND s.completed_at >= ? AND s.completed_at < ?`,
     ).bind(userId, window.start, window.end).all(),
     env.DB.prepare(
@@ -71,6 +73,9 @@ export const buildMonthlyReport = async (userId, window) => {
   const sessions = sessionsResult.results || []
   const sets = setsResult.results || []
   const trainedDates = new Set()
+  // The calorie model shares each session's duration out over its movements,
+  // so it needs the minutes per session, not just the month's total.
+  const minutesById = new Map()
   let totalMinutes = 0
   for (const session of sessions) {
     const key = dayKey(session.completed_at)
@@ -78,7 +83,9 @@ export const buildMonthlyReport = async (userId, window) => {
     const started = new Date(session.started_at).getTime()
     const finished = new Date(session.completed_at).getTime()
     if (Number.isFinite(started) && Number.isFinite(finished) && finished > started) {
-      totalMinutes += Math.min(240, (finished - started) / 60000)
+      const minutes = Math.min(240, (finished - started) / 60000)
+      totalMinutes += minutes
+      minutesById.set(String(session.id), minutes)
     }
   }
   const allDates = new Set((allDaysResult.results || []).map((row) => dayKey(row.completed_at)).filter(Boolean))
@@ -86,18 +93,36 @@ export const buildMonthlyReport = async (userId, window) => {
   let totalSets = 0
   let totalReps = 0
   let volumeKg = 0
+  const setsBySession = new Map()
   for (const set of sets) {
     totalSets += 1
     const reps = Number(set.reps) || 0
     totalReps += reps
-    if (reps > 0) volumeKg += toKg(set.weight, set.weight_unit) * reps
+    const setKg = reps > 0 ? toKg(set.weight, set.weight_unit) : 0
+    if (reps > 0) volumeKg += setKg * reps
+    const key = String(set.session_id)
+    if (!setsBySession.has(key)) setsBySession.set(key, [])
+    setsBySession.get(key).push({
+      reps,
+      weightKg: setKg,
+      category: set.category,
+      equipment: set.equipment,
+      name: set.name,
+    })
   }
 
   const bodyKg = toKg(userRow?.bodyweight, userRow?.bodyweight_unit)
-  const density = bodyKg > 0 && totalMinutes > 0 ? volumeKg / totalMinutes / bodyKg : 0
-  const kcal = bodyKg > 0 && totalMinutes > 0
-    ? Math.round(metForDensity(density) * bodyKg * (totalMinutes / 60))
-    : 0
+  // Same model as the workout summary card (shared/calories.js), so the email
+  // and the summary agree about the same session.
+  const kcal = Math.round(
+    [...setsBySession].reduce((sum, [sessionId, sessionSets]) => (
+      sum + kcalForSession({
+        bodyKg,
+        minutes: minutesById.get(sessionId) || 0,
+        sets: sessionSets,
+      }).kcal
+    ), 0),
+  )
 
   const weighIns = weighInsResult.results || []
   const first = weighIns[0]
