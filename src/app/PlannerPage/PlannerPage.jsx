@@ -54,6 +54,8 @@ export const PlannerPage = ({
   recentRows,
   recentLoading,
   user,
+  authenticated = false,
+  onOpenAuth,
   onSelectExercise,
   onSaveExercise,
   onClearSearch,
@@ -460,6 +462,8 @@ export const PlannerPage = ({
         exercises={exercises}
         questionnaire={questionnaire}
         workoutLists={workoutLists}
+        authenticated={authenticated}
+        onOpenAuth={onOpenAuth}
         onAddPreset={onAddPreset}
         onOpenExercise={onSelectExercise}
       />
@@ -490,7 +494,7 @@ export const PlannerPage = ({
       className="planner-tab-switch"
     >
       {tabbar}
-      <TabSlide activeKey={activeTab} activeIndex={activeIndex} className="planner-tab-stack swipe-surface">
+      <TabSlide activeKey={activeTab} activeIndex={activeIndex} className="planner-tab-stack">
         {renderTabPanel(activeTab)}
       </TabSlide>
     </SwipeSwitch>
