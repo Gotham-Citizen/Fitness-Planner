@@ -5,7 +5,8 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 // Components
-import { BrandLogo, Button, SignupProgress, TextInput } from "../../atoms/index.js"
+import { BrandLogo, Button, SignupProgress } from "../../atoms/index.js"
+import { FloatingField } from "../../molecules/index.js"
 
 // Utils
 import { login, signup } from "../../../lib/api.js"
@@ -110,6 +111,8 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
   const [loading, setLoading] = useState(false)
   // Bumped on every submit, so repeating the same error shakes again.
   const [shakeTick, setShakeTick] = useState(0)
+  // 网络请求失败后提交按钮保持红色可点，文案换成“失败了，点我重试”。
+  const [submitFailed, setSubmitFailed] = useState(false)
   const previouslyFocusedRef = useRef(null)
   const subtitleRef = useRef(null)
   const formRef = useRef(null)
@@ -155,6 +158,7 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
   const switchMode = (next) => {
     setMode(next)
     setError(null)
+    setSubmitFailed(false)
     if (next === "signup") setStep(1)
   }
 
@@ -293,7 +297,9 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
       const { user } = await login(email.trim(), password)
       onAuth(user, "login")
     } catch (err) {
-      setError(err.message)
+      // The API answers in English; keep auth failures in the UI language.
+      setError(err?.status === 401 ? t("auth.errInvalidCredentials") : err.message)
+      setSubmitFailed(true)
     } finally {
       setLoading(false)
     }
@@ -379,7 +385,8 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
       )
       onAuth(user, "signup", { answers: questionnaire, generatePlan: generatePlan !== "no" })
     } catch (err) {
-      setError(err.message)
+      setError(err?.status === 409 ? t("auth.errEmailTaken") : err.message)
+      setSubmitFailed(true)
     } finally {
       setLoading(false)
     }
@@ -388,6 +395,7 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
+    setSubmitFailed(false)
     // Counts attempts, so failing twice with the same message shakes again.
     setShakeTick((n) => n + 1)
     if (mode === "login") {
@@ -446,46 +454,40 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
           <form ref={formRef} className="auth-form" onSubmit={handleSubmit} noValidate>
             {!isSignup ? (
               <>
-                <label className="auth-label">
-                  {t("auth.email")}
-                  <TextInput
-                    className="auth-input"
-                    {...errorAria}
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder={t("auth.emailPh")}
-                  />
-                </label>
-                <label className="auth-label">
-                  {t("auth.password")}
-                  <TextInput
-                    className="auth-input"
-                    {...errorAria}
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={t("auth.passPh")}
-                  />
-                </label>
+                <FloatingField
+                  label={t("auth.email")}
+                  hint={t("auth.emailPh")}
+                  inputClassName="auth-input"
+                  {...errorAria}
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+                <FloatingField
+                  label={t("auth.password")}
+                  hint={t("auth.passPhNew")}
+                  inputClassName="auth-input"
+                  {...errorAria}
+                  type="password"
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
               </>
             ) : step === 1 ? (
-              <label className="auth-label">
-                {t("auth.yourName")}
-                <TextInput
-                  className="auth-input"
-                    {...errorAria}
-                  type="text"
-                  autoComplete="nickname"
-                  value={name}
-                  onChange={(e) => { setName(e.target.value); setError(null) }}
-                  placeholder={t("auth.namePh")}
-                  maxLength={30}
-                  autoFocus
-                />
-              </label>
+              <FloatingField
+                label={t("auth.yourName")}
+                hint={t("auth.namePh")}
+                inputClassName="auth-input"
+                {...errorAria}
+                type="text"
+                autoComplete="nickname"
+                value={name}
+                onChange={(e) => { setName(e.target.value); setError(null) }}
+                maxLength={30}
+                autoFocus
+              />
             ) : step === 2 ? (
               optionField(t("auth.genderLabel"), (
                 <div className="auth-options auth-options-row">
@@ -659,22 +661,20 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
               ))
             ) : step === 7 ? (
               <>
-                <label className="auth-label">
-                  {t("auth.bodyweightLabel")}
-                  <TextInput
-                    className="auth-input"
-                    {...errorAria}
-                    type="number"
-                    inputMode="decimal"
-                    min={20}
-                    max={400}
-                    step="0.1"
-                    value={bodyweight}
-                    onChange={(e) => { setBodyweight(e.target.value); setError(null) }}
-                    placeholder={t("auth.bodyweightPh")}
-                    autoFocus
-                  />
-                </label>
+                <FloatingField
+                  label={t("auth.bodyweightLabel")}
+                  hint={t("auth.bodyweightHint")}
+                  inputClassName="auth-input"
+                  {...errorAria}
+                  type="number"
+                  inputMode="decimal"
+                  min={20}
+                  max={400}
+                  step="0.1"
+                  value={bodyweight}
+                  onChange={(e) => { setBodyweight(e.target.value); setError(null) }}
+                  autoFocus
+                />
                 {optionField(t("auth.bodyweightUnit"), (
                   <div className="auth-options auth-options-row">
                     {["kg", "lbs"].map((unit) => optionButton({
@@ -689,7 +689,6 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
                     }))}
                   </div>
                 ))}
-                <p className="auth-field-hint">{t("auth.bodyweightHint")}</p>
               </>
             ) : step === 8 ? (
               <>
@@ -712,31 +711,27 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
               </>
             ) : (
               <>
-                <label className="auth-label">
-                  {t("auth.email")}
-                  <TextInput
-                    className="auth-input"
-                    {...errorAria}
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => { setEmail(e.target.value); setError(null) }}
-                    placeholder={t("auth.emailPh")}
-                    autoFocus
-                  />
-                </label>
-                <label className="auth-label">
-                  {t("auth.password")}
-                  <TextInput
-                    className="auth-input"
-                    {...errorAria}
-                    type="password"
-                    autoComplete="new-password"
-                    value={password}
-                    onChange={(e) => { setPassword(e.target.value); setError(null) }}
-                    placeholder={t("auth.passPhNew")}
-                  />
-                </label>
+                <FloatingField
+                  label={t("auth.email")}
+                  hint={t("auth.emailPh")}
+                  inputClassName="auth-input"
+                  {...errorAria}
+                  type="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => { setEmail(e.target.value); setError(null) }}
+                  autoFocus
+                />
+                <FloatingField
+                  label={t("auth.password")}
+                  hint={t("auth.passPhNew")}
+                  inputClassName="auth-input"
+                  {...errorAria}
+                  type="password"
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => { setPassword(e.target.value); setError(null) }}
+                />
                 {optionField(t("auth.planLabel"), (
                   <div className="auth-options">
                     {optionButton({
@@ -771,7 +766,13 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
             {error && <div id="auth-error" className="auth-error" role="alert">{error}</div>}
 
             {!isSignup ? (
-              <Button type="submit" className="auth-submit" disabled={loading}>
+              <Button
+                type="submit"
+                className="auth-submit"
+                disabled={loading}
+                failed={submitFailed}
+                retryLabel={t("common.retryFailed")}
+              >
                 {loading ? t("auth.wait") : t("auth.login")}
               </Button>
             ) : step < STEP_COUNT ? (
@@ -794,7 +795,13 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }) => {
                 <Button variant="ghost" className="auth-step-back" onClick={handleBackStep}>
                   {t("auth.back")}
                 </Button>
-                <Button type="submit" className="auth-submit auth-step-next" disabled={loading}>
+                <Button
+                  type="submit"
+                  className="auth-submit auth-step-next"
+                  disabled={loading}
+                  failed={submitFailed}
+                  retryLabel={t("common.retryFailed")}
+                >
                   {loading ? t("auth.wait") : t("auth.signup")}
                 </Button>
               </div>

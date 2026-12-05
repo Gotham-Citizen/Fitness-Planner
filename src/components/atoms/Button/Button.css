@@ -140,6 +140,54 @@
   outline-offset: 2px;
 }
 
+/* ---------- 提交失败重试态 ---------- */
+/* 失败时按钮变红并抖动三次（幅度 12px，总时长 420ms），之后保持红色和
+   “失败了，点我重试”；点击仍是原来的 submit，所以会重新提交。填充用
+   color-mix 压暗到 70%，保证白字对比度 ≥ 4.5:1（最亮的 --danger 是
+   #ff6b5f，原色白字只有 2.9:1，82% 只有 4.0:1）。 */
+.primary-button.is-failed,
+.secondary-button.is-failed,
+.ghost-button.is-failed,
+.primary-button.is-failed:hover:not(:disabled),
+.secondary-button.is-failed:hover,
+.ghost-button.is-failed:hover {
+  background: color-mix(in srgb, var(--danger) 70%, #000);
+  border-color: color-mix(in srgb, var(--danger) 70%, #000);
+  color: var(--on-danger);
+  box-shadow: none;
+}
+
+.primary-button.is-failed,
+.secondary-button.is-failed,
+.ghost-button.is-failed {
+  animation: submit-failed-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+@keyframes submit-failed-shake {
+  0%    { transform: translateX(0); }
+  16.7% { transform: translateX(-12px); }
+  33.3% { transform: translateX(12px); }
+  50%   { transform: translateX(-12px); }
+  66.7% { transform: translateX(12px); }
+  83.3% { transform: translateX(-12px); }
+  100%  { transform: translateX(0); }
+}
+
+.primary-button.is-failed:focus-visible,
+.secondary-button.is-failed:focus-visible,
+.ghost-button.is-failed:focus-visible {
+  outline: 2px solid var(--text-strong);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary-button.is-failed,
+  .secondary-button.is-failed,
+  .ghost-button.is-failed {
+    animation: none;
+  }
+}
+
 .icon-button {
   background: none;
   border: 0;
