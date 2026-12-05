@@ -14,8 +14,11 @@ export default {
     done: "Hecho",
     cancel: "Cancelar",
     delete: "Eliminar",
+    deleted: "Eliminado",
+    undo: "Deshacer",
     backToTop: "Volver arriba",
     appName: "Plan de entrenamiento",
+    retryFailed: "Falló: toca para reintentar",
   },
   nav: {
     home: "Inicio",

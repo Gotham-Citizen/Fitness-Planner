@@ -14,8 +14,11 @@ export default {
     done: "Done",
     cancel: "Cancel",
     delete: "Delete",
+    deleted: "Deleted",
+    undo: "Undo",
     backToTop: "Back to top",
     appName: "Fitness Planner",
+    retryFailed: "Failed — tap to retry",
   },
   nav: {
     home: "Home",
