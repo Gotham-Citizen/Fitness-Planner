@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 
 import "./SaveButton.css"
 
-// 成功动画总时长：收缩成圆 200ms → 对勾 350ms → 光晕 600ms，结束后再调用 onDone
+// 成功动画总时长：收缩成圆 200ms → 对勾 350ms → 光圈 480ms，结束后再调用 onDone
 const DONE_DELAY = 1300
 
 export const SaveButton = ({ children, onDone, ariaLabel, className = "" }) => {
