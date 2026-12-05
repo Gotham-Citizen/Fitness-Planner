@@ -255,7 +255,7 @@ export const MuscleBalanceView = ({ sessions, exercises, user, onOpenStructural,
         ))}
       </div>
 
-      <TabSlide activeKey={mode} activeIndex={modeIndex} className="balance-crossfade swipe-surface">
+      <TabSlide activeKey={mode} activeIndex={modeIndex} className="balance-crossfade">
         {mode === "volume" && (
           <RangeTabs
             options={WINDOWS}

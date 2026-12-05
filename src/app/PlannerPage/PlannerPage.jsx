@@ -490,7 +490,7 @@ export const PlannerPage = ({
       className="planner-tab-switch"
     >
       {tabbar}
-      <TabSlide activeKey={activeTab} activeIndex={activeIndex} className="planner-tab-stack swipe-surface">
+      <TabSlide activeKey={activeTab} activeIndex={activeIndex} className="planner-tab-stack">
         {renderTabPanel(activeTab)}
       </TabSlide>
     </SwipeSwitch>
