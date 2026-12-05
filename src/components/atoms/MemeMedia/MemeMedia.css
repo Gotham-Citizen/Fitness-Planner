@@ -4,3 +4,35 @@
   max-height: 260px;
   object-fit: contain;
 }
+
+/* Audible memes: one wrapper so the tap-to-hear control can sit over the video
+   without pushing the layout. */
+.meme-media-shell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.meme-sound-toggle {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-elev);
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.meme-sound-toggle:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}

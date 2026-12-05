@@ -430,6 +430,7 @@ export default {
     inactiveTitle: "好久没练了",
     close: "关闭",
     done: "好的",
+    soundOn: "开启声音",
     mediaAlt: "{{caption}}",
     finishOne: "练完了，互联网为你鼓掌。",
     finishTwo: "又一次训练收入囊中！",

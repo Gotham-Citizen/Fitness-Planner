@@ -431,6 +431,7 @@ export default {
     inactiveTitle: "Cuánto tiempo sin entrenar",
     close: "Cerrar",
     done: "Bien",
+    soundOn: "Activar sonido",
     mediaAlt: "{{caption}}",
     finishOne: "Hiciste el trabajo. Internet lo aprueba.",
     finishTwo: "¡Otro entrenamiento en el bolsillo!",
