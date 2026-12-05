@@ -151,3 +151,39 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* 推荐标签的空状态：未登录或还没答问卷时，不再显示“没有计划匹配“””。 */
+.programs-recommend-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--gap-sm);
+  padding: var(--space-6) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg-elev);
+  text-align: center;
+}
+
+.programs-recommend-empty-mark {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.programs-recommend-empty-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.programs-recommend-empty-body {
+  margin: 0;
+  max-width: 420px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.programs-recommend-empty-cta {
+  margin-top: var(--space-2);
+}
