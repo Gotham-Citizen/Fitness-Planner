@@ -3,12 +3,12 @@
 # Fitness Planner
 
 A full-stack workout planner built around a 1,324-exercise library. Browse movements by body part → target muscle, watch animated demos, build named workout lists, log live sessions with a rest timer, and track recovery, bodyweight, and strength-balance analytics. English, Chinese, and Spanish UI.
-[![Demo](https://gotham-citizen.github.io/Fitness-Planner/media/demo.gif)](https://gotham-citizen.github.io/Fitness-Planner/)
+[![Demo](https://fitness-planner.fit/media/demo.gif)](https://fitness-planner.fit/)
 
 ## ▶️ Live Demo
 
-<a href="https://gotham-citizen.github.io/Fitness-Planner/">
-  <img src="https://gotham-citizen.github.io/Fitness-Planner/media/demo.png" alt="Fitness Planner Screenshot" width="600">
+<a href="https://fitness-planner.fit/">
+  <img src="https://fitness-planner.fit/media/demo.png" alt="Fitness Planner Screenshot" width="600">
 </a>
 
 Click the link to try it! The deployed frontend talks to a live [Cloudflare Worker](https://fitness-planner.myenglishnameisbennie.workers.dev/api/health) API backed by Cloudflare D1. Browse the exercise library as a guest, or create an account to build workout lists, log sessions, and track your progress.
