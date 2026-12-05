@@ -1047,6 +1047,7 @@ export const App = () => {
       authMode={authMode}
       handleAuth={handleAuth}
       goHome={goHome}
+      goLogin={guardedLogin}
       memeReaction={memeReaction}
       dismissMeme={dismissMeme}
       selectedExercise={selectedExercise}
