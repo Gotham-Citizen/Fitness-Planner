@@ -40,7 +40,7 @@ export const MemeView = ({ reaction, onDone }) => {
           {t(reaction.titleKey)}
         </h1>
         <div className="meme-media-frame" key={reaction.id}>
-          <MemeMedia src={reaction.media} alt={t("meme.mediaAlt", { caption })} />
+          <MemeMedia src={reaction.media} alt={t("meme.mediaAlt", { caption })} sound />
         </div>
         <p id="meme-reaction-caption" className="meme-caption">{caption}</p>
         <Button className="meme-done" onClick={onDone}>
