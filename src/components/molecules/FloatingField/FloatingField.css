@@ -1,0 +1,206 @@
+/* FloatingField — outlined field whose label rests inside the box while empty
+   and rises onto the field's top border once the label floats. The top edge is
+   two corner runs around a spacer that is exactly the floated label's width, so
+   the border stops before the text instead of crossing it: the gap is empty
+   space, nothing is painted over the line. The floated state paints the frame
+   and the label in the theme accent; a failed submit paints them in the danger
+   colour. The hint line stays under the field the whole time. */
+
+.floating-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* One colour for every piece of the frame; the states below repaint it. */
+  --ff-frame: var(--border);
+}
+
+/* The label is positioned against this box, so it centres in the input and not
+   in the input plus the hint line below it. */
+.floating-field__box {
+  position: relative;
+  display: flex;
+  transform-origin: center;
+  transition: transform 150ms ease;
+}
+
+/* The box draws the outline, so the input itself is borderless and its text
+   starts at the same 20px the floated label starts at. */
+.floating-field__box > .floating-field__input {
+  padding-inline: calc(var(--space-3) + var(--space-2));
+  padding-block: var(--space-3);
+  border: 0;
+  border-radius: 12px;
+  background: var(--bg-elev);
+  line-height: 1.4;
+}
+
+/* The box carries the focus ring: a ring around the borderless input would sit
+   inside the outline instead of on it. */
+.floating-field__box > .floating-field__input:focus-visible {
+  outline: none;
+}
+
+/* The frame is the outline: a left corner run, the gap the floated label
+   straddles, a right corner run, and a body carrying the sides and the bottom.
+   The corner runs and the body meet at 12px, so the sides read as one line. */
+.floating-field__frame {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.floating-field__frame-body {
+  position: absolute;
+  inset: var(--space-3) 0 0 0;
+  border: 1.5px solid var(--ff-frame);
+  border-top: 0;
+  border-radius: 0 0 12px 12px;
+  transition: border-color 150ms ease;
+}
+
+.floating-field__frame-start,
+.floating-field__frame-end {
+  flex: 1 1 0;
+  height: var(--space-3);
+  border-top: 1.5px solid var(--ff-frame);
+  transition: border-color 150ms ease;
+}
+
+.floating-field__frame-start {
+  flex: 0 0 var(--space-3);
+  border-left: 1.5px solid var(--ff-frame);
+  border-top-left-radius: 12px;
+}
+
+.floating-field__frame-end {
+  border-right: 1.5px solid var(--ff-frame);
+  border-top-right-radius: 12px;
+}
+
+/* An invisible copy of the floated label: it holds the border open by exactly
+   the text's width, so the gap is real empty space in every engine. Collapsed
+   while the label rests inside the box, which leaves the top edge unbroken. */
+.floating-field__frame-gap {
+  flex: 0 0 auto;
+  overflow: hidden;
+  max-width: 0;
+  padding-inline: 0;
+  visibility: hidden;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+  transition: max-width 150ms ease, padding-inline 150ms ease;
+}
+
+.floating-field__label {
+  position: absolute;
+  inset-inline-start: calc(var(--space-3) + var(--space-2));
+  top: 50%;
+  z-index: var(--z-raised);
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.2;
+  pointer-events: none;
+  transition: top 150ms ease, transform 150ms ease, font-size 150ms ease,
+    color 150ms ease;
+}
+
+/* Floated: the label centres on the border line, in the theme accent, and sits
+   in the gap the frame holds open for it. No background: the line under it is
+   gone, not covered. */
+.floating-field:focus-within .floating-field__label,
+.floating-field:has(.floating-field__input:not(:placeholder-shown)) .floating-field__label {
+  /* Grown sideways by the padding, so the gap also clears the text a little
+     on either side; the padding keeps the text on the same 20px start. */
+  inset-inline-start: var(--space-3);
+  padding-inline: var(--space-2);
+  /* A whole 16px box: its middle is the box's top edge. */
+  line-height: 16px;
+  top: 0;
+  transform: translateY(-50%);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Same box as the label above, so the gap under it is exactly as wide. */
+.floating-field:focus-within .floating-field__frame-gap,
+.floating-field:has(.floating-field__input:not(:placeholder-shown)) .floating-field__frame-gap {
+  max-width: 100%;
+  padding-inline: var(--space-2);
+}
+
+/* Focus and a held value paint the frame in the accent. */
+.floating-field:focus-within,
+.floating-field:has(.floating-field__input:not(:placeholder-shown)) {
+  --ff-frame: var(--accent);
+}
+
+/* Focus grows the one frame instead of drawing a ring around it: a halo would
+   run behind the label that straddles the border and read as a second box. */
+.floating-field:focus-within .floating-field__box {
+  transform: scale(1.03);
+}
+
+/* A failed submit turns the frame and label red, like the old border. */
+.floating-field:has(.floating-field__input[aria-invalid="true"]) {
+  --ff-frame: var(--danger);
+}
+
+.floating-field:has(.floating-field__input[aria-invalid="true"]) .floating-field__label {
+  color: var(--danger);
+}
+
+.floating-field__hint {
+  margin: 0;
+  padding-inline: calc(var(--space-3) + var(--space-2));
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* The shake belongs to the whole field (outline included), so the input's own
+   shake is switched off and the box carries it. */
+.floating-field__box:has(.is-shaking) {
+  animation: floating-field-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+.floating-field__box > .floating-field__input.is-shaking {
+  animation: none;
+}
+
+@keyframes floating-field-shake {
+  0% { transform: translateX(0); }
+  8% { transform: translateX(-14px); }
+  22% { transform: translateX(10px); }
+  36% { transform: translateX(-7px); }
+  50% { transform: translateX(4.5px); }
+  64% { transform: translateX(-2.5px); }
+  78% { transform: translateX(1.5px); }
+  90% { transform: translateX(-0.5px); }
+  100% { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .floating-field__label,
+  .floating-field__frame-body,
+  .floating-field__frame-start,
+  .floating-field__frame-end,
+  .floating-field__frame-gap,
+  .floating-field__box {
+    transition: none;
+  }
+
+  .floating-field:focus-within .floating-field__box {
+    transform: none;
+  }
+
+  .floating-field__box:has(.is-shaking) {
+    animation: none;
+  }
+}

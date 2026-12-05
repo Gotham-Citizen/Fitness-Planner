@@ -104,6 +104,8 @@ export default {
     errEmailPass: "Please enter your email and password.",
     errEmail: "Please enter a valid email address.",
     errPass: "Password must be at least 6 characters.",
+    errInvalidCredentials: "Invalid email or password.",
+    errEmailTaken: "That email is already registered.",
     errBodyweight: "Enter a body weight between 20 and 400.",
     errMeme: "Choose a meme preference to continue.",
     memePreference: "Meme preference",
