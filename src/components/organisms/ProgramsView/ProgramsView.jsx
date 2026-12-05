@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useTranslation } from "react-i18next"
 import { pinyin } from "pinyin-pro"
 
-import { StaggeredEntry, TabSlide } from "../../atoms/index.js"
+import { Button, StaggeredEntry, TabSlide } from "../../atoms/index.js"
 import { PresetCard, SearchBar } from "../../molecules/index.js"
 
 import {
@@ -26,11 +26,11 @@ import { normalizeLang } from "../../../utils/locale.js"
 import "./ProgramsView.css"
 
 const PROGRAM_TABS = [
-  { id: "popular", label: "Popular" },
-  { id: "recommended", label: "Recommend" },
-  { id: "goals", label: "Goals" },
-  { id: "bodyparts", label: "Body" },
-  { id: "cardio", label: "Cardio" },
+  { id: "popular", key: "presets.tabPopular" },
+  { id: "recommended", key: "presets.tabRecommended" },
+  { id: "goals", key: "presets.tabGoals" },
+  { id: "bodyparts", key: "presets.tabBody" },
+  { id: "cardio", key: "presets.tabCardio" },
 ]
 
 const GOAL_CHIPS = [
@@ -118,7 +118,15 @@ const getProgramSections = (exercises, lang) => {
   return built
 }
 
-export const ProgramsView = ({ exercises, questionnaire, workoutLists = [], onAddPreset, onOpenExercise }) => {
+export const ProgramsView = ({
+  exercises,
+  questionnaire,
+  workoutLists = [],
+  authenticated = false,
+  onOpenAuth,
+  onAddPreset,
+  onOpenExercise,
+}) => {
   const { t, i18n } = useTranslation()
   const lang = normalizeLang(i18n.language)
   const [query, setQuery] = useState("")
@@ -310,7 +318,7 @@ export const ProgramsView = ({ exercises, questionnaire, workoutLists = [], onAd
                   className={`programs-tab ${activeTab === tb.id ? "is-selected" : ""}`}
                   onClick={() => setActiveTab(tb.id)}
                 >
-                  <span className="programs-tab-label">{tb.label}</span>
+                  <span className="programs-tab-label">{t(tb.key)}</span>
                 </button>
               ))}
             </div>
@@ -349,7 +357,26 @@ export const ProgramsView = ({ exercises, questionnaire, workoutLists = [], onAd
           <TabSlide activeKey={contentKey} activeIndex={PROGRAM_TABS.findIndex((t) => t.id === activeTab)} className="programs-tab-slide">
             <div className="programs-tab-panel">
               {contentPresets.length === 0 ? (
-                <p className="programs-empty">{t("presets.searchEmpty", { query: "" })}</p>
+                activeTab === "recommended" ? (
+                  <div className="programs-recommend-empty">
+                    <span className="programs-recommend-empty-mark" aria-hidden="true">✨</span>
+                    <h4 className="programs-recommend-empty-title">
+                      {t("presets.recommendEmptyTitle")}
+                    </h4>
+                    <p className="programs-recommend-empty-body">
+                      {authenticated
+                        ? t("presets.recommendEmptySignedIn")
+                        : t("presets.recommendEmptyGuest")}
+                    </p>
+                    {!authenticated && (
+                      <Button className="programs-recommend-empty-cta" onClick={onOpenAuth}>
+                        {t("presets.recommendEmptyCta")}
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <p className="programs-empty">{t("presets.searchEmpty", { query: "" })}</p>
+                )
               ) : (
                 renderCardList(contentPresets)
               )}
