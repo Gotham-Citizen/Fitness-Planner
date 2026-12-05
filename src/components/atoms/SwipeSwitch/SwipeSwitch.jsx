@@ -5,8 +5,7 @@ import { useCallback, useEffect, useRef } from "react"
 import { useMediaQuery } from "../../../hooks/useMediaQuery.js"
 
 // Utils
-import { springTo } from "../../../utils/spring.js"
-import { clearSwipeSurface, paintSwipeSurface, SETTLE_DAMPING, startsInHorizontalScroller, swipeProgress, wheelStartTravel } from "../../../utils/swipeMotion.js"
+import { startsInHorizontalScroller, wheelStartTravel } from "../../../utils/swipeMotion.js"
 
 // Styles
 import "./SwipeSwitch.css"
@@ -16,20 +15,22 @@ import "./SwipeSwitch.css"
 const START_PX = 8
 // Vertical travel that means the user was scrolling, not swiping.
 const CANCEL_PX = 24
-// Fraction of the width that commits the change…
-const COMMIT_RATIO = 0.18
+// Fraction of the width that commits the change. A local step is a small
+// switch, so it commits sooner than a full page turn (SwipeTabs needs 16% of
+// the page)…
+const COMMIT_RATIO = 0.14
+// …and it is capped in px, so a wide phone does not need a long sweep for one
+// tab.
+const COMMIT_MAX_PX = 56
 // …or a flick faster than this (px/ms) commits even over a short distance.
-const COMMIT_VELOCITY = 0.4
-// The surface only tugs this far toward the finger — well short of the page
-// turn's 1:1 follow. An in-page switch has to feel local, not like a page turn.
-const FOLLOW = 0.2
+const COMMIT_VELOCITY = 0.3
 
 // --- Trackpad: two-finger horizontal swipe (`wheel` events with deltaX) ---
 // A burst of wheel events is one gesture; it is claimed after this much
 // sideways travel…
 const WHEEL_START_PX = 6
 // …and counts as released once no event has arrived for this long. Short, so a
-// burst that did not commit springs back as soon as the fingers lift.
+// burst that did not commit ends as soon as the fingers lift.
 const WHEEL_END_MS = 100
 // After the step commits the burst's momentum keeps arriving; swallow it for
 // this long (renewed by every event) so one swipe never steps two items.
@@ -45,20 +46,24 @@ const WHEEL_LINE_PX = 16
  * Swipe left/right to change the active item of a small tab group rendered
  * inside the wrapper — a `.seg` tablist plus its slide panel.
  *
- * The page does not travel with the finger here: the group tugs a little way
- * toward the gesture, and the shared spring settles it. `onCommit(index)`
- * performs the switch, so the caller keeps charge of the content animation.
+ * This is gesture detection only: the drag paints nothing. An in-page group is
+ * a tab switch, so it has to end with exactly the animation a click on the tab
+ * plays — the pill's own stretch-and-land in SegSelection and the panel's
+ * TabSlide nudge. Dragging the surface along (even a short tug) added a second,
+ * competing movement and warped the pill, which made a swipe feel like a small
+ * page turn instead of a tab switch. On release the group only decides whether
+ * the step commits and calls `onCommit(index)`, so the caller keeps charge of
+ * the content animation.
  *
  * `claim` decides which presses belong to the group: `"tabs"` (default) only
- * the tab strip, `"panel"` also the content — the balance view switches
- * Volume ↔ Strength from a swipe anywhere over the map or the list.
+ * the tab strip, `"panel"` also the content — the balance view walks its five
+ * muscle-state modes from a swipe anywhere over the map or the list.
  *
  * Both the touch drag (phones/tablets) and a trackpad's two-finger horizontal
- * swipe (any width) drive it, and both stop the event from reaching the page
- * pager above, so one gesture never turns a page as well as a tab.
- *
- * The wrapper carries `data-swipe-labels`, so the labels inside interpolate
- * colour and weight with `--swipe-p` (see src/index.css).
+ * swipe (any width) drive it. A gesture the group can act on stops before the
+ * page pager above, so one gesture never turns a page as well as a tab; one it
+ * has no step for (right on the first item, left on the last) is left to the
+ * pager and to PagePush instead of being swallowed.
  */
 export const SwipeSwitch = ({
   enabled = true,
@@ -75,29 +80,16 @@ export const SwipeSwitch = ({
   const wheelActive = enabled && count > 1 && index >= 0
   const rootRef = useRef(null)
   const gestureRef = useRef(null)
-  const stopSpringRef = useRef(null)
-  // Travel direction of the surface, so the spring's overshoot reads as squash.
-  const motionSignRef = useRef(0)
-  // Wheel burst: null when idle, else { shown, acc, committed }.
+  // Wheel burst: null when idle, else { acc, committed }.
   const wheelRef = useRef(null)
   const wheelTimerRef = useRef(0)
   // Sideways/vertical travel of a burst that has not been claimed yet.
   const pendingRef = useRef({ dx: 0, dy: 0, at: 0 })
-  // Measured once per gesture rather than per frame.
+  // Measured once per gesture rather than per event.
   const widthRef = useRef(1)
-  // The panel element is stable; walking the DOM for it on every frame is work
-  // done in the middle of the gesture for nothing.
-  const surfaceRef = useRef(null)
   // The wheel listener is attached once, so it reads the live group through a
   // ref instead of re-subscribing whenever the parent re-renders.
   const liveRef = useRef({ index, count, onCommit })
-
-  const cancelSpring = useCallback(() => {
-    stopSpringRef.current?.()
-    stopSpringRef.current = null
-  }, [])
-
-  useEffect(() => () => cancelSpring(), [cancelSpring])
 
   useEffect(() => {
     liveRef.current = { index, count, onCommit }
@@ -108,73 +100,6 @@ export const SwipeSwitch = ({
     return widthRef.current
   }, [])
 
-  const surface = useCallback(() => {
-    let el = surfaceRef.current
-    if (!el?.isConnected) {
-      el = rootRef.current?.querySelector(".swipe-surface") || null
-      surfaceRef.current = el
-    }
-    return el
-  }, [])
-
-  const paint = useCallback((offset) => {
-    const w = widthRef.current || 1
-    paintSwipeSurface(surface(), {
-      offset,
-      width: w,
-      follow: FOLLOW,
-      motionSign: motionSignRef.current,
-    })
-    rootRef.current?.style.setProperty("--swipe-p", swipeProgress(offset, w).toFixed(4))
-  }, [surface])
-
-  const rest = useCallback(() => {
-    clearSwipeSurface(surface())
-    motionSignRef.current = 0
-    rootRef.current?.style.setProperty("--swipe-p", "0")
-  }, [surface])
-
-  // Shared tail for both gestures: after a commit the labels move one slot
-  // over, so the same visual progress is `progress - sign` against the new
-  // active item; either way the surface then springs back to rest, and that
-  // return is where the small rebound comes from. The panel keeps the position
-  // the finger left it in (the content swap must not jump it sideways) and
-  // springs home in pixels, because the shared spring's rest thresholds are
-  // tuned for px.
-  const settle = useCallback((dx, committed, towardNext, velocity = 0) => {
-    const w = measureWidth()
-    const progress = swipeProgress(dx, w)
-    const fromP = committed ? progress - (towardNext ? 1 : -1) : progress
-    const fromPx = dx
-    motionSignRef.current = Math.sign(fromPx)
-    rootRef.current?.style.setProperty("--swipe-p", fromP.toFixed(4))
-    paintSwipeSurface(surface(), {
-      offset: fromPx,
-      width: w,
-      follow: FOLLOW,
-      motionSign: motionSignRef.current,
-    })
-
-    stopSpringRef.current = springTo({
-      from: fromPx,
-      to: 0,
-      velocity,
-      damping: SETTLE_DAMPING,
-      onUpdate: (value) => {
-        // The labels unwind from their new slot in step with the panel.
-        const remaining = fromPx === 0 ? 0 : value / fromPx
-        rootRef.current?.style.setProperty("--swipe-p", (fromP * remaining).toFixed(4))
-        paintSwipeSurface(surface(), {
-          offset: value,
-          width: w,
-          follow: FOLLOW,
-          motionSign: motionSignRef.current,
-        })
-      },
-      onRest: rest,
-    })
-  }, [measureWidth, rest, surface])
-
   const handlePointerDown = (event) => {
     if (!active) return
     if (event.button != null && event.button > 0) return
@@ -184,11 +109,12 @@ export const SwipeSwitch = ({
     // holds the panel, and claiming drags there used to swallow the page swipe
     // (Build's Programs list could not be swiped on to Workouts).
     if (claim !== "panel" && !event.target?.closest?.('[role="tablist"]')) return
-    // A drag in the group is the group's alone: the page-level SwipeTabs
-    // wrapper sits above the whole app, and without this the same drag would
-    // turn the page as well as the group (Build's tabs jumped to Workouts).
-    event.stopPropagation()
-    cancelSpring()
+    // The press is only recorded here, not claimed: the direction is still
+    // unknown, and at the first/last item one direction has no step at all.
+    // Claiming the press at pointerdown (stopPropagation) used to swallow that
+    // drag whole — swiping right on Muscle status' first tab did nothing,
+    // instead of handing the drag to the page pager above. The release is left
+    // to bubble on purpose, so the pager drops the gesture it opened here.
     gestureRef.current = {
       id: event.pointerId,
       startX: event.clientX,
@@ -197,7 +123,7 @@ export const SwipeSwitch = ({
       lastAt: performance.now(),
       velocity: 0,
       dx: 0,
-      active: false,
+      claimed: false,
     }
   }
 
@@ -207,13 +133,20 @@ export const SwipeSwitch = ({
     const dx = event.clientX - gesture.startX
     const dy = event.clientY - gesture.startY
 
-    if (!gesture.active) {
+    if (!gesture.claimed) {
       if (Math.abs(dy) > CANCEL_PX && Math.abs(dy) > Math.abs(dx)) {
         gestureRef.current = null
         return
       }
       if (Math.abs(dx) < START_PX || Math.abs(dx) < Math.abs(dy)) return
-      gesture.active = true
+      const nextIndex = index + (dx < 0 ? 1 : -1)
+      // No step that way: let the rest of the gesture reach the page pager
+      // (and PagePush's back edge) instead of consuming it for nothing.
+      if (nextIndex < 0 || nextIndex >= count) {
+        gestureRef.current = null
+        return
+      }
+      gesture.claimed = true
       try {
         rootRef.current?.setPointerCapture?.(event.pointerId)
       } catch {
@@ -221,14 +154,19 @@ export const SwipeSwitch = ({
       }
     }
 
+    // A drag the group took is the group's alone: the page-level SwipeTabs
+    // wrapper sits above the whole app, and without this the same drag would
+    // turn the page as well as the group (Build's tabs jumped to Workouts).
+    // Nothing above is stopped, so a gesture the group cannot use still
+    // reaches the pager.
+    event.stopPropagation()
+
     const now = performance.now()
     const elapsed = now - gesture.lastAt
     if (elapsed > 0) gesture.velocity = (event.clientX - gesture.lastX) / elapsed
     gesture.lastX = event.clientX
     gesture.lastAt = now
     gesture.dx = dx
-    motionSignRef.current = Math.sign(dx)
-    paint(dx)
   }
 
   const endGesture = (event) => {
@@ -236,18 +174,20 @@ export const SwipeSwitch = ({
     if (!gesture) return
     if (event && event.pointerId !== gesture.id) return
     gestureRef.current = null
-    if (!gesture.active) return
+    // A declined gesture has no step to settle: its moves already reached the
+    // page pager, which owns the release too.
+    if (!gesture.claimed) return
 
     const w = measureWidth()
     const towardNext = gesture.dx < 0
     const nextIndex = index + (towardNext ? 1 : -1)
     const inRange = nextIndex >= 0 && nextIndex < count
+    const commitAt = Math.min(w * COMMIT_RATIO, COMMIT_MAX_PX)
     const flick = Math.abs(gesture.velocity) > COMMIT_VELOCITY
       && Math.sign(gesture.velocity) === Math.sign(gesture.dx)
-    const commit = inRange && (Math.abs(gesture.dx) > w * COMMIT_RATIO || flick)
+    const commit = inRange && (Math.abs(gesture.dx) > commitAt || flick)
 
     if (commit) onCommit?.(nextIndex)
-    settle(gesture.dx, commit, towardNext, gesture.velocity * 1000)
   }
 
   // Trackpad. Native and non-passive on purpose: React attaches `onWheel`
@@ -265,15 +205,7 @@ export const SwipeSwitch = ({
       // The next burst starts from zero, so a quick second swipe does not
       // inherit this one's travel and commit early.
       pendingRef.current = { dx: 0, dy: 0, at: 0 }
-      const burst = wheelRef.current
       wheelRef.current = null
-      // A committed burst is already springing home; nothing left to settle.
-      if (!burst || burst.committed) return
-      if (Math.abs(burst.shown) < 0.5) {
-        rest()
-        return
-      }
-      settle(burst.shown, false, burst.shown < 0)
     }
 
     const scheduleEnd = (delay) => {
@@ -323,27 +255,30 @@ export const SwipeSwitch = ({
           bias: WHEEL_HORIZONTAL_BIAS,
         })
         if (!start) return
-        cancelSpring()
+        // Same edge rule as the finger: a burst with no item that way keeps
+        // its own pan, so the page pager's wheel handler above takes it.
+        const towardNext = start < 0
+        const nextIndex = live.index + (towardNext ? 1 : -1)
+        if (nextIndex < 0 || nextIndex >= live.count) {
+          pendingRef.current = { dx: 0, dy: 0, at: 0 }
+          return
+        }
         measureWidth()
         // Seed with the travel already seen, so this event's dx lands on the
         // accumulated start instead of restarting the step from zero.
-        wheelRef.current = { shown: start - dx, acc: start - dx, committed: false }
+        wheelRef.current = { acc: start - dx, committed: false }
       }
 
       const current = wheelRef.current
       event.preventDefault()
       event.stopPropagation()
       current.acc += dx
-      current.shown = current.acc
-      motionSignRef.current = Math.sign(current.shown)
-      paint(current.shown)
 
       const towardNext = current.acc < 0
       const nextIndex = live.index + (towardNext ? 1 : -1)
       if (nextIndex >= 0 && nextIndex < live.count && Math.abs(current.acc) >= WHEEL_COMMIT_PX) {
         current.committed = true
         live.onCommit?.(nextIndex)
-        settle(current.shown, true, towardNext)
         scheduleEnd(WHEEL_LOCK_MS)
         return
       }
@@ -357,13 +292,12 @@ export const SwipeSwitch = ({
       window.clearTimeout(wheelTimerRef.current)
       wheelTimerRef.current = 0
     }
-  }, [wheelActive, claim, cancelSpring, measureWidth, paint, rest, settle])
+  }, [wheelActive, claim, measureWidth])
 
   return (
     <div
       ref={rootRef}
       className={`swipe-switch ${className}`.trim()}
-      data-swipe-labels=""
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={endGesture}
