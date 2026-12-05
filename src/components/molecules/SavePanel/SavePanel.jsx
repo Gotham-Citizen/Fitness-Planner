@@ -45,6 +45,8 @@ export const SavePanel = ({ exercise, workoutLists, onAddToList, onCreateList, o
   const [pendingRename, setPendingRename] = useState(null)
   const [highlightId, setHighlightId] = useState(null)
   const [renaming, setRenaming] = useState(false)
+  // 新建列表失败后提交按钮变红并保持可点，点击即重新提交。
+  const [failed, setFailed] = useState(false)
   const [resolving, setResolving] = useState(false)
   const rowRefs = useRef({})
   const highlightTimer = useRef(null)
@@ -93,6 +95,7 @@ export const SavePanel = ({ exercise, workoutLists, onAddToList, onCreateList, o
     e.preventDefault()
     const trimmed = name.trim()
     if (!trimmed || busy) return
+    setFailed(false)
     const result = await onCreateList(trimmed)
     // Backwards compatibility: legacy callers returned the new id string.
     if (typeof result === "string") {
@@ -129,7 +132,9 @@ export const SavePanel = ({ exercise, workoutLists, onAddToList, onCreateList, o
       }
       return
     }
-    // error / empty: App already toasted (workouts flow); keep form open for editing.
+    // error: App already toasted (workouts flow); keep the form open and let
+    // the submit button offer the retry.
+    if (result?.status === "error") setFailed(true)
   }
 
   const handleConfirmRename = async () => {
@@ -263,7 +268,12 @@ export const SavePanel = ({ exercise, workoutLists, onAddToList, onCreateList, o
                   placeholder={t("save.listNamePh")}
                   aria-label={t("save.listNameAria")}
                 />
-                <Button type="submit" disabled={!name.trim() || busy}>
+                <Button
+                  type="submit"
+                  disabled={!name.trim() || busy}
+                  failed={failed}
+                  retryLabel={t("common.retryFailed")}
+                >
                   {resolving ? t("save.adding") : t("save.createAdd")}
                 </Button>
                 <Button variant="ghost" onClick={resetCreate} disabled={busy}>
