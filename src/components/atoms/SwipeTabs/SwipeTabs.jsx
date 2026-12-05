@@ -49,6 +49,12 @@ const WHEEL_HORIZONTAL_BIAS = 1.5
 // `deltaMode` 1 (lines), from a classic wheel, converted to pixels.
 const WHEEL_LINE_PX = 16
 
+/** True when a step runs between two stops that live in the same bottom tab. */
+const isSoftStep = (pairs, from, to) => (
+  Boolean(from) && Boolean(to) && from !== to
+  && pairs.some((pair) => pair.includes(from) && pair.includes(to))
+)
+
 /**
  * Swipe left/right between the top-level tabs. The page follows the finger
  * and stretches like a caterpillar along the drag; on release the shared
@@ -64,8 +70,15 @@ const WHEEL_LINE_PX = 16
  * Touch is phones and tablets only (inert from 900px up). The trackpad's
  * two-finger horizontal swipe drives the same page turn at any width through
  * `wheel`, one step per burst.
+ *
+ * `softPairs` names steps between two stops that share a bottom tab (Build's
+ * exercises and programs). Those two pages are one tab, so turning them like a
+ * page swept the search bar and every movement card across the screen for what
+ * is really a tab switch. A soft step paints nothing while the finger drags;
+ * on release it only commits, and the page's own TabSlide plays the same
+ * nudge-and-crossfade a click on its tab does.
  */
-export const SwipeTabs = ({ enabled = false, backEdge = false, tabs = [], activeIndex = -1, onNavigate, children }) => {
+export const SwipeTabs = ({ enabled = false, backEdge = false, tabs = [], activeIndex = -1, softPairs = [], onNavigate, children }) => {
   const isSmall = useMediaQuery("(max-width: 899.98px)")
   const active = enabled && isSmall && activeIndex >= 0 && tabs.length > 0
   // The trackpad path is not tied to the phone breakpoint: laptop windows are
@@ -239,13 +252,25 @@ export const SwipeTabs = ({ enabled = false, backEdge = false, tabs = [], active
       const direction = current.acc < 0 ? 1 : -1
       const nextIndex = index + direction
       const blocked = nextIndex < 0 || nextIndex >= order.length
+      const soft = !blocked && isSoftStep(softPairs, order[index], order[nextIndex])
       current.shown = blocked ? current.acc * EDGE_DAMPING : current.acc
-      motionSignRef.current = Math.sign(current.shown)
-      paint(current.shown)
+      if (soft) {
+        // Nothing travels; the tab's own slide does the switch on commit.
+        rest()
+      } else {
+        motionSignRef.current = Math.sign(current.shown)
+        paint(current.shown)
+      }
 
       const commitAt = Math.min(widthRef.current * COMMIT_RATIO, WHEEL_COMMIT_MAX_PX)
       if (!blocked && Math.abs(current.acc) >= commitAt) {
         current.committed = true
+        if (soft) {
+          flushSync(() => navigate?.(order[nextIndex]))
+          rest()
+          scheduleEnd(WHEEL_LOCK_MS)
+          return
+        }
         // Same hand-over as the pointer path: swap the page at the current
         // offset, then let the new page finish the distance on the spring.
         const offset = current.shown + direction * widthRef.current
@@ -273,14 +298,13 @@ export const SwipeTabs = ({ enabled = false, backEdge = false, tabs = [], active
       window.clearTimeout(wheelTimerRef.current)
       wheelTimerRef.current = 0
     }
-  }, [wheelActive, cancelSpring, measureWidth, paint, rest])
+  }, [wheelActive, cancelSpring, measureWidth, paint, rest, softPairs])
 
   const handlePointerDown = (event) => {
     if (!active) return
     if (event.button != null && event.button > 0) return
     if (backEdge && event.clientX <= BACK_EDGE_PX) return
     if (startsInHorizontalScroller(event.target)) return
-    cancelSpring()
     gestureRef.current = {
       id: event.pointerId,
       startX: event.clientX,
@@ -305,6 +329,11 @@ export const SwipeTabs = ({ enabled = false, backEdge = false, tabs = [], active
         return
       }
       if (Math.abs(dx) < START_PX || Math.abs(dx) < Math.abs(dy)) return
+      // Stop a settle only once the press is really a page drag. Cancelling on
+      // pointerdown stranded the panel at its last painted offset whenever the
+      // press turned into something else — a tap, or an in-page group's own
+      // swipe, which now lets the press through instead of swallowing it.
+      cancelSpring()
       gesture.active = true
       try {
         rootRef.current?.setPointerCapture?.(event.pointerId)
@@ -323,6 +352,10 @@ export const SwipeTabs = ({ enabled = false, backEdge = false, tabs = [], active
     const nextIndex = activeIndex + direction
     const blocked = nextIndex < 0 || nextIndex >= tabs.length
     gesture.dx = blocked ? dx * EDGE_DAMPING : dx
+    // A soft step never paints: the page must not travel, because on release
+    // the tab's own slide animation performs the switch.
+    gesture.soft = !blocked && isSoftStep(softPairs, tabs[activeIndex], tabs[nextIndex])
+    if (gesture.soft) return
     motionSignRef.current = Math.sign(gesture.dx)
     paint(gesture.dx)
   }
@@ -343,6 +376,14 @@ export const SwipeTabs = ({ enabled = false, backEdge = false, tabs = [], active
     const commit = nextIndex >= 0
       && nextIndex < tabs.length
       && (Math.abs(gesture.dx) > width * COMMIT_RATIO || fast)
+
+    // Soft step: nothing was painted, so there is no offset to hand over. A
+    // commit just lets the planner's TabSlide animate the switch.
+    if (gesture.soft) {
+      if (commit) flushSync(() => onNavigate?.(tabs[nextIndex]))
+      rest()
+      return
+    }
 
     if (!commit) {
       stopSpringRef.current = springTo({
