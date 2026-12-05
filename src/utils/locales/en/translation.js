@@ -432,6 +432,7 @@ export default {
     inactiveTitle: "Long time no lift",
     close: "Close",
     done: "Nice",
+    soundOn: "Tap for sound",
     mediaAlt: "{{caption}}",
     finishOne: "You did the work. The internet approves.",
     finishTwo: "Another workout in the books!",
