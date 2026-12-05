@@ -3,7 +3,7 @@
 # Fitness Planner
 
 一个围绕 1,324 个动作库搭建的全栈健身训练规划器。按 身体部位 → 目标肌肉 浏览动作、观看动画演示、创建自己的训练列表、配合休息计时器记录训练组数，并追踪恢复状态、体重与力量均衡分析。支持中文、英文与西班牙语界面，动作库也内置西语名称。
-[![Demo](https://gotham-citizen.github.io/Fitness-Planner/media/demo.gif)](https://gotham-citizen.github.io/Fitness-Planner/)
+[![Demo](https://fitness-planner.fit/media/demo.gif)](https://fitness-planner.fit/)
 
 ## ▶️ 在线体验
 
