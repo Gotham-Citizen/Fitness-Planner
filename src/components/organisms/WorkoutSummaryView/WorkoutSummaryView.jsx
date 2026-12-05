@@ -7,7 +7,7 @@ import { PageCarousel, SetTags } from "../../molecules/index.js"
 import { StatIcon } from "./statIcons.jsx"
 
 import { sessionBodyweightKg } from "../../../lib/bodyweight.js"
-import { calcKcal, calorieComparisonFor } from "../../../lib/calories.js"
+import { calorieComparisonFor, kcalForSession } from "../../../lib/calories.js"
 import { resolveShowEffort } from "../../../lib/effort.js"
 import { buildExerciseMeta, lookupExercise } from "../../../lib/exerciseIds.js"
 import { exerciseName } from "../../../lib/muscles.js"
@@ -75,17 +75,27 @@ export const WorkoutSummaryView = ({ list, session, mode = "finish", heroTitle, 
   const totalVolume = inLbs ? summary.totalVolumeLbs : summary.totalVolumeKg
   const comparison = inLbs ? summary.comparisonLbs : summary.comparison
 
+  const exerciseMeta = useMemo(() => buildExerciseMeta(list?.exercises || []), [list])
+
   // Values — kg-normalized sets and calorie estimate (no fallback weight).
-  const kcalSets = (session?.sets || [])
-    .map((set) => ({ weight: toKg(set?.weight, set?.weight_unit), reps: Number(set?.reps) || 0 }))
-    .filter((set) => set.weight > 0 && set.reps > 0)
+  // Each set carries its movement's catalog class, so bodyweight and
+  // conditioning work (burpees, cardio machines) earn their own MET instead of
+  // being dropped for carrying no external load.
+  const kcalSets = (session?.sets || []).map((set) => {
+    const meta = lookupExercise(exerciseMeta, set?.exercise_id)
+    return {
+      reps: Number(set?.reps) || 0,
+      weightKg: toKg(set?.weight, set?.weight_unit) || 0,
+      category: meta?.category,
+      equipment: meta?.equipment,
+      name: meta?.name,
+    }
+  })
   const weightKg = sessionBodyweightKg(session, bodyweightKg)
   const durationMin = Number.isFinite(summary.durationMs) ? summary.durationMs / 60000 : 0
-  const calories = calcKcal(weightKg, durationMin, kcalSets)
+  const calories = kcalForSession({ bodyKg: weightKg, minutes: durationMin, sets: kcalSets })
   const calorieLabels = t("summary.cmpKcal", { returnObjects: true })
   const calorieComparison = calorieComparisonFor(calories.kcal, calorieLabels)
-
-  const exerciseMeta = useMemo(() => buildExerciseMeta(list?.exercises || []), [list])
 
   // Logged effort shows only on exercises with effort logging enabled
   // (see resolveShowEffort for the flag-unknown fallback).
