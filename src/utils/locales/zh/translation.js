@@ -14,8 +14,11 @@ export default {
     done: "完成",
     cancel: "取消",
     delete: "删除",
+    deleted: "已删除",
+    undo: "撤销",
     backToTop: "返回顶部",
     appName: "健身计划",
+    retryFailed: "失败了，点我重试",
   },
   nav: {
     home: "首页",
