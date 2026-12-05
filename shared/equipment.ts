@@ -9,7 +9,7 @@ export const CUSTOM_EQUIPMENT_KEY = "custom"
 // - "olympic barbell" → "barbell" (same lift, one card)
 // - "assisted" → "body weight" (assistance adds no equipment)
 // - specialized leftovers → "other" (pinned last in the UI)
-export const EQUIPMENT_MERGE_MAP = {
+export const EQUIPMENT_MERGE_MAP: Readonly<Record<string, string>> = {
   "olympic barbell": "barbell",
   assisted: "body weight",
   hammer: "other",
@@ -42,19 +42,19 @@ export const EQUIPMENT_GROUP_KEYS = [
   "trap bar",
   "weighted",
   "wheel roller",
-]
+] as const
 
-const GROUP_KEY_SET = new Set(EQUIPMENT_GROUP_KEYS)
+const GROUP_KEY_SET: ReadonlySet<string> = new Set(EQUIPMENT_GROUP_KEYS)
 
 // Every raw equipment string that maps to a known group.
-const KNOWN_RAW_VALUES = [
+const KNOWN_RAW_VALUES: string[] = [
   ...new Set([...Object.keys(EQUIPMENT_MERGE_MAP), ...EQUIPMENT_GROUP_KEYS]),
 ].sort()
 
 // Values that belong somewhere other than "other". Everything else —
 // unknown strings plus the merge-map entries that point at "other" — lands
 // in the "other" bucket.
-const KNOWN_NON_OTHER_VALUES = KNOWN_RAW_VALUES.filter((value) => {
+const KNOWN_NON_OTHER_VALUES: string[] = KNOWN_RAW_VALUES.filter((value) => {
   const key = String(value || "").trim().toLowerCase()
   if (EQUIPMENT_MERGE_MAP[key]) return EQUIPMENT_MERGE_MAP[key] !== "other"
   return key !== "other"
@@ -65,7 +65,7 @@ const KNOWN_NON_OTHER_VALUES = KNOWN_RAW_VALUES.filter((value) => {
  * Merged values follow EQUIPMENT_MERGE_MAP; known keys pass through
  * unchanged; unknown/custom values land in the "other" bucket.
  */
-export const canonicalEquipment = (raw) => {
+export const canonicalEquipment = (raw: unknown): string => {
   const key = String(raw || "").trim().toLowerCase()
   if (!key) return "body weight"
   if (EQUIPMENT_MERGE_MAP[key]) return EQUIPMENT_MERGE_MAP[key]
@@ -77,7 +77,7 @@ export const canonicalEquipment = (raw) => {
  * "other", which is the complement of the known values (use
  * knownNonOtherEquipmentRawValues() with NOT IN).
  */
-export const equipmentGroupRawValues = (groupKey) => {
+export const equipmentGroupRawValues = (groupKey: unknown): string[] | null => {
   const key = String(groupKey || "").trim().toLowerCase()
   if (key === "other") return null
   if (!GROUP_KEY_SET.has(key)) return []
@@ -88,4 +88,4 @@ export const equipmentGroupRawValues = (groupKey) => {
   return raws
 }
 
-export const knownNonOtherEquipmentRawValues = () => KNOWN_NON_OTHER_VALUES
+export const knownNonOtherEquipmentRawValues = (): string[] => KNOWN_NON_OTHER_VALUES

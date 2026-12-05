@@ -3,7 +3,7 @@ import { defineConfig, loadEnv } from 'vite'
 
 // Vite exposes every VITE_* variable to the browser. Fail the build before a
 // secret accidentally becomes part of a public bundle.
-const assertNoPublicSecrets = (env) => {
+const assertNoPublicSecrets = (env: Record<string, string>) => {
   const risky = Object.keys(env).filter((key) =>
     key.startsWith('VITE_') && /SECRET|PASSWORD|TOKEN|CREDENTIAL/i.test(key),
   )
@@ -12,7 +12,7 @@ const assertNoPublicSecrets = (env) => {
   }
 }
 
-const contentSecurityPolicy = ({ apiOrigin, dev }) => {
+const contentSecurityPolicy = ({ apiOrigin, dev }: { apiOrigin: string; dev: boolean }) => {
   const wsOrigin = apiOrigin.startsWith('https://')
     ? `wss://${apiOrigin.slice('https://'.length)}`
     : apiOrigin.startsWith('http://')
@@ -56,7 +56,7 @@ export default defineConfig(({ mode }) => {
         transformIndexHtml: () => ([{
           tag: 'meta',
           attrs: { 'http-equiv': 'Content-Security-Policy', content: csp },
-          injectTo: 'head-prepend',
+          injectTo: 'head-prepend' as const,
         }]),
       },
     ],
@@ -72,6 +72,11 @@ export default defineConfig(({ mode }) => {
       // Fail loudly on a port clash instead of drifting to 5174 while the
       // browser and API proxy still assume 5173.
       strictPort: true,
+      // Listen on the LAN so a phone on the same Wi-Fi can open the app at
+      // http://<this-computer's-IPv4>:5173. /api stays same-origin through
+      // the dev proxy, so the phone never needs port 8787. Windows may ask
+      // to allow Node through the firewall the first time.
+      host: true,
       proxy: {
         '/api': {
           // Defaults to the local wrangler dev server (npm run dev runs both).
