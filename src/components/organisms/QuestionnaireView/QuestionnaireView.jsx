@@ -46,6 +46,8 @@ export const QuestionnaireView = ({
   const { t, i18n } = useTranslation()
   const lang = normalizeLang(i18n.language)
   const [step, setStep] = useState(1)
+  // 保存失败后提交按钮变红并保持可点，点击即重新提交。
+  const [saveFailed, setSaveFailed] = useState(false)
   const [answers, setAnswers] = useState(() => ({
     goal: initialAnswers?.goal || null,
     experience: initialAnswers?.experience || null,
@@ -128,6 +130,7 @@ const handleSave = async () => {
   if (!goal || !experience || !equipment) return
   if (scheduleMode === "fixed" ? !daysPerWeek : (!workoutDays || !restDays)) return
   if (!isValidBodyweight(bodyweight)) return
+  setSaveFailed(false)
   try {
     await onSave?.({
       goal,
@@ -144,7 +147,9 @@ const handleSave = async () => {
       generatePlan,
     })
   } catch {
-    // 错误已由 handleUpdateQuestionnaire 的 showError 显示
+    // 错误已由 handleUpdateQuestionnaire 的 showError 显示；
+    // 保存按钮保持红色可点，点击即重试。
+    setSaveFailed(true)
   }
 }
 
@@ -508,6 +513,8 @@ const handleSave = async () => {
             className="auth-submit auth-step-next"
             disabled={saving}
             onClick={handleSave}
+            failed={saveFailed}
+            retryLabel={t("common.retryFailed")}
           >
             {saving ? t("questionnaire.saving") : t("questionnaire.save")}
           </Button>
