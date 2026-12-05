@@ -39,6 +39,19 @@ const cloneForPreview = (node) => {
   clone.querySelectorAll(".staggered-entry").forEach((el) => {
     el.style.animation = "none"
   })
+  // cloneNode copies attributes, not media state: a cloned <video autoplay loop>
+  // keeps playing even while it is still detached (muted is a property the
+  // clone does not inherit). Snapshotting a page with a meme video would then
+  // replay its audio off-screen long after the page was closed, so previews
+  // stay static and silent.
+  clone.querySelectorAll("video").forEach((video) => {
+    video.autoplay = false
+    video.removeAttribute("autoplay")
+    video.muted = true
+    video.setAttribute("muted", "")
+    video.pause()
+  })
+
   return clone
 }
 
