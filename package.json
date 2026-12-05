@@ -8,6 +8,9 @@
     "dev:api": "wrangler dev --config server/wrangler.jsonc --local --port 8787",
     "dev:web": "vite",
     "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.server.json",
+    "typecheck:app": "tsc -p tsconfig.json",
+    "typecheck:server": "tsc -p tsconfig.server.json",
     "lint": "eslint .",
     "preview": "vite preview",
     "fetch:data": "node scripts/download-assets.mjs",
@@ -39,7 +42,12 @@
     "react-i18next": "^17.0.16"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261202.1",
     "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.0",
     "concurrently": "^10.0.5",
     "eslint": "^10.9.0",
@@ -49,6 +57,8 @@
     "eslint-plugin-simple-import-sort": "^14.0.0",
     "globals": "^17.11.0",
     "pinyin-pro": "^3.29.5",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
     "vite": "^8.2.2",
     "wrangler": "^4.170.0"
   }
