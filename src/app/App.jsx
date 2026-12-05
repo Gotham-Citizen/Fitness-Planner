@@ -113,6 +113,9 @@ export const App = () => {
 
   // State
   const [view, setView] = useState("home")
+  // Bottom tab that asked for the login gate (workouts/journal/balance). The
+  // gate replaces that tab, so it keeps the tab's position for the pager.
+  const [authGateTab, setAuthGateTab] = useState(null)
   // One-shot transition direction set by an explicit back action. PagePush
   // consumes it during the commit of the view change; the effect below clears
   // it afterwards so an ordinary navigation is never treated as a pop.
@@ -157,9 +160,10 @@ export const App = () => {
     setPlannerTab("exercises")
     setView("planner")
   }
-  const goLogin = () => {
+  const goLogin = (tab = null) => {
     setAuthMode("login")
     setSelectedExercise(null)
+    setAuthGateTab(tab)
     setView("auth")
   }
   const goHome = () => {
@@ -181,7 +185,7 @@ export const App = () => {
       setSelectedExercise(null)
       setView(nextView)
     } else {
-      goLogin()
+      goLogin(nextView)
     }
   }
   const reportPkFinish = useCallback(async () => {
@@ -730,7 +734,9 @@ export const App = () => {
     const plannerMode = SWIPE_PLANNER_MODES[slide]
     if (plannerMode) {
       setFriendInviteCode(null)
-      setPlannerTab(plannerMode)
+      // Leaving the login gate returns the planner as it was left: the gate is
+      // not a real page, so its programs stop was never visited.
+      setPlannerTab(showAuthGate ? plannerTab : plannerMode)
       setSelectedExercise(null)
       setView("planner")
       return
@@ -967,7 +973,8 @@ export const App = () => {
   const handleSwipeBack = () => { resolveBackAction()?.() }
 
   const streakTab = streakReturnView === "journal" ? "journal" : "workouts"
-  const tabId = activeView === "friends" || activeView === "add-friend" || activeView === "pk-history" ? null
+  const tabId = showAuthGate && authGateTab ? authGateTab
+    : activeView === "friends" || activeView === "add-friend" || activeView === "pk-history" ? null
     : view === "home" ? "home"
       : view === "planner" ? "planner"
       : JOURNAL_TAB_VIEWS.includes(view)
@@ -1012,22 +1019,26 @@ export const App = () => {
 
   // Swiping walks the bottom tabs, one page per swipe. A drill-down borrows
   // its tab's position (the same owner the tab bar highlights), so the gesture
-  // never dies on a sub-page; the auth gate, the meme page and the standalone
-  // pages (account, friends, shop …) keep it off.
+  // never dies on a sub-page; the meme page and the standalone pages (account,
+  // friends, shop …) keep it off. The auth gate keeps the tab that opened it,
+  // so a guest can still swipe out of the login screen toward the planner.
   const swipeOwner = activeView === "streak"
     ? streakTab
     : SWIPE_TAB_VIEWS.includes(activeView) ? tabId : null
-  const swipeSlide = swipeOwner === "planner" && plannerTab === "programs" ? "planner-programs" : swipeOwner
+  const swipeSlide = showAuthGate && authGateTab
+    ? authGateTab
+    : swipeOwner === "planner" && plannerTab === "programs" ? "planner-programs" : swipeOwner
   const swipeTabIndex = swipeSlide ? SWIPE_TAB_ORDER.indexOf(swipeSlide) : -1
   const swipeTabsEnabled = swipeTabIndex >= 0
     && !selectedExercise
-    && !showAuthGate
     && !memeReaction
 
   const body = (
     <SwipeTabs
       enabled={swipeTabsEnabled}
-      backEdge={canSwipeBack}
+      // The gate has no back snapshot for PagePush, so the whole width belongs
+      // to the page turn there.
+      backEdge={canSwipeBack && !showAuthGate}
       tabs={SWIPE_TAB_ORDER}
       activeIndex={swipeTabIndex}
       softPairs={SOFT_SWIPE_PAIRS}
