@@ -131,6 +131,8 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
       setEditing(null)
     } catch (err) {
       setFieldError(err?.status === 409 ? t("account.emailTaken") : (err?.message || t("account.failedEmail")))
+      // 让 SaveCancelRow 把保存按钮切成“失败了，点我重试”。
+      throw err
     } finally {
       setSavingField(null)
     }
@@ -182,6 +184,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
         setEditing(null)
       } catch (err) {
         setFieldError(err?.message || t("account.failedBodyweight"))
+        throw err
       } finally {
         setSavingField(null)
       }
@@ -390,6 +393,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
                 savingLabel={t("account.saving")}
                 saveLabel={t("account.save")}
                 cancelLabel={t("account.cancel")}
+                retryLabel={t("common.retryFailed")}
               />
               <FieldError error={fieldError} />
             </div>
@@ -459,6 +463,7 @@ export const AccountView = ({ user, theme, onPickTheme, onUpdateProfile, onSetTa
                 savingLabel={t("account.saving")}
                 saveLabel={t("account.save")}
                 cancelLabel={t("account.cancel")}
+                retryLabel={t("common.retryFailed")}
               />
               <FieldError error={fieldError} />
             </div>

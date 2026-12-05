@@ -1,6 +1,7 @@
 /* Swipe-to-delete row. The wrapper is the row's own box (border, radius,
    clipping); the content inside slides over a danger action, so the action is
-   revealed by the surface moving, not by an extra layer on top. */
+   revealed by the surface moving, not by an extra layer on top. The pull only
+   latches the row open (`.is-open`); the delete runs when the button is tapped. */
 
 .swipe-row {
   position: relative;
@@ -13,15 +14,32 @@
 .swipe-row-action {
   position: absolute;
   inset: 0 0 0 auto;
-  /* Same 40% the pull has to pass to commit. */
-  width: 40%;
+  /* Matches REVEAL_RATIO: how far the content travels when it latches open. */
+  width: 30%;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding-inline-end: var(--space-3);
+  /* The label sits in the middle of the strip, not against its right edge. */
+  justify-content: center;
+  overflow: hidden;
   background: var(--danger);
+  /* The strip is painted behind the content, and the browser otherwise lets the
+     occluded layer bleed through the row's rounded corners. Rounding the strip
+     to the row's own radius keeps the danger paint inside that curve. */
+  border-start-end-radius: inherit;
+  border-end-end-radius: inherit;
   z-index: 0;
   pointer-events: none;
+  /* An idle, fully covered danger layer still bleeds a faint red edge through
+     the row's antialiased border at some widths, so it only exists while the
+     gesture is actually revealing it. */
+  visibility: hidden;
+}
+
+.swipe-row.is-swiping .swipe-row-action,
+.swipe-row.is-settling .swipe-row-action,
+.swipe-row.is-open .swipe-row-action,
+.swipe-row.is-committing .swipe-row-action {
+  visibility: visible;
 }
 
 .swipe-row .swipe-row-action__button {
@@ -36,7 +54,7 @@
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   /* Grows from small to full as the action is uncovered. */
   transform: scale(calc(0.55 + 0.45 * var(--swipe-p, 0)));
-  transform-origin: right center;
+  transform-origin: center;
   opacity: min(1, calc(var(--swipe-p, 0) * 1.6));
 }
 
@@ -44,9 +62,15 @@
   background: color-mix(in srgb, var(--danger) 82%, var(--bg));
 }
 
+.swipe-row.is-open .swipe-row-action__button,
 .swipe-row.is-committing .swipe-row-action__button {
   opacity: 1;
   transform: scale(1);
+}
+
+/* Latched open: the action reads as a real button the user is meant to tap. */
+.swipe-row.is-open .swipe-row-action__button:active {
+  opacity: 0.72;
 }
 
 .swipe-row-content {

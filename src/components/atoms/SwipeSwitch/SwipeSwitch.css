@@ -1,6 +1,6 @@
-/* SwipeSwitch — gesture page turn for an in-page tab group.
-   Only the vertical pan is native: sideways drags belong to the gesture, and
-   the labels inside interpolate with `--swipe-p` (written by the component). */
+/* SwipeSwitch — gesture detection for an in-page tab group.
+   Only the vertical pan is native: sideways drags belong to the gesture, which
+   paints nothing and leaves the switch to the group's own tab animation. */
 
 .swipe-switch {
   position: relative;

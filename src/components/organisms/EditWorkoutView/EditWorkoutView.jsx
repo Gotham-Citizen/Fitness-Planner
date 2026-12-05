@@ -1,5 +1,5 @@
 // React
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 // Libraries
 import { useTranslation } from "react-i18next"
@@ -8,7 +8,7 @@ import { useTranslation } from "react-i18next"
 import { useDragReorder, useMediaQuery } from "../../../hooks/index.js"
 
 // Components
-import { Button, GifFrame, HoldToDeleteButton } from "../../atoms/index.js"
+import { Button, GifFrame, HoldToDeleteButton, Snackbar } from "../../atoms/index.js"
 import { EditWorkoutHeader, formatRestSecs, ReorderControls, RestTimePicker, SwipeToDeleteRow } from "../../molecules/index.js"
 
 // Utils
@@ -28,6 +28,9 @@ const SWIPE_EDGE_PX = 24
 const SWIPE_START_PX = 6
 const SWIPE_CANCEL_PX = 24
 const SWIPE_SETTLE_MS = 220
+/* A removed row leaves at once, but the exercise is only dropped from the plan
+   when this undo window closes. */
+const UNDO_MS = 5000
 
 const restSecsOf = (ex) => {
   const n = Number(ex?.restSecs)
@@ -52,6 +55,25 @@ export const EditWorkoutView = ({
 }) => {
   const { t, i18n } = useTranslation()
   const [editingRestId, setEditingRestId] = useState(null)
+  const [pendingDelete, setPendingDelete] = useState(null)
+  const pendingRef = useRef(null)
+  // The handler identity may change between renders; the timer and the cleanup
+  // must still call the latest one.
+  const removeRef = useRef(onRemoveExercise)
+
+  useEffect(() => {
+    removeRef.current = onRemoveExercise
+  }, [onRemoveExercise])
+
+  // Leaving the page commits any deletion still inside its undo window.
+  useEffect(() => () => {
+    const pending = pendingRef.current
+    if (!pending) return
+    window.clearTimeout(pending.timer)
+    pendingRef.current = null
+    removeRef.current?.(pending.listId, pending.exerciseId)
+  }, [])
+
   const effortOff = effortScale === "off"
   const pageRef = useRef(null)
   const dragRef = useRef(null)
@@ -138,6 +160,44 @@ export const EditWorkoutView = ({
 
   if (!list) return null
 
+  const commitPendingDelete = () => {
+    const pending = pendingRef.current
+    if (!pending) return
+    window.clearTimeout(pending.timer)
+    pendingRef.current = null
+    setPendingDelete(null)
+    removeRef.current?.(pending.listId, pending.exerciseId)
+  }
+
+  // The row leaves the list at once, but onRemoveExercise only runs when the
+  // undo window closes; Undo just drops the pending delete.
+  const requestRemove = (ex) => {
+    // One undo window at a time: an earlier delete commits as this one starts.
+    commitPendingDelete()
+    const timer = window.setTimeout(() => {
+      const pending = pendingRef.current
+      if (!pending) return
+      pendingRef.current = null
+      setPendingDelete(null)
+      removeRef.current?.(pending.listId, pending.exerciseId)
+    }, UNDO_MS)
+    pendingRef.current = { listId: list.id, exerciseId: ex.id, timer }
+    setPendingDelete(ex.id)
+  }
+
+  const undoRemove = () => {
+    const pending = pendingRef.current
+    if (!pending) return
+    window.clearTimeout(pending.timer)
+    pendingRef.current = null
+    setPendingDelete(null)
+  }
+
+  // The pending row is hidden until the delete is committed or undone.
+  const visibleExercises = pendingDelete
+    ? list.exercises.filter((ex) => ex.id !== pendingDelete)
+    : list.exercises
+
   const handleToggleRest = (ex) =>
     onUpdateSettings?.(list.id, ex.id, { restEnabled: !restEnabledOf(ex) })
 
@@ -182,7 +242,7 @@ export const EditWorkoutView = ({
           <p className="workout-list-empty edit-workout-empty">{t("editWorkout.empty")}</p>
         ) : (
           <ul className="edit-workout-list">
-            {list.exercises.map((ex, index) => {
+            {visibleExercises.map((ex, index) => {
               const secs = restSecsOf(ex)
               const enabled = restEnabledOf(ex)
               const rirOn = rirEnabledOf(ex)
@@ -202,7 +262,7 @@ export const EditWorkoutView = ({
                   className={`edit-workout-row sortable-row${lifted ? " is-lifted" : ""}`}
                   style={rowTransform ? { transform: rowTransform } : undefined}
                   {...(canReorder ? handleProps : NO_PROPS)}
-                  onDelete={() => onRemoveExercise?.(list.id, ex.id)}
+                  onDelete={() => requestRemove(ex)}
                   deleteLabel={t("editWorkout.remove")}
                 >
                   <ReorderControls
@@ -235,7 +295,7 @@ export const EditWorkoutView = ({
                       tone="danger"
                       className="edit-workout-row-remove"
                       onPointerDown={(e) => e.stopPropagation()}
-                      onClick={() => onRemoveExercise?.(list.id, ex.id)}
+                      onClick={() => requestRemove(ex)}
                       aria-label={t("editWorkout.removeAria", { name: ex.name })}
                     >
                       ✕
@@ -350,6 +410,14 @@ export const EditWorkoutView = ({
           onClose={() => setEditingRestId(null)}
           ariaLabel={t("editWorkout.restFor", { name: activeEx.name })}
           formatValue={formatRestSecs}
+        />
+      )}
+
+      {pendingDelete && (
+        <Snackbar
+          message={t("common.deleted")}
+          actionLabel={t("common.undo")}
+          onAction={undoRemove}
         />
       )}
     </div>
