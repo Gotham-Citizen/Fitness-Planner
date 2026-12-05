@@ -406,6 +406,49 @@
   }
 }
 
+.session-nav .session-nav-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* The chevron only replaces the label on phones. */
+.session-nav-arrow {
+  display: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* Narrow screens: the step buttons collapse to 44px chevron targets, which
+   leaves the counter enough width to stay on one line between them. */
+@media (max-width: 639px) {
+  .session-nav {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .session-nav .session-nav-step {
+    width: 44px;
+    height: 44px;
+    min-width: 0;
+    padding: 0;
+  }
+  .session-nav .session-nav-step .session-nav-label {
+    display: none;
+  }
+  .session-nav .session-nav-step .session-nav-arrow {
+    display: block;
+  }
+  .session-nav .finish-session-button {
+    min-width: 88px;
+    padding-inline: var(--space-2);
+  }
+  .session-nav-count {
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
 @media (min-width: 1441px) {
   .session-nav {
     gap: var(--space-8);
