@@ -31,6 +31,21 @@ const parseRepsInput = (value) => {
   return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null
 }
 
+// Narrow screens swap the Previous / Next labels for a bold chevron so the
+// movement counter in the middle keeps its room.
+const NavArrow = ({ direction }) => (
+  <svg className="session-nav-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path
+      d={direction === "prev" ? "M14.5 4.5 7 12l7.5 7.5" : "M9.5 4.5 17 12l-7.5 7.5"}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="3.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
 const RirSheet = ({ set, scale, onSelect, onClose }) => (
   <RirPickerSheet
     key={set.id}
@@ -385,18 +400,24 @@ export const WorkoutSessionView = ({ list, session, effortScale, timerSound, tim
       <div className="session-nav">
         <Button
           variant="ghost"
+          className="session-nav-step"
           onClick={() => navigateTo(activeIndex - 1)}
           disabled={activeIndex <= 0}
+          aria-label={t("session.previous")}
         >
-          {t("session.previous")}
+          <NavArrow direction="prev" />
+          <span className="session-nav-label">{t("session.previous")}</span>
         </Button>
         <span className="session-nav-count">{t("session.movementOf", { n: activeIndex + 1, total: exercises.length })}</span>
         {activeIndex < lastIndex ? (
           <Button
             variant="ghost"
+            className="session-nav-step"
             onClick={handleNext}
+            aria-label={t("session.next")}
           >
-            {t("session.next")}
+            <NavArrow direction="next" />
+            <span className="session-nav-label">{t("session.next")}</span>
           </Button>
         ) : (
           <Button className="finish-session-button" onClick={() => onFinish(session.id, flushRepDrafts())}>
