@@ -12,18 +12,29 @@ export const Button = ({
   size = null,
   tone = null,
   active = false,
+  failed = false,
+  retryLabel = null,
   className = "",
   type = "button",
   children,
   ...rest
 }) => {
-  const cls = [`${variant}-button`, size, tone, active ? "is-active" : "", className]
+  // `failed` keeps the button clickable and swaps in `retryLabel`; the caller's
+  // submit handler re-runs on the same click, so retrying needs no new wiring.
+  const cls = [
+    `${variant}-button`,
+    size,
+    tone,
+    active ? "is-active" : "",
+    failed ? "is-failed" : "",
+    className,
+  ]
     .filter(Boolean)
     .join(" ")
 
   return (
     <button type={type} className={cls} {...rest}>
-      {children}
+      {failed && retryLabel ? retryLabel : children}
     </button>
   )
 }

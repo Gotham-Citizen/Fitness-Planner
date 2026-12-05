@@ -4,12 +4,13 @@ import reactHooks from "eslint-plugin-react-hooks"
 import reactRefresh from "eslint-plugin-react-refresh"
 import importX from "eslint-plugin-import-x"
 import simpleImportSort from "eslint-plugin-simple-import-sort"
+import tseslint from "typescript-eslint"
 import { defineConfig, globalIgnores } from "eslint/config"
 
 export default defineConfig([
   globalIgnores(["dist", ".wrangler", "server/.wrangler"]),
   {
-    files: ["**/*.{js,jsx}"],
+    files: ["**/*.{js,jsx,ts,tsx}"],
     extends: [
       js.configs.recommended,
       reactHooks.configs.flat.recommended,
@@ -20,10 +21,19 @@ export default defineConfig([
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
   },
+  // TypeScript sources: the TS parser plus any back-ends the JS sources also get.
+  // `no-explicit-any` stays on so a migration file is never "fixed" with `any`.
+  {
+    files: ["**/*.{ts,tsx}"],
+    extends: [tseslint.configs.recommended],
+    rules: {
+      "@typescript-eslint/no-explicit-any": "error",
+    },
+  },
   // Canonical style for src: arrows only, named React imports, double quotes,
   // enforced import order (not comment-only).
   {
-    files: ["src/**/*.{js,jsx}"],
+    files: ["src/**/*.{js,jsx,ts,tsx}"],
     plugins: {
       "import-x": importX,
       "simple-import-sort": simpleImportSort,
@@ -68,7 +78,6 @@ export default defineConfig([
       // App routes below Components, 6 Icons, 7 Utils, 8 Constants,
       // 9 Services, 10 Types, 11 Styles (co-located ./Component.scss only;
       // this repo uses .css — .scss/.sass also sorted last for future).
-      // JS + JSDoc: types stay as JSDoc, no TS syntax.
       "simple-import-sort/imports": ["error", {
         groups: [
           ["^react$", "^react-dom"],
@@ -81,7 +90,7 @@ export default defineConfig([
             "^(?!@hooks|@components|@utils|@constants|@services|@types)[^.]",
           ],
           ["^@hooks", "/hooks/"],
-          ["^@components", "/components/", "/atoms/", "/molecules/", "/organisms/", "/templates/", "^\\./(?!.*\\.(css|scss|sass)$)", "^\\.\\./(?!.*(?:^|/)(?:lib|utils|hooks|services|types|dto|app|constants|shared)(?:/|$))", "\\./App\\.jsx$", "App\\.jsx$"],
+          ["^@components", "/components/", "/atoms/", "/molecules/", "/organisms/", "/templates/", "^\\./(?!.*\\.(css|scss|sass)$)", "^\\.\\./(?!.*(?:^|/)(?:lib|utils|hooks|services|types|dto|app|constants|shared)(?:/|$))", "\\./App\\.(jsx|tsx)$", "App\\.(jsx|tsx)$"],
           ["/app/", "^@app", "^\\./[A-Za-z]+Page/"],
           ["^@utils", "/lib/", "/utils/", "/locales/", "^@lib"],
           ["^@constants", "/constants/"],
@@ -94,7 +103,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['server/**/*.js', 'scripts/**/*.mjs', 'vite.config.js'],
+    files: ['server/**/*.{js,ts}', 'scripts/**/*.mjs', 'vite.config.ts'],
     languageOptions: {
       globals: globals.node,
     },
@@ -103,7 +112,7 @@ export default defineConfig([
   // App routes compose templates/organisms only.
   // (Patterns use bare layer segments so relative imports are matched.)
   {
-    files: ['src/components/atoms/**/*.{js,jsx}'],
+    files: ['src/components/atoms/**/*.{js,jsx,ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [
@@ -113,7 +122,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/components/molecules/**/*.{js,jsx}'],
+    files: ['src/components/molecules/**/*.{js,jsx,ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [
@@ -123,7 +132,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/components/organisms/**/*.{js,jsx}'],
+    files: ['src/components/organisms/**/*.{js,jsx,ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [
@@ -133,7 +142,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/components/templates/**/*.{js,jsx}'],
+    files: ['src/components/templates/**/*.{js,jsx,ts,tsx}'],
     rules: {
       'no-restricted-imports': ['error', {
         patterns: [
@@ -146,7 +155,7 @@ export default defineConfig([
   // not define new UI primitives (no raw `.primary-button` / `.ghost-button`
   // / `.nav-button` / `.text-input` markup outside shared atoms).
   {
-    files: ['src/app/**/*.{js,jsx}'],
+    files: ['src/app/**/*.{js,jsx,ts,tsx}'],
     rules: {
       'no-restricted-syntax': ['error', {
         selector: 'JSXAttribute[name.name="className"][value.value=/primary-button|ghost-button|nav-button|text-input/]',
