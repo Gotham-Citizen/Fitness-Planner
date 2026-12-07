@@ -13,7 +13,7 @@
 
 .pick-banner-text {
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   font-weight: 600;
 }
 

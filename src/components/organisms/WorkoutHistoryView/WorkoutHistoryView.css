@@ -53,6 +53,12 @@
   border-radius: 8px;
 }
 
+/* The card clips its children, so the ring sits just inside the card edge. */
+.history-card-main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .history-card-main:hover {
   background: var(--bg-hover);
 }
@@ -68,7 +74,7 @@
 .history-card-title {
   display: block;
   color: var(--text-strong);
-  font-size: 16px;
+  font-size: var(--font-size-body);
   font-weight: 700;
   line-height: 1.3;
   overflow-wrap: anywhere;
@@ -76,7 +82,7 @@
 
 .history-card-summary {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label);
 }
 
 .history-card-detail {
@@ -108,7 +114,7 @@
 .history-exercise-name {
   color: var(--text-strong);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--font-size-ui);
 }
 
 .history-sets {
@@ -122,6 +128,6 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: var(--space-1) var(--space-2p5);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   color: var(--text-muted);
 }

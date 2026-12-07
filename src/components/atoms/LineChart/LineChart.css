@@ -46,4 +46,4 @@
   }
 }
 
-.ctip { position: absolute; pointer-events: none; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 8px; padding: var(--space-1) var(--space-2); color: var(--text-strong); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ctip { position: absolute; pointer-events: none; background: var(--bg-elev); border: 1px solid var(--border); border-radius: 8px; padding: var(--space-1) var(--space-2); color: var(--text-strong); font-size: var(--font-size-caption); font-weight: 600; white-space: nowrap; }

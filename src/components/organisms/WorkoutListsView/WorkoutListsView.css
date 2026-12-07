@@ -34,7 +34,7 @@
 .workout-list-count {
   display: block;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label);
 }
 
 .workout-list-empty {
@@ -74,6 +74,11 @@
   border-radius: 8px;
 }
 
+.workout-exercise-main:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .workout-exercise-main:hover {
   color: var(--text-strong);
 }
@@ -88,7 +93,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--font-size-ui);
 }
 
 .workouts-create {
@@ -124,19 +129,19 @@
 
 .goals-prompt strong {
   color: var(--text-strong);
-  font-size: 15px;
+  font-size: var(--font-size-ui-lg);
 }
 
 .goals-prompt p {
   margin: var(--space-1) 0 0;
-  font-size: 13px;
+  font-size: var(--font-size-label);
   color: var(--text-muted);
 }
 
 /* Preset prescription badge on list rows (sets × reps). */
 .workout-exercise-rx {
   flex: 0 0 auto;
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
   color: var(--accent-strong);
   background: var(--accent-soft);
@@ -182,17 +187,17 @@
 
 @media (max-width: 479px) {
   .workout-list-card { padding: var(--space-3); }
-  .workout-list-name { font-size: 15px; }
-  .workout-list-count { font-size: 12px; }
+  .workout-list-name { font-size: var(--font-size-ui-lg); }
+  .workout-list-count { font-size: var(--font-size-caption); }
   .workout-list-actions { gap: var(--space-1p5); }
-  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: 12px; padding: var(--space-1p5) var(--space-2p5); }
+  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: var(--font-size-caption); padding: var(--space-1p5) var(--space-2p5); }
   .workout-list-actions .wl-full { display: none; }
   .workout-list-actions .wl-short { display: inline; }
 }
 
 @media (max-width: 359px) {
   .workout-list-actions { gap: var(--space-1); }
-  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: 11px; padding: var(--space-1) var(--space-2); }
+  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: var(--font-size-overline); padding: var(--space-1) var(--space-2); }
 }
 
 /* ---------- Centered content column (mirrors AccountView) ----------

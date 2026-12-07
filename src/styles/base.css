@@ -1,0 +1,167 @@
+/* Element resets, page frame and the shared segmented control. */
+* {
+  box-sizing: border-box;
+}
+
+/* Two-finger horizontal swipes belong to the app's page turn. Without this
+   the browser can read one as its own back/forward gesture where the pointer
+   sits outside the page scroller (the header and the bottom tab bar). */
+html {
+  overscroll-behavior-x: none;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  transition: background 0.25s ease, color 0.25s ease;
+}
+
+#root {
+  min-height: 100svh;
+}
+
+/* Default scrollbar for every scroller that doesn't paint its own. Chromium's
+   fallback on Windows is the classic bar with stepper arrows — and that is what
+   shows up inside panels, dialogs and the page shell whenever a container has
+   no scrollbar styling of its own. Components that hide their bar keep their
+   own `::-webkit-scrollbar { display: none }` rule (higher specificity) or
+   `scrollbar-width: none`, and Firefox never matches this block. */
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: var(--space-2p5);
+    height: var(--space-2p5);
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border: var(--space-0p5) solid transparent;
+    border-radius: var(--r-xs);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--text-muted);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-button {
+    display: none;
+  }
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Shared segmented control (planner mode tabs + balance view). Kept in the
+   global stylesheet so no organism's import order can override it. */
+.seg {
+  /* Rounded-rectangle track with an inset pill, as in the rubber segment:
+     the track takes --seg-radius, the pill and the buttons take the radius
+     minus the inset so the three shapes nest exactly. */
+  --seg-inset: 3px;
+  --seg-radius: var(--r-xs);
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--seg-radius);
+  padding: var(--seg-inset);
+  gap: 0;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* The selected segment is a solid pill in the theme's accent, with the ink
+   that belongs on that accent: rose gives pink with near-black brown, ember
+   burnt orange with cream, violet deep purple with light text, and so on. */
+:root {
+  --seg-sel-bg: var(--accent);
+  --seg-sel-ink: var(--on-accent);
+}
+
+.seg-sel {
+  position: absolute;
+  top: var(--seg-inset);
+  bottom: var(--seg-inset);
+  left: 0;
+  /* SegSelection measures the selected button and writes --seg-x / --seg-w, so
+     the pill always lands exactly under its label. The fallback keeps a plain
+     equal-slot position for the frame before it measures. */
+  width: var(--seg-w, calc((100% - var(--seg-inset) * 2) / var(--n, 2)));
+  transform: translateX(var(--seg-x, calc(var(--seg-inset) + var(--i, 0) * 100%)));
+  background: var(--seg-sel-bg);
+  border-radius: calc(var(--seg-radius) - var(--seg-inset));
+  pointer-events: none;
+}
+
+.seg button {
+  position: relative;
+  z-index: var(--z-raised);
+  flex: 1 1 0;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: calc(var(--seg-radius) - var(--seg-inset));
+  /* 12px floor keeps es/zh labels legible; wrap instead of truncating. */
+  padding: var(--space-1p5) var(--space-1);
+  font-size: var(--font-size-caption);
+  letter-spacing: 0;
+  cursor: pointer;
+  white-space: normal;
+  overflow: hidden;
+  transition: color 200ms ease;
+}
+
+.seg button > span {
+  display: block;
+  width: 100%;
+  text-align: center;
+  position: relative;
+  z-index: var(--z-raised);
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  line-height: var(--line-height-snug);
+}
+
+.seg button.on {
+  /* Sits on the solid accent pill, so it takes the ink for that accent. */
+  color: var(--seg-sel-ink);
+  font-weight: 700;
+}
+
+/* Keyboard focus, as a fallback for anything without its own rule.
+   More specific component selectors still win; this only catches the bespoke
+   controls and native elements that would otherwise show nothing (or the
+   browser's default ring). `:focus-visible` never matches a mouse press, so
+   pointer focus looks exactly as it did before. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.seg button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

@@ -1,9 +1,66 @@
 /* AppShell styles — co-located (atomic Phase 4). Imported by AppShell.jsx; global cascade. */
 .app {
+  position: relative;
   height: 100svh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* ---------- Sakura Fields aura backdrop ----------
+   Four blurred radial layers that blend against the page itself: the body
+   paints --bg (#faf8f2) and the shell stays transparent, so the multiply
+   layer composites with the real page background. The stack is absolutely
+   positioned and therefore adds no height of its own, and z-index: -1 keeps
+   it under every shell slot without re-stacking the header, body or tab bar.
+   Hidden for the other palettes so their pages pay nothing for it. */
+.aura {
+  display: none;
+}
+
+[data-theme='iron'] .aura {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aura-layer {
+  position: absolute;
+  inset: 0;
+  filter: blur(150px);
+  transform: translateZ(0);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.aura-layer-1 {
+  background: radial-gradient(circle at 20% 30%, rgba(251, 113, 133, 0.7) 0%, transparent 50%);
+}
+
+.aura-layer-2 {
+  background: radial-gradient(circle at 80% 20%, rgba(249, 168, 212, 0.6) 0%, transparent 45%);
+  filter: blur(175px);
+}
+
+.aura-layer-3 {
+  background: radial-gradient(circle at 60% 80%, rgba(253, 164, 175, 0.5) 0%, transparent 55%);
+  filter: blur(200px);
+}
+
+.aura-layer-4 {
+  background: radial-gradient(circle at 30% 70%, rgba(244, 114, 182, 0.4) 0%, transparent 40%);
+  mix-blend-mode: multiply;
+  filter: blur(125px);
+}
+
+@media (min-width: 1024px) {
+  .aura-layer-1 { filter: blur(216px); }
+  .aura-layer-2 { filter: blur(252px); }
+  .aura-layer-3 { filter: blur(260px); }
+  .aura-layer-4 { filter: blur(180px); }
 }
 
 .app-body {
@@ -69,7 +126,7 @@
   color: var(--on-danger);
   padding: var(--space-3) var(--space-5);
   border-radius: var(--r-xs);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -104,7 +161,7 @@
 }
 
 .error-toast-icon {
-  font-size: 16px;
+  font-size: var(--font-size-body);
 }
 
 /* Mobile-first: stacked body, compact gutter and tab-bar clearance are the
@@ -139,5 +196,11 @@
     width: 100%;
     max-width: calc(var(--container-max-wide) - 2 * var(--space-6));
     margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error-toast {
+    animation: none;
   }
 }

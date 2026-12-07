@@ -1,0 +1,110 @@
+/* Panel FAB, drawers, skip link and screen-reader helpers. */
+/* ---------- Floating FAB (shared by ExerciseLibrary + RecoveryPanel) ---------- */
+
+.panel-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  position: absolute;
+  right: 24px;
+  top: 0px;
+  z-index: var(--z-fab);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text-strong);
+  border-radius: 999px;
+  padding: var(--space-2p5) var(--space-3p5);
+  font-size: var(--font-size-label);
+  font-weight: 700;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.panel-fab-icon {
+  font-size: var(--font-size-ui-lg);
+  line-height: 1;
+}
+
+/* FAB offsets come from the single token map in App.css. The modifier swaps
+   in the recovery geometry without needing a higher-specificity override. */
+.app-body.has-panel .panel-fab {
+  top: var(--panel-fab-top);
+  right: var(--panel-fab-right);
+}
+
+.app-body.has-panel .panel-fab.panel-fab--recovery {
+  top: var(--panel-fab-recovery-top);
+  right: var(--panel-fab-recovery-right);
+}
+
+.panel-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-dialog);
+  background: rgba(8, 10, 13, 0.55);
+}
+
+/* Shared drawer close button (exercise panel + recovery panel). */
+.panel-drawer-close {
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  color: var(--text-strong);
+  border-radius: 8px;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  font-size: var(--font-size-ui);
+  cursor: pointer;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Skip to main content link — hidden until focused */
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--r-sm);
+  font-weight: var(--font-weight-bold);
+  z-index: var(--z-top-layer);
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+  top: var(--space-4);
+  outline: 2px solid var(--on-accent);
+  outline-offset: 2px;
+}
+
+/* Zero-specificity keyboard-focus fallback. Component rules with a real
+   selector still win, so this only fills gaps rather than restyling them. */
+:where(a, button, input, select, textarea, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Screen-reader-only content (page-level h1 supplied by templates). */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skip-link {
+    transition: none;
+  }
+}

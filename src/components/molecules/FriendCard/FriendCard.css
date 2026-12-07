@@ -8,7 +8,7 @@
 .friend-card-hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label);
 }
 
 .friend-card-profile {
@@ -45,7 +45,7 @@
 .friend-card-code {
   color: var(--text-muted);
   font-family: var(--font-family-mono, monospace);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   overflow-wrap: anywhere;
 }
 

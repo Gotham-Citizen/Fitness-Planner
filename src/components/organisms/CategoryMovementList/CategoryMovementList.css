@@ -5,7 +5,7 @@
 
 .movement-group-title {
   color: var(--text-strong);
-  font-size: 16px;
+  font-size: var(--font-size-body);
   font-weight: 700;
   margin-bottom: var(--space-3);
 }

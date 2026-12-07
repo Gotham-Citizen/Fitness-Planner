@@ -1,0 +1,210 @@
+/* Carousel pages and the score card. */
+.pk-result-view {
+  /* One column width for the back button, the card and the waiting card, so
+     the back button's left edge lines up with the card's left border. */
+  --pk-result-max: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.pk-result-head {
+  display: flex;
+  width: 100%;
+  max-width: var(--pk-result-max);
+  margin-inline: auto;
+}
+
+/* Root of the carousel (finished) or the waiting card. Dots are a sibling of
+   .pk-result-card on the carousel root, so they sit outside the card surface. */
+.pk-result-carousel {
+  width: 100%;
+  max-width: var(--pk-result-max);
+  margin-inline: auto;
+}
+
+/* The waiting state has no carousel, so the card takes the same column. */
+.pk-result-card--waiting {
+  width: 100%;
+  max-width: var(--pk-result-max);
+  margin-inline: auto;
+}
+
+.pk-result-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  text-align: center;
+}
+
+/* The carousel frame is the card surface, like .summary-carousel does. */
+.pk-result-card.page-carousel-frame {
+  padding: var(--padding-md);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--card-shadow);
+}
+
+/* Both pages share this height; page bodies fill it so content reaches the
+   page edges instead of clustering in the upper half of the screen. The
+   viewport reserve covers the app header, page padding, back button, dots and
+   (below 1024px) the tab bar, so the card fits without cutting anything off. */
+.pk-result-card .page-carousel-track {
+  width: 100%;
+  min-height: clamp(360px, calc(100svh - 300px), 520px);
+}
+
+.pk-result-card .page-carousel-page-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  margin-block: 0;
+}
+
+/* Page one: hero centered, throw buttons pinned to the bottom. */
+.pk-result-summary {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding-block: var(--space-2);
+}
+
+.pk-result-summary-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: 720px;
+  margin-block: auto;
+}
+
+/* Page two: the breakdown fills the page and its note settles at the bottom. */
+.pk-result-card .pk-breakdown {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.pk-result-card .pk-breakdown-exercises {
+  flex: 1;
+}
+
+.pk-result-title {
+  margin: 0;
+  color: var(--text-strong);
+}
+
+.pk-result-waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+/* Two lifters, one hairline between them: score lives in its own column. */
+.pk-result-avatars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  max-width: 640px;
+}
+
+.pk-result-avatar-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: 0 var(--space-3);
+}
+
+.pk-result-avatar-cell + .pk-result-avatar-cell {
+  border-inline-start: 1px solid var(--border);
+}
+
+.pk-result-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: var(--bg-hover);
+  color: var(--accent);
+  font-size: 2.25rem;
+  font-weight: 800;
+}
+
+.pk-result-avatar.is-winner {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--rank-gold) 92%, white),
+    color-mix(in srgb, var(--rank-gold) 55%, white)
+  );
+  color: var(--on-accent);
+  box-shadow:
+    0 0 0 var(--space-0p5) color-mix(in srgb, var(--rank-gold) 45%, transparent),
+    0 var(--space-3) var(--space-7) color-mix(in srgb, var(--rank-gold) 30%, transparent);
+}
+
+.pk-result-avatar-name {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pk-result-score {
+  color: var(--text-muted);
+  font-size: var(--font-size-h2);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.pk-result-score.is-winner {
+  color: var(--rank-gold);
+}
+
+.pk-result-headline {
+  margin: var(--space-2) 0 0;
+  color: var(--text-strong);
+  font-size: var(--font-size-h3);
+  font-weight: 800;
+}
+
+.pk-result-scores {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-ui);
+}
+
+/* Bottom of page one — the centered hero group above it leaves no gap here. */
+.pk-result-throw {
+  width: min(100%, 360px);
+  padding-top: var(--space-4);
+  text-align: left;
+}
+
+.pk-result-throw-label {
+  margin: 0 0 var(--space-1p5);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  text-align: center;
+}

@@ -33,7 +33,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   color: var(--text-muted);
   background: var(--bg-hover);
   border: 1px solid var(--border);
@@ -69,7 +69,7 @@
 }
 
 .preset-focus-chip {
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   color: var(--text-muted);
   border: 1px dashed var(--border);
   border-radius: 999px;
@@ -155,7 +155,7 @@
 
 .preset-peek-chevron {
   flex: none;
-  font-size: 10px;
+  font-size: var(--font-size-micro);
   color: var(--text-muted);
   transition: transform 260ms var(--tab-spring);
 }
@@ -235,7 +235,7 @@
   border: none;
   padding: 0;
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -248,7 +248,7 @@ button.preset-slot-name:hover {
 .preset-slot-rx {
   flex: 0 0 auto;
   margin-left: auto;
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   color: var(--text-strong);
   text-align: right;
   white-space: nowrap;
@@ -261,7 +261,7 @@ button.preset-slot-name:hover {
 
 .preset-card-note {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   color: var(--text-muted);
 }
 

@@ -1,0 +1,42 @@
+/* Layout utilities and the global reduced-motion opt-out. */
+/* ---------- Layout utilities ----------
+   The 4/8/12-column grid and container rules consume the tokens declared in
+   :root. Use these on page shells and sections instead of ad-hoc widths. */
+.container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--container-padding-mobile);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-cols-mobile), minmax(0, 1fr));
+  gap: var(--grid-gutter);
+}
+
+@media (min-width: 640px) {
+  .container { padding-inline: var(--container-padding-tablet); }
+  .grid { grid-template-columns: repeat(var(--grid-cols-tablet), minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .container { padding-inline: var(--container-padding-desktop); }
+  .grid { grid-template-columns: repeat(var(--grid-cols-desktop), minmax(0, 1fr)); }
+}
+
+@media (min-width: 1440px) {
+  .container { max-width: var(--container-max-wide); }
+}
+
+/* Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

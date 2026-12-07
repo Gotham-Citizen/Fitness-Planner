@@ -1,0 +1,102 @@
+/* Dialog mask and card spring. */
+/* Dialog motion: mask fades to 0.45 opacity while the card springs from
+   scale 0.8 to 1; closing fades both out and shrinks the card slightly. */
+@keyframes dialog-mask-in {
+  from { opacity: 0; }
+  to { opacity: 0.45; }
+}
+
+@keyframes dialog-mask-out {
+  to { opacity: 0; }
+}
+
+@keyframes dialog-card-in {
+  from { transform: scale(0.8); }
+  to { transform: scale(1); }
+}
+
+@keyframes dialog-card-out {
+  to { opacity: 0; transform: scale(0.96); }
+}
+
+.modal-overlay,
+.sheet-overlay.rir-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.modal-overlay {
+  background: transparent;
+}
+
+/* Dim layer is a sibling of the card so the mask fade never composites the
+   card itself (opacity on an ancestor would make the whole panel see-through). */
+.modal-overlay-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(8, 10, 13, 0.65);
+  pointer-events: none;
+  animation: dialog-mask-in 220ms ease-out both;
+}
+
+.modal-overlay-bg.is-closing {
+  animation: dialog-mask-out 180ms ease-in both;
+
+}
+
+.sheet-overlay.rir-sheet-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-panel);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+.session-exercise-header img,
+.history-exercise-header img,
+.workout-exercise-main img {
+  object-fit: cover;
+  flex: none;
+}
+
+.save-section-title,
+.recent-section-title {
+  font-size: var(--font-size-overline);
+  font-weight: var(--font-weight-bold);
+  text-transform: uppercase;
+  letter-spacing: var(--letter-spacing-wide);
+  color: var(--text-muted);
+}
+
+.rir-hint,
+.account-hint {
+  color: var(--text-muted);
+  font-size: var(--font-size-overline);
+  margin: 0;
+}
+
+.account-card,
+.movement-card,
+.summary-exercise-card,
+.history-card,
+.workout-list-card,
+.session-exercise-card,
+.journal-cal-card,
+.journal-session-card,
+.instruction-step,
+.pick-banner {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-overlay-bg,
+  .modal-overlay-bg.is-closing {
+    animation: none;
+  }
+}
