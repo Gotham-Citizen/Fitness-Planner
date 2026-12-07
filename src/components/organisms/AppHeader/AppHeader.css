@@ -74,7 +74,7 @@
   margin: 0;
   padding: var(--space-2) var(--space-3p5);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   letter-spacing: 0;
   color: var(--text-muted);
   max-width: 240px;
@@ -135,7 +135,7 @@
     min-width: 0;
   }
   .header-actions .header-user {
-    font-size: 13px;
+    font-size: var(--font-size-label);
     padding: var(--space-1p5) var(--space-3);
     min-height: var(--tap-min);
     max-width: 32vw;
@@ -143,7 +143,7 @@
   .header-actions .nav-login {
     padding: var(--space-2) var(--space-3p5);
     min-height: var(--tap-min);
-    font-size: 13px;
+    font-size: var(--font-size-label);
     white-space: nowrap;
   }
 }

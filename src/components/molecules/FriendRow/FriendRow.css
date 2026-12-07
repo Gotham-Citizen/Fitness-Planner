@@ -27,7 +27,7 @@
 .friend-row-identity {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0p5);
   min-width: 0;
   flex: 1 1 auto;
 }
@@ -42,7 +42,7 @@
 
 .friend-row-email {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -72,7 +72,7 @@
 
 .friend-row-action {
   padding: var(--space-1p5) var(--space-3);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   white-space: nowrap;
   flex: 0 0 auto;
 }
@@ -90,7 +90,7 @@
     width: 100%;
     flex: 1 1 100%;
     min-width: 0;
-    padding-left: 48px;
+    padding-left: var(--space-12);
     box-sizing: border-box;
   }
 }

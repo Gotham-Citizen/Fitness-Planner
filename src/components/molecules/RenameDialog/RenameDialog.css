@@ -26,6 +26,6 @@
 .rename-dialog-conflict {
   margin: 0;
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   line-height: 1.5;
 }

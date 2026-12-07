@@ -9,7 +9,7 @@
 .invite-hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label);
 }
 
 .invite-qr {
@@ -37,7 +37,7 @@
 
 .invite-code {
   font-family: var(--font-family-mono, monospace);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   color: var(--text-strong);
   word-break: break-all;
 }

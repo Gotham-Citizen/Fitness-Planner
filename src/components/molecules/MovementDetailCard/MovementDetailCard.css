@@ -103,7 +103,7 @@
   background: var(--accent-soft);
   color: var(--accent);
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--font-size-label);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -117,7 +117,7 @@
  first thing you read after the movement name is what you are aiming for. */
 .session-exercise-rx {
   align-self: flex-start;
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
   color: var(--accent-strong);
   background: var(--accent-soft);

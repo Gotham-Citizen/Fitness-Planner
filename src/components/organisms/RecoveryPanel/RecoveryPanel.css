@@ -87,12 +87,12 @@
 .recovery-label {
   color: var(--text-strong);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--font-size-ui);
 }
 
 .recovery-sub {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
 }
 
 .recovery-badge {
@@ -221,6 +221,11 @@
 
 .recovery-percent {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .recovery-panel {
+    transition: none;
+  }
 }

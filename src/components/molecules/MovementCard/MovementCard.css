@@ -33,6 +33,13 @@
   }
 }
 
+/* The card clips its own children, so an outset ring around the open button
+   would be cut off at the card edge; keep it just inside instead. */
+.movement-card-open:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 .movement-card:hover {
   transform: translateY(-3px);
   border-color: var(--accent);
@@ -59,7 +66,7 @@
   border: 1.5px solid var(--accent);
   background: var(--bg-hover);
   color: var(--accent);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   font-weight: 800;
   line-height: 1;
   padding: var(--space-2) var(--space-3);
@@ -125,7 +132,7 @@
 
 .movement-card-name {
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   font-weight: 600;
   line-height: 1.25;
   display: -webkit-box;
@@ -136,12 +143,12 @@
 
 .movement-card-equipment {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--font-size-overline);
 }
 
 @media (min-width: 640px) {
   .movement-card-placeholder { font-size: 44px; }
-  .movement-card-name { font-size: 14px; }
-  .movement-card-equipment { font-size: 12px; }
-  .movement-card-add { font-size: 14px; }
+  .movement-card-name { font-size: var(--font-size-ui); }
+  .movement-card-equipment { font-size: var(--font-size-caption); }
+  .movement-card-add { font-size: var(--font-size-ui); }
 }
