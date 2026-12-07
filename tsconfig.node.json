@@ -6,8 +6,8 @@
     "moduleResolution": "bundler",
     "strict": true,
     "noEmit": true,
-    "allowJs": true,
-    "checkJs": false,
+    // `vite.config.ts` is the only file in this project and it is TypeScript:
+    // no .js file is included, so `allowJs`/`checkJs` had nothing to act on.
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
