@@ -10,7 +10,7 @@
 .pk-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-2p5);
 }
 
 .pk-title {
@@ -45,13 +45,13 @@
 .pk-hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label);
 }
 
 .pk-section-title {
-  margin: 12px 0 0;
+  margin: var(--space-3) 0 0;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
 }
 
 .pk-exercise-list {
@@ -64,11 +64,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 8px 0;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border);
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: var(--font-size-label);
 }
 
 .pk-approved-mark {
@@ -83,7 +83,7 @@
   display: flex;
   align-items: center;
   flex: none;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .pk-proposal-actions .primary-button,
@@ -101,7 +101,7 @@
 .pk-propose-open {
   align-self: flex-start;
   width: auto;
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 /* Actions stay on one line on every width — never stack or wrap. */
@@ -110,8 +110,8 @@
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 10px;
-  margin-top: 12px;
+  gap: var(--space-2p5);
+  margin-top: var(--space-3);
   min-width: 0;
 }
 
@@ -130,17 +130,17 @@
 }
 
 .pk-primary {
-  margin-top: 12px;
+  margin-top: var(--space-3);
 }
 
 @media (max-width: 375px) {
   .pk-actions {
-    gap: 6px;
+    gap: var(--space-1p5);
   }
   .pk-actions .primary-button,
   .pk-actions .ghost-button,
   .pk-actions .secondary-button {
-    padding-inline: 12px;
-    font-size: 13px;
+    padding-inline: var(--space-3);
+    font-size: var(--font-size-label);
   }
 }

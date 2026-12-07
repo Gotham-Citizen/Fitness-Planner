@@ -92,3 +92,12 @@
 .leave-prompt-actions .btn {
   min-width: 120px;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .leave-prompt-overlay-bg,
+  .leave-prompt-overlay-bg.is-closing,
+  .leave-prompt-content,
+  .leave-prompt-content.is-closing {
+    animation: none;
+  }
+}
