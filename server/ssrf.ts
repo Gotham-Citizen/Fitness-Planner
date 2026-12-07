@@ -4,10 +4,24 @@
 
 import { env } from 'cloudflare:workers'
 
+const envVars = env as unknown as {
+  PUBLIC_API_ORIGIN?: string
+  GIF_COVER_HOSTS?: string
+}
+
 const DNS_URL = 'https://cloudflare-dns.com/dns-query'
 
-export const configuredApiOrigin = () => {
-  const raw = String(env.PUBLIC_API_ORIGIN ?? process.env.PUBLIC_API_ORIGIN ?? '').trim()
+interface DnsAnswer {
+  type?: number
+  data?: string
+}
+
+interface DnsResponse {
+  Answer?: DnsAnswer[]
+}
+
+export const configuredApiOrigin = (): URL | null => {
+  const raw = String(envVars.PUBLIC_API_ORIGIN ?? process.env.PUBLIC_API_ORIGIN ?? '').trim()
   if (!raw) return null
   try {
     const url = new URL(raw)
@@ -18,20 +32,20 @@ export const configuredApiOrigin = () => {
   }
 }
 
-const allowlistedHosts = () => {
-  const hosts = new Set()
+const allowlistedHosts = (): Set<string> => {
+  const hosts = new Set<string>()
   const origin = configuredApiOrigin()
   if (origin) hosts.add(origin.hostname.toLowerCase())
-  for (const entry of String(env.GIF_COVER_HOSTS ?? process.env.GIF_COVER_HOSTS ?? '').split(',')) {
+  for (const entry of String(envVars.GIF_COVER_HOSTS ?? process.env.GIF_COVER_HOSTS ?? '').split(',')) {
     const host = entry.trim().toLowerCase()
     if (host) hosts.add(host)
   }
   return hosts
 }
 
-const isIpLiteral = (host) => /^\[?[0-9a-f:.]+\]?$/i.test(host) && /[0-9a-f]/i.test(host)
+const isIpLiteral = (host: string): boolean => /^\[?[0-9a-f:.]+\]?$/i.test(host) && /[0-9a-f]/i.test(host)
 
-const parseIpv4 = (host) => {
+const parseIpv4 = (host: string): number[] | null => {
   const parts = host.split('.')
   if (parts.length !== 4 || parts.some((p) => !/^\d{1,3}$/.test(p))) return null
   const octets = parts.map(Number)
@@ -39,7 +53,7 @@ const parseIpv4 = (host) => {
   return octets
 }
 
-const isPrivateIpv4 = (octets) => {
+const isPrivateIpv4 = (octets: number[]): boolean => {
   const [a, b, c] = octets
   return (
     a === 0
@@ -58,7 +72,7 @@ const isPrivateIpv4 = (octets) => {
   )
 }
 
-const isPrivateIpv6 = (value) => {
+const isPrivateIpv6 = (value: string): boolean => {
   const host = value.replace(/^\[|\]$/g, '').toLowerCase()
   if (host === '::' || host === '::1') return true
   if (host.startsWith('::ffff:')) {
@@ -73,7 +87,7 @@ const isPrivateIpv6 = (value) => {
   return false
 }
 
-const isPublicIp = (address) => {
+const isPublicIp = (address: unknown): boolean => {
   const host = String(address).trim().replace(/\.$/, '')
   const v4 = parseIpv4(host)
   if (v4) return !isPrivateIpv4(v4)
@@ -81,13 +95,13 @@ const isPublicIp = (address) => {
   return false
 }
 
-const isConfiguredLocalOrigin = (url) => {
+const isConfiguredLocalOrigin = (url: URL): boolean => {
   const origin = configuredApiOrigin()
   if (!origin) return false
   return origin.hostname === url.hostname && origin.port === url.port
 }
 
-export const validateFetchUrl = (raw) => {
+export const validateFetchUrl = (raw: unknown): URL => {
   const url = new URL(String(raw))
   if (!['http:', 'https:'].includes(url.protocol)) throw new Error('unsupported protocol')
   if (url.username || url.password) throw new Error('credentials are not allowed')
@@ -106,15 +120,15 @@ export const validateFetchUrl = (raw) => {
 
 // Resolve DNS through DoH and reject when *any* answer is private: a mixed
 // answer is a common DNS-rebinding / dual-stack bypass.
-const resolveAddresses = async (hostname) => {
-  const answers = []
+const resolveAddresses = async (hostname: string): Promise<string[]> => {
+  const answers: string[] = []
   for (const type of ['A', 'AAAA']) {
     const response = await fetch(`${DNS_URL}?name=${encodeURIComponent(hostname)}&type=${type}`, {
       headers: { Accept: 'application/dns-json' },
       cf: { cacheTtl: 60 },
     })
     if (!response.ok) throw new Error(`dns lookup failed (${type})`)
-    const data = await response.json()
+    const data = (await response.json()) as DnsResponse | null
     for (const answer of data?.Answer ?? []) {
       if (answer?.type === (type === 'A' ? 1 : 28) && typeof answer.data === 'string') {
         answers.push(answer.data)
@@ -125,7 +139,7 @@ const resolveAddresses = async (hostname) => {
   return answers
 }
 
-export const assertPublicDestination = async (url) => {
+export const assertPublicDestination = async (url: URL): Promise<void> => {
   const host = url.hostname.toLowerCase()
   const configuredLocal = isConfiguredLocalOrigin(url)
   if (isIpLiteral(host)) {
@@ -142,7 +156,7 @@ export const assertPublicDestination = async (url) => {
   }
 }
 
-const timeoutSignal = () => {
+const timeoutSignal = (): AbortSignal => {
   if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(6000)
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), 6000)
@@ -151,7 +165,7 @@ const timeoutSignal = () => {
 }
 
 // Manual redirects let us re-run every check on each hop.
-export const fetchSafe = async (rawUrl) => {
+export const fetchSafe = async (rawUrl: unknown): Promise<Response> => {
   let url = validateFetchUrl(rawUrl)
   const maxHops = 3
   for (let hop = 0; hop < maxHops; hop += 1) {

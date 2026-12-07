@@ -1,21 +1,48 @@
-import { env } from 'cloudflare:workers'
+import { env as workerEnv } from 'cloudflare:workers'
 import express from 'express'
+import type { NextFunction, Request as ExpressRequest, Response as ExpressResponse } from 'express'
 import { Image } from 'imagescript'
-import db, { normalizeQuestionnaire } from './db.js'
-import { hashPassword, verifyPassword, createToken, createCsrfToken } from './auth.js'
-import { requireAuth, optionalAuth, requireCsrf } from './authMiddleware.js'
-import { SESSION_COOKIE, CSRF_COOKIE, getCookie, serializeCookie, clearCookie, isSecureRequest, cookieSameSite } from './cookies.js'
-import { broadcastRoom } from './realtime.js'
-import { fetchSafe, validateFetchUrl, configuredApiOrigin } from './ssrf.js'
+
 import { MEME_MODES, normalizeGender, THEME_IDS } from '../shared/normalize.js'
+import { createCsrfToken, createToken, hashPassword, verifyPassword } from './auth.js'
+import { optionalAuth, requireAuth, requireCsrf } from './authMiddleware.js'
+import {
+  clearCookie,
+  cookieSameSite,
+  CSRF_COOKIE,
+  getCookie,
+  isSecureRequest,
+  SESSION_COOKIE,
+  serializeCookie,
+} from './cookies.js'
+import db, { normalizeQuestionnaire } from './db.js'
+import type {
+  ExerciseSettingsInput,
+  ListSeedEntry,
+  Prescription,
+  UpdateExerciseInput,
+  UserProfileUpdates,
+} from './db.js'
+import { broadcastRoom } from './realtime.js'
+import { configuredApiOrigin, fetchSafe, validateFetchUrl } from './ssrf.js'
 import { GENDERS, isPositiveNumber, isValidEmail } from './validate.js'
+
+/** The Worker bindings and vars the API reads. */
+interface WorkerEnv {
+  DB: D1Database
+  CORS_ORIGIN?: string
+}
+
+// realtime.ts types only its own slice of env, so the intersection keeps both
+// call styles (`env.DB` here, `broadcastRoom(env, …)` there) typed.
+const env = workerEnv as unknown as WorkerEnv & NonNullable<Parameters<typeof broadcastRoom>[0]>
 
 const GOALS = ['strength', 'muscle', 'fat_loss', 'general'] // 按你的问卷选项改
 const EXPERIENCE = ['beginner', 'intermediate', 'advanced']
 const BODYWEIGHT_UNITS = ['kg', 'lbs']
 const SESSION_MAX_AGE_SECS = 7 * 24 * 60 * 60
-const FRIEND_ERROR_STATUS = { FRIEND_SELF: 400, FRIEND_NOT_FOUND: 404, FRIEND_EXISTS: 409 }
-const FEATURE_ERROR_STATUS = {
+const FRIEND_ERROR_STATUS: Record<string, number> = { FRIEND_SELF: 400, FRIEND_NOT_FOUND: 404, FRIEND_EXISTS: 409 }
+const FEATURE_ERROR_STATUS: Record<string, number> = {
   PK_BAD_REQUEST: 400,
   PK_NOT_FOUND: 404,
   PK_FORBIDDEN: 403,
@@ -28,22 +55,75 @@ const FEATURE_ERROR_STATUS = {
   SHOP_NOT_ENOUGH_POINTS: 409,
 }
 
+/** The coded-error fields a route branches on, read from an unknown throw. */
+interface RouteError {
+  code?: string
+  message?: string
+  existing?: { id: string; name: string }
+  incompleteCount?: number
+  incompleteIds?: string[]
+}
+
+const routeError = (err: unknown): RouteError =>
+  err && typeof err === 'object' ? err as RouteError : {}
+
+/** A membership test that also narrows a string to the list's union. */
+const oneOf = <T extends string>(options: readonly T[], value: string): value is T =>
+  (options as readonly string[]).includes(value)
+
+/** A write just returned no row: a server bug, never a client error. */
+const storedRow = <T>(row: T | null): T => {
+  if (!row) throw new Error('a just-written row is missing')
+  return row
+}
+
+// authMiddleware sets these on the request. They are not part of Express's
+// Request type, so each route reads them through one narrowing helper.
+const authedUserId = (req: ExpressRequest): string => {
+  const { userId } = req as ExpressRequest & { userId?: string }
+  if (!userId) throw new Error('requireAuth must run before this handler')
+  return userId
+}
+
+const optionalUserId = (req: ExpressRequest): string | null => {
+  const { userId } = req as ExpressRequest & { userId?: string }
+  return userId ?? null
+}
+
+/** JSON bodies are untrusted: read them as an unknown-valued record. */
+const bodyOf = (req: ExpressRequest): Record<string, unknown> => {
+  const body: unknown = req.body
+  return body && typeof body === 'object' && !Array.isArray(body) ? body as Record<string, unknown> : {}
+}
+
+const optionalNumber = (value: unknown): number | null | undefined =>
+  value === undefined ? undefined : value === null || value === '' ? null : Number(value)
+
+const optionalString = (value: unknown): string | null | undefined =>
+  value === undefined ? undefined : value === null ? null : String(value)
+
 // Maps validated feature errors to JSON responses; returns null for unknown
 // errors so the route can hand them to Express's 500 handler unchanged.
-const sendFeatureError = (res, err) => {
-  const status = FEATURE_ERROR_STATUS[err?.code]
+const sendFeatureError = (res: ExpressResponse, err: unknown): ExpressResponse | null => {
+  const failure = routeError(err)
+  const code = failure.code
+  if (!code) return null
+  const status = FEATURE_ERROR_STATUS[code]
   if (!status) return null
-  const body = { error: err.message, code: err.code }
-  if (err.code === 'INCOMPLETE_SETS' || err.code === 'EMPTY_SESSION') {
-    body.incompleteCount = err.incompleteCount ?? 0
-    body.incompleteIds = err.incompleteIds || []
+  const body: { error: string; code: string; incompleteCount?: number; incompleteIds?: string[] } = {
+    error: failure.message ?? '',
+    code,
+  }
+  if (code === 'INCOMPLETE_SETS' || code === 'EMPTY_SESSION') {
+    body.incompleteCount = failure.incompleteCount ?? 0
+    body.incompleteIds = failure.incompleteIds || []
   }
   return res.status(status).json(body)
 }
 
-const broadcastPkChange = (matchId) => broadcastRoom(env, `pk:${matchId}`, { type: 'changed', matchId })
+const broadcastPkChange = (matchId: string): void => broadcastRoom(env, `pk:${matchId}`, { type: 'changed', matchId })
 
-const setSessionCookies = (req, res, token, csrfToken) => {
+const setSessionCookies = (req: ExpressRequest, res: ExpressResponse, token: string, csrfToken: string): void => {
   const options = { maxAge: SESSION_MAX_AGE_SECS, httpOnly: true, secure: isSecureRequest(req), sameSite: cookieSameSite() }
   res.setHeader('Set-Cookie', [
     serializeCookie(SESSION_COOKIE, token, options),
@@ -51,14 +131,14 @@ const setSessionCookies = (req, res, token, csrfToken) => {
   ])
 }
 
-const clearSessionCookies = (req, res) => {
+const clearSessionCookies = (req: ExpressRequest, res: ExpressResponse): void => {
   const secure = isSecureRequest(req)
   res.setHeader('Set-Cookie', [clearCookie(SESSION_COOKIE, secure), clearCookie(CSRF_COOKIE, secure)])
 }
 
 // Build absolute media URLs from configured origin, never from client-controlled
 // Host / X-Forwarded-Proto headers. Local dev falls back to a localhost Host.
-const buildMediaUrl = (req, id) => {
+const buildMediaUrl = (req: ExpressRequest, id: string): string => {
   const path = `/api/media/${encodeURIComponent(id)}`
   const configured = configuredApiOrigin()
   if (configured) return new URL(path, configured).toString()
@@ -69,9 +149,27 @@ const buildMediaUrl = (req, id) => {
   throw new Error('PUBLIC_API_ORIGIN must be configured to serve uploaded media URLs')
 }
 
-const isValidBodyweightForProfile = (value) => {
+const isValidBodyweightForProfile = (value: unknown): boolean => {
   const n = Number(value)
   return Number.isFinite(n) && n > 20 && n < 400
+}
+
+/**
+ * @cloudflare/workers-types declares `Buffer` as `any`, so bytes a route handles
+ * are typed as a Uint8Array that can also be stringified with an encoding.
+ */
+interface EncodedBytes extends Uint8Array {
+  toString(encoding?: string): string
+}
+
+/** express.raw() hands the route a Buffer; the request body is untyped. */
+const toBytes = (value: unknown): EncodedBytes | null =>
+  value instanceof Uint8Array ? value as EncodedBytes : null
+
+/** Workers always exposes a default cache bucket; DOM's CacheStorage omits it. */
+interface EdgeCache {
+  match(key: Request): Promise<Response | undefined>
+  put(key: Request, response: Response): Promise<void>
 }
 
 export function createApp() {
@@ -116,31 +214,32 @@ export function createApp() {
 
   app.post('/api/auth/signup', async (req, res, next) => {
     try {
-      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
-      const password = typeof req.body?.password === 'string' ? req.body.password : ''
-      const genderRaw = req.body?.gender ?? null
+      const body = bodyOf(req)
+      const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+      const password = typeof body.password === 'string' ? body.password : ''
+      const genderRaw = body.gender ?? null
       const gender = genderRaw === null ? null : String(genderRaw).trim().toLowerCase()
-      const displayName = typeof req.body?.name === 'string' ? req.body.name.trim().slice(0, 30) : ''
+      const displayName = typeof body.name === 'string' ? body.name.trim().slice(0, 30) : ''
       if (!isValidEmail(email)) return res.status(400).json({ error: 'Valid email is required' })
       if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' })
       if (displayName.length < 2) return res.status(400).json({ error: 'Please enter your name (2-30 characters)' })
       if (gender !== null && !GENDERS.includes(gender)) {
         return res.status(400).json({ error: 'Gender must be male, female, or other' })
       }
-      const bodyweight = Number(req.body?.bodyweight)
+      const bodyweight = Number(body.bodyweight)
       if (!isValidBodyweightForProfile(bodyweight)) {
         return res.status(400).json({ error: 'bodyweight must be between 20 and 400' })
       }
-      const bodyweightUnit = String(req.body?.bodyweightUnit || 'kg').toLowerCase()
+      const bodyweightUnit = String(body.bodyweightUnit || 'kg').toLowerCase()
       if (!BODYWEIGHT_UNITS.includes(bodyweightUnit)) {
         return res.status(400).json({ error: 'bodyweightUnit must be kg or lbs' })
       }
-      const memeModeRaw = req.body?.memeMode
+      const memeModeRaw = body.memeMode
       const memeMode = memeModeRaw == null ? 'off' : String(memeModeRaw).trim().toLowerCase()
-      if (!MEME_MODES.includes(memeMode)) {
+      if (!oneOf(MEME_MODES, memeMode)) {
         return res.status(400).json({ error: 'memeMode must be off, cat, dog, or both' })
       }
-      const languageRaw = req.body?.language
+      const languageRaw = body.language
       const language = languageRaw == null ? null : String(languageRaw).trim().toLowerCase()
       if (language !== null && language !== 'en' && language !== 'zh' && language !== 'es') {
         return res.status(400).json({ error: 'language must be en, zh, or es' })
@@ -148,19 +247,21 @@ export function createApp() {
       // Survey answers collected in the signup wizard. Validated with the
       // same rules as the retake endpoint; bodyweight is required for every
       // signup so calorie estimates are available without a fallback.
-      const questionnaireRaw = req.body?.questionnaire ?? null
+      const questionnaireRaw = body.questionnaire ?? null
       let questionnaire = null
       if (questionnaireRaw != null) {
         try {
           questionnaire = normalizeQuestionnaire(questionnaireRaw)
         } catch (err) {
-          return res.status(400).json({ error: err.message })
+          return res.status(400).json({ error: (err as Error).message })
         }
       }
       const existing = await db.getUserByEmail(email)
       if (existing) return res.status(409).json({ error: 'Email already registered' })
       const passwordHash = await hashPassword(password)
-      const user = await db.createUser(email, passwordHash, gender, displayName, language, questionnaire, bodyweight, bodyweightUnit, memeMode)
+      const user = storedRow(
+        await db.createUser(email, passwordHash, gender, displayName, language, questionnaire, bodyweight, bodyweightUnit, memeMode),
+      )
       const token = await createToken(user.id, 0)
       const csrfToken = createCsrfToken()
       setSessionCookies(req, res, token, csrfToken)
@@ -172,13 +273,14 @@ export function createApp() {
 
   app.post('/api/auth/login', async (req, res, next) => {
     try {
-      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
-      const password = typeof req.body?.password === 'string' ? req.body.password : ''
+      const body = bodyOf(req)
+      const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+      const password = typeof body.password === 'string' ? body.password : ''
       if (!isValidEmail(email) || !password) {
         return res.status(400).json({ error: 'Email and password are required' })
       }
       const user = await db.getUserByEmail(email)
-      if (!user || !(await verifyPassword(password, user.passwordHash))) {
+      if (!user || !(await verifyPassword(password, user.passwordHash ?? ''))) {
         return res.status(401).json({ error: 'Invalid email or password' })
       }
       const version = await db.getUserTokenVersion(user.id) ?? 0
@@ -214,7 +316,7 @@ export function createApp() {
 
   app.post('/api/auth/logout', requireAuth, async (req, res, next) => {
     try {
-      await db.revokeUserTokens(req.userId)
+      await db.revokeUserTokens(authedUserId(req))
       clearSessionCookies(req, res)
       res.json({ ok: true })
     } catch (err) {
@@ -224,7 +326,7 @@ export function createApp() {
 
   app.get('/api/auth/me', requireAuth, async (req, res, next) => {
     try {
-      const user = await db.getUserById(req.userId)
+      const user = await db.getUserById(authedUserId(req))
       if (!user) return res.status(404).json({ error: 'User not found' })
       res.json({ user })
     } catch (err) {
@@ -234,8 +336,9 @@ export function createApp() {
 
   app.put('/api/auth/profile', requireAuth, async (req, res, next) => {
     try {
-      const body = req.body || {}
-      const has = (key) => Object.prototype.hasOwnProperty.call(body, key)
+      const userId = authedUserId(req)
+      const body = bodyOf(req)
+      const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(body, key)
       const hasGender = has('gender')
       const hasEmail = has('email')
       const hasName = has('name')
@@ -260,7 +363,7 @@ export function createApp() {
       ) {
         return res.status(400).json({ error: 'Nothing to update' })
       }
-      const updates = {}
+      const updates: UserProfileUpdates = {}
       if (hasName) {
         const cleanName = typeof body.name === 'string' ? body.name.trim().slice(0, 30) : ''
         if (cleanName.length < 2) {
@@ -332,7 +435,7 @@ export function createApp() {
       }
       if (hasMemeMode) {
         const mode = String(body.memeMode ?? '').trim().toLowerCase()
-        if (!MEME_MODES.includes(mode)) {
+        if (!oneOf(MEME_MODES, mode)) {
           return res.status(400).json({ error: 'memeMode must be off, cat, dog, or both' })
         }
         updates.memeMode = mode
@@ -341,7 +444,7 @@ export function createApp() {
         // Keep the account's theme aligned with the app so the monthly report
         // email uses the palette the user actually sees.
         const theme = String(body.theme || '').toLowerCase()
-        if (!THEME_IDS.includes(theme)) {
+        if (!oneOf(THEME_IDS, theme)) {
           return res.status(400).json({ error: `theme must be one of: ${THEME_IDS.join(', ')}` })
         }
         updates.theme = theme
@@ -354,7 +457,7 @@ export function createApp() {
         updates.language = lang
       }
       if (hasSchedule) {
-        // Shape validation lives in normalizeSchedule (db.js) — bad plans fail
+        // Shape validation lives in normalizeSchedule (db.ts) — bad plans fail
         // loudly with a 400 so the editor can show what's wrong.
         updates.schedule = body.schedule
       }
@@ -367,51 +470,53 @@ export function createApp() {
           if (typeof p !== 'object' || Array.isArray(p)) {
             return res.status(400).json({ error: 'plan must be an object' })
           }
-          const days = Number(p.daysPerWeek)
+          const plan = p as Record<string, unknown>
+          const days = Number(plan.daysPerWeek)
           if (!Number.isInteger(days) || days < 1 || days > 7) {
             return res.status(400).json({ error: 'daysPerWeek must be an integer from 1 to 7' })
           }
-          if (!p.goal || !p.experience || !p.equipment) {
+          if (!plan.goal || !plan.experience || !plan.equipment) {
             return res.status(400).json({ error: 'goal, experience and equipment are required' })
           }
-          if (!GOALS.includes(p.goal)) {
+          if (typeof plan.goal !== 'string' || !GOALS.includes(plan.goal)) {
             return res.status(400).json({ error: `goal must be one of: ${GOALS.join(", ")}` })
           }
-          if (!EXPERIENCE.includes(p.experience)) {
+          if (typeof plan.experience !== 'string' || !EXPERIENCE.includes(plan.experience)) {
             return res.status(400).json({ error: `experience must be one of: ${EXPERIENCE.join(", ")}` })
           }
-          const minutes = p.sessionMinutes == null || p.sessionMinutes === '' ? null : Number(p.sessionMinutes)
+          const minutes = plan.sessionMinutes == null || plan.sessionMinutes === '' ? null : Number(plan.sessionMinutes)
           if (minutes !== null && !isPositiveNumber(minutes)) {
             return res.status(400).json({ error: 'sessionMinutes must be a positive number' })
           }
           updates.plan = {
-            goal: String(p.goal),
-            experience: String(p.experience),
+            goal: String(plan.goal),
+            experience: String(plan.experience),
             daysPerWeek: days,
-            equipment: String(p.equipment),
+            equipment: String(plan.equipment),
             sessionMinutes: minutes,
-            generatePlan: !!p.generatePlan,
+            generatePlan: !!plan.generatePlan,
           }
         }
       }
-      const user = await db.updateUserProfile(req.userId, updates)
+      const user = await db.updateUserProfile(userId, updates)
       if (!user) return res.status(404).json({ error: 'User not found' })
       res.json({ user })
-    } catch (err) {
-      if (err?.code === 'EMAIL_TAKEN') {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (err.code === 'EMAIL_TAKEN') {
         return res.status(409).json({ error: 'Email already in use' })
       }
       // normalizeSchedule validation errors surface as 400s.
-      if (String(err?.message || '').startsWith('schedule')) {
+      if (String(err.message || '').startsWith('schedule')) {
         return res.status(400).json({ error: err.message })
       }
-      next(err)
+      next(caught)
     }
   })
 
   app.delete('/api/auth/me', requireAuth, async (req, res, next) => {
     try {
-      const ok = await db.deleteUser(req.userId)
+      const ok = await db.deleteUser(authedUserId(req))
       if (!ok) return res.status(404).json({ error: 'User not found' })
       res.json({ ok: true })
     } catch (err) {
@@ -424,27 +529,32 @@ export function createApp() {
   // GET /api/auth/me (user.questionnaire).
   app.put('/api/auth/questionnaire', requireAuth, async (req, res, next) => {
     try {
-      const rawAnswers = req.body?.answers
-      const bodyweight = Number(rawAnswers?.bodyweight)
+      const userId = authedUserId(req)
+      const rawAnswers = bodyOf(req).answers
+      const answersRecord = rawAnswers && typeof rawAnswers === 'object' && !Array.isArray(rawAnswers)
+        ? rawAnswers as Record<string, unknown>
+        : {}
+      const bodyweight = Number(answersRecord.bodyweight)
       if (!isValidBodyweightForProfile(bodyweight)) {
         return res.status(400).json({ error: 'bodyweight must be between 20 and 400' })
       }
-      const bodyweightUnit = String(rawAnswers?.bodyweightUnit || 'kg').toLowerCase()
+      const bodyweightUnit = String(answersRecord.bodyweightUnit || 'kg').toLowerCase()
       if (!BODYWEIGHT_UNITS.includes(bodyweightUnit)) {
         return res.status(400).json({ error: 'bodyweightUnit must be kg or lbs' })
       }
-      const answers = { ...(rawAnswers || {}) }
+      const answers = { ...answersRecord }
       delete answers.bodyweight
       delete answers.bodyweightUnit
-      await db.updateUserProfile(req.userId, { bodyweight, bodyweightUnit })
-      const user = await db.saveQuestionnaire(req.userId, answers)
+      await db.updateUserProfile(userId, { bodyweight, bodyweightUnit })
+      const user = await db.saveQuestionnaire(userId, answers)
       if (!user) return res.status(404).json({ error: 'User not found' })
       res.json({ user })
-    } catch (err) {
-      if (String(err?.message || '').includes('required')) {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (String(err.message || '').includes('required')) {
         return res.status(400).json({ error: err.message })
       }
-      next(err)
+      next(caught)
     }
   })
 
@@ -452,7 +562,7 @@ export function createApp() {
 
   app.get('/api/friends', requireAuth, async (req, res, next) => {
     try {
-      res.json(await db.listFriendships(req.userId))
+      res.json(await db.listFriendships(authedUserId(req)))
     } catch (err) {
       next(err)
     }
@@ -463,12 +573,13 @@ export function createApp() {
   // fields are returned; the requester cannot look itself up.
   app.get('/api/friends/lookup', requireAuth, async (req, res, next) => {
     try {
+      const userId = authedUserId(req)
       const code = typeof req.query.code === 'string' ? req.query.code.trim() : ''
       const email = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : ''
       if (!code && !email) return res.status(400).json({ error: 'A friend code or email is required' })
       if (email && !isValidEmail(email)) return res.status(400).json({ error: 'Valid email is required' })
       const user = code ? await db.getUserByFriendCode(code) : await db.getUserByEmail(email)
-      if (!user || user.id === req.userId) {
+      if (!user || user.id === userId) {
         return res.status(404).json({ error: 'User not found', code: 'FRIEND_NOT_FOUND' })
       }
       res.json({ user: { id: user.id, name: user.name || user.email, friendCode: user.friendCode, gender: normalizeGender(user.gender) ?? null } })
@@ -479,34 +590,38 @@ export function createApp() {
 
   app.post('/api/friends/requests', requireAuth, async (req, res, next) => {
     try {
-      const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : ''
-      const code = typeof req.body?.code === 'string' ? req.body.code.trim() : ''
+      const userId = authedUserId(req)
+      const body = bodyOf(req)
+      const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : ''
+      const code = typeof body.code === 'string' ? body.code.trim() : ''
       if (!email && !code) return res.status(400).json({ error: 'An email or friend code is required' })
       if (email && !isValidEmail(email)) return res.status(400).json({ error: 'Valid email is required' })
       const target = email ? await db.getUserByEmail(email) : await db.getUserByFriendCode(code)
       if (!target) return res.status(404).json({ error: 'No user found for that email or code', code: 'FRIEND_NOT_FOUND' })
-      const list = await db.createFriendRequest(req.userId, target.id)
+      const list = await db.createFriendRequest(userId, target.id)
       // Wake the addressee's header badge instead of waiting for a refetch.
       broadcastRoom(env, `pk-user:${target.id}`, { type: 'friend-request' })
       res.status(201).json(list)
-    } catch (err) {
-      if (FRIEND_ERROR_STATUS[err?.code]) {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (err.code && FRIEND_ERROR_STATUS[err.code]) {
         return res.status(FRIEND_ERROR_STATUS[err.code]).json({ error: err.message, code: err.code })
       }
-      next(err)
+      next(caught)
     }
   })
 
   app.post('/api/friends/requests/:id/accept', requireAuth, async (req, res, next) => {
     try {
+      const userId = authedUserId(req)
       const pending = await env.DB
         .prepare("SELECT requester_id FROM friendships WHERE id = ? AND status = 'pending'")
         .bind(req.params.id)
-        .first()
-      const result = await db.respondFriendRequest(req.userId, req.params.id, true)
+        .first<{ requester_id: string }>()
+      const result = await db.respondFriendRequest(userId, req.params.id, true)
       if (!result) return res.status(404).json({ error: 'Friend request not found' })
       // The requester's sent list and header badge settle without a reload.
-      if (pending?.requester_id && pending.requester_id !== req.userId) {
+      if (pending?.requester_id && pending.requester_id !== userId) {
         broadcastRoom(env, `pk-user:${pending.requester_id}`, { type: 'friend-accepted' })
       }
       res.json(result)
@@ -519,14 +634,15 @@ export function createApp() {
   // remove a pending row, and db enforces which side may do it.
   app.delete('/api/friends/requests/:id', requireAuth, async (req, res, next) => {
     try {
+      const userId = authedUserId(req)
       const pending = await env.DB
         .prepare('SELECT requester_id FROM friendships WHERE id = ?')
         .bind(req.params.id)
-        .first()
+        .first<{ requester_id: string }>()
       if (!pending) return res.status(404).json({ error: 'Friend request not found' })
-      const result = pending.requester_id === req.userId
-        ? await db.cancelFriendRequest(req.userId, req.params.id)
-        : await db.respondFriendRequest(req.userId, req.params.id, false)
+      const result = pending.requester_id === userId
+        ? await db.cancelFriendRequest(userId, req.params.id)
+        : await db.respondFriendRequest(userId, req.params.id, false)
       if (!result) return res.status(404).json({ error: 'Friend request not found' })
       res.json(result)
     } catch (err) {
@@ -536,7 +652,7 @@ export function createApp() {
 
   app.delete('/api/friends/:id', requireAuth, async (req, res, next) => {
     try {
-      const result = await db.removeFriend(req.userId, req.params.id)
+      const result = await db.removeFriend(authedUserId(req), req.params.id)
       if (!result) return res.status(404).json({ error: 'Friend not found' })
       res.json(result)
     } catch (err) {
@@ -551,11 +667,13 @@ export function createApp() {
       // No `limit` → legacy full array (search, sidebar, Programs, PK).
       // `limit` present → paginated object for the infinite-scroll lists.
       if (req.query.limit === undefined) {
-        return res.json(await db.getExercises(req.userId || null))
+        return res.json(await db.getExercises(optionalUserId(req)))
       }
-      const lang = ['en', 'zh', 'es'].includes(req.query.lang) ? req.query.lang : 'en'
-      const sort = ['default', 'alpha', 'difficulty'].includes(req.query.sort) ? req.query.sort : 'default'
-      res.json(await db.listExercisesPage(req.userId || null, {
+      const queryLang = typeof req.query.lang === 'string' ? req.query.lang : ''
+      const lang = queryLang === 'en' || queryLang === 'zh' || queryLang === 'es' ? queryLang : 'en'
+      const querySort = typeof req.query.sort === 'string' ? req.query.sort : ''
+      const sort = querySort === 'alpha' || querySort === 'difficulty' ? querySort : 'default'
+      res.json(await db.listExercisesPage(optionalUserId(req), {
         limit: req.query.limit,
         offset: req.query.offset,
         target: req.query.target,
@@ -573,15 +691,16 @@ export function createApp() {
 
   app.post('/api/exercises', requireAuth, async (req, res, next) => {
     try {
-      const name = typeof req.body?.name === 'string' ? req.body.name.trim() : ''
-      const category = typeof req.body?.category === 'string' ? req.body.category.trim() : ''
-      const target = typeof req.body?.target === 'string' ? req.body.target.trim() : ''
-      const equipment = typeof req.body?.equipment === 'string' ? req.body.equipment.trim() : ''
-      const gifUrl = typeof req.body?.gifUrl === 'string' ? req.body.gifUrl.trim() : ''
-      const instructions = typeof req.body?.instructions === 'string' ? req.body.instructions.trim() : ''
-      const instructionsLang = ['zh', 'es'].includes(req.body?.instructionsLang) ? req.body.instructionsLang : 'en'
-      const instructionSteps = Array.isArray(req.body?.instructionSteps)
-        ? req.body.instructionSteps
+      const body = bodyOf(req)
+      const name = typeof body.name === 'string' ? body.name.trim() : ''
+      const category = typeof body.category === 'string' ? body.category.trim() : ''
+      const target = typeof body.target === 'string' ? body.target.trim() : ''
+      const equipment = typeof body.equipment === 'string' ? body.equipment.trim() : ''
+      const gifUrl = typeof body.gifUrl === 'string' ? body.gifUrl.trim() : ''
+      const instructions = typeof body.instructions === 'string' ? body.instructions.trim() : ''
+      const instructionsLang = body.instructionsLang === 'zh' || body.instructionsLang === 'es' ? body.instructionsLang : 'en'
+      const instructionSteps = Array.isArray(body.instructionSteps)
+        ? body.instructionSteps as unknown[]
         : []
       if (!name || !category || !target) {
         return res.status(400).json({ error: 'name, category, and target are required' })
@@ -598,7 +717,7 @@ export function createApp() {
       if (instructionSteps.length > 20) {
         return res.status(400).json({ error: 'instructionSteps must contain at most 20 entries' })
       }
-      const cleanSteps = []
+      const cleanSteps: string[] = []
       for (const step of instructionSteps) {
         if (typeof step !== 'string') {
           return res.status(400).json({ error: 'each instruction step must be a string' })
@@ -609,7 +728,7 @@ export function createApp() {
         }
         if (trimmed) cleanSteps.push(trimmed)
       }
-      res.status(201).json(await db.createExercise(req.userId, { name, category, target, equipment, gifUrl: gifUrl || null, instructionSteps: cleanSteps, instructions, instructionsLang }))
+      res.status(201).json(await db.createExercise(authedUserId(req), { name, category, target, equipment, gifUrl: gifUrl || null, instructionSteps: cleanSteps, instructions, instructionsLang }))
     } catch (err) {
       next(err)
     }
@@ -617,7 +736,7 @@ export function createApp() {
 
   app.get('/api/exercises/:id', optionalAuth, async (req, res, next) => {
     try {
-      const ex = await db.getExercise(req.params.id, req.userId || null)
+      const ex = await db.getExercise(req.params.id, optionalUserId(req))
       if (!ex) return res.status(404).json({ error: 'Exercise not found' })
       res.json(ex)
     } catch (err) {
@@ -627,21 +746,22 @@ export function createApp() {
 
   app.put('/api/exercises/:id', requireAuth, async (req, res, next) => {
     try {
-      const fields = {}
-      if ('name' in (req.body || {})) {
-        fields.name = typeof req.body.name === 'string' ? req.body.name.trim() : ''
+      const body = bodyOf(req)
+      const fields: UpdateExerciseInput = {}
+      if ('name' in body) {
+        fields.name = typeof body.name === 'string' ? body.name.trim() : ''
         if (!fields.name) return res.status(400).json({ error: 'name is required' })
       }
-      if ('instructions' in (req.body || {})) {
-        fields.instructions = typeof req.body.instructions === 'string' ? req.body.instructions : ''
+      if ('instructions' in body) {
+        fields.instructions = typeof body.instructions === 'string' ? body.instructions : ''
       }
-      if ('instructionsLang' in (req.body || {})) {
-        fields.instructionsLang = ['zh', 'es'].includes(req.body.instructionsLang) ? req.body.instructionsLang : 'en'
+      if ('instructionsLang' in body) {
+        fields.instructionsLang = body.instructionsLang === 'zh' || body.instructionsLang === 'es' ? body.instructionsLang : 'en'
       }
       if (Object.keys(fields).length === 0) {
         return res.status(400).json({ error: 'Nothing to update' })
       }
-      const ex = await db.updateExercise(req.userId, req.params.id, fields)
+      const ex = await db.updateExercise(authedUserId(req), req.params.id, fields)
       if (!ex) return res.status(404).json({ error: 'Exercise not found' })
       res.json(ex)
     } catch (err) {
@@ -651,7 +771,7 @@ export function createApp() {
 
   app.delete('/api/exercises/:id', requireAuth, async (req, res, next) => {
     try {
-      const ok = await db.deleteExercise(req.userId, req.params.id)
+      const ok = await db.deleteExercise(authedUserId(req), req.params.id)
       if (!ok) return res.status(404).json({ error: 'Exercise not found' })
       res.json({ ok: true })
     } catch (err) {
@@ -670,7 +790,8 @@ export function createApp() {
 
   app.post('/api/media', requireAuth, express.raw({ type: 'image/*', limit: '4mb' }), async (req, res, next) => {
     try {
-      const buf = Buffer.isBuffer(req.body) ? req.body : null
+      const rawBody: unknown = req.body
+      const buf = toBytes(rawBody)
       if (!buf || buf.length === 0) {
         return res.status(400).json({ error: 'GIF file body is required (Content-Type image/gif)' })
       }
@@ -678,11 +799,11 @@ export function createApp() {
         return res.status(413).json({ error: 'GIF is too large (max 1.4 MB)' })
       }
       // Magic bytes gate: renamed non-GIF uploads are rejected.
-      const magic = buf.subarray(0, 6).toString('latin1')
+      const magic = String.fromCharCode(...buf.subarray(0, 6))
       if (magic !== 'GIF87a' && magic !== 'GIF89a') {
         return res.status(400).json({ error: 'Only GIF files are supported' })
       }
-      const media = await db.createMedia(req.userId, 'image/gif', buf.toString('base64'))
+      const media = storedRow(await db.createMedia(authedUserId(req), 'image/gif', buf.toString('base64')))
       // Absolute http(s) URL keeps exercises.gif_url validation/display untouched.
       res.status(201).json({ id: media.id, url: buildMediaUrl(req, media.id) })
     } catch (err) {
@@ -694,7 +815,7 @@ export function createApp() {
     try {
       const media = await db.getMedia(req.params.id)
       if (!media) return res.status(404).json({ error: 'Media not found' })
-      const buf = Buffer.from(media.data, 'base64')
+      const buf: EncodedBytes = Buffer.from(media.data, 'base64')
       res.setHeader('Content-Type', media.content_type || 'image/gif')
       res.setHeader('Content-Length', String(buf.length))
       res.setHeader('Cache-Control', 'public, max-age=86400')
@@ -710,7 +831,7 @@ export function createApp() {
   // anonymous decode endpoint from being used as a free image proxy.
 
   const MAX_GIF_FETCH_BYTES = 4 * 1024 * 1024
-  const coverRequests = new Map()
+  const coverRequests = new Map<string, number[]>()
   const COVER_LIMIT = 30
   const COVER_WINDOW_MS = 60_000
 
@@ -724,13 +845,16 @@ export function createApp() {
       }
       recent.push(now)
       coverRequests.set(ip, recent)
-      if (coverRequests.size > 1000) coverRequests.delete(coverRequests.keys().next().value)
+      if (coverRequests.size > 1000) {
+        const oldest = coverRequests.keys().next().value
+        if (oldest !== undefined) coverRequests.delete(oldest)
+      }
 
       const rawUrl = String(req.query.url ?? '').trim()
       if (!rawUrl || rawUrl.length > 1000) {
         return res.status(400).json({ error: 'url must be an http(s) URL under 1000 characters' })
       }
-      let url
+      let url: URL
       try {
         url = validateFetchUrl(rawUrl)
       } catch {
@@ -739,11 +863,13 @@ export function createApp() {
 
       // Cache API: one decode per unique URL, then pure cache hits.
       const cacheKey = new Request(`https://gif-cover.internal/${encodeURIComponent(url.toString())}`)
-      const cache = typeof caches !== 'undefined' ? caches.default : null
+      const cache = typeof caches !== 'undefined'
+        ? (caches as unknown as { default?: EdgeCache }).default ?? null
+        : null
       if (cache) {
         const hit = await cache.match(cacheKey)
         if (hit) {
-          const buf = Buffer.from(await hit.arrayBuffer())
+          const buf: EncodedBytes = Buffer.from(await hit.arrayBuffer())
           res.setHeader('Content-Type', 'image/png')
           res.setHeader('Cache-Control', 'public, max-age=86400')
           res.setHeader('Content-Length', String(buf.length))
@@ -765,9 +891,11 @@ export function createApp() {
         return res.status(415).json({ error: 'not a gif' })
       }
 
-      // onlyExtractFirstFrame = true → decode just frame 0, minimal CPU.
-      const frame = await Image.decode(new Uint8Array(buf), true)
-      const png = await frame.encode()
+      // Image.decode reads a still image: GIFs/animated WebPs resolve to their
+      // first frame, so a cover never walks every frame.
+      const frame = await Image.decode(new Uint8Array(buf))
+      // A fresh view guarantees an ArrayBuffer-backed body for Response.
+      const png = new Uint8Array(await frame.encode())
 
       if (cache) {
         await cache.put(cacheKey, new Response(png, {
@@ -778,12 +906,12 @@ export function createApp() {
       res.setHeader('Cache-Control', 'public, max-age=86400')
       res.setHeader('Content-Length', String(png.byteLength))
       res.send(Buffer.from(png))
-    } catch (err) {
+    } catch (caught) {
       // Failed SSRF checks are client errors, never internal details.
-      if (/not allowed|dns|redirect|protocol|credentials/i.test(String(err?.message))) {
+      if (/not allowed|dns|redirect|protocol|credentials/i.test(String(routeError(caught).message))) {
         return res.status(400).json({ error: 'url is not allowed' })
       }
-      next(err)
+      next(caught)
     }
   })
 
@@ -791,7 +919,7 @@ export function createApp() {
 
   app.get('/api/workoutlists', requireAuth, async (req, res, next) => {
     try {
-      res.json(await db.listWorkoutLists(req.userId))
+      res.json(await db.listWorkoutLists(authedUserId(req)))
     } catch (err) {
       next(err)
     }
@@ -799,58 +927,65 @@ export function createApp() {
 
   app.post('/api/workoutlists', requireAuth, async (req, res, next) => {
     try {
-      const name = typeof req.body?.name === 'string' ? req.body.name.trim() : ''
+      const userId = authedUserId(req)
+      const body = bodyOf(req)
+      const name = typeof body.name === 'string' ? body.name.trim() : ''
       if (!name) return res.status(400).json({ error: 'name is required' })
-      const exerciseId = typeof req.body?.exerciseId === 'string' ? req.body.exerciseId : undefined
+      const exerciseId = typeof body.exerciseId === 'string' ? body.exerciseId : null
       // Preset/plan creation sends the whole exercise sequence (with
       // prescribed sets/reps + rest settings) in one call.
-      let exercises = null
-      if (Array.isArray(req.body?.exercises)) {
-        if (req.body.exercises.length > 30) {
+      let exercises: ListSeedEntry[] | null = null
+      if (Array.isArray(body.exercises)) {
+        const entries: unknown[] = body.exercises
+        if (entries.length > 30) {
           return res.status(400).json({ error: 'exercises must contain at most 30 entries' })
         }
-        exercises = req.body.exercises
-          .filter((entry) => entry && typeof entry.exerciseId === 'string' && entry.exerciseId)
+        exercises = entries
+          .filter((entry): entry is Record<string, unknown> => Boolean(entry) && typeof entry === 'object')
+          .filter((entry) => typeof entry.exerciseId === 'string' && Boolean(entry.exerciseId))
           .map((entry) => ({
             exerciseId: entry.exerciseId,
-            restSecs: entry.restSecs,
-            prescribedSets: entry.prescribedSets,
-            prescribedReps: entry.prescribedReps,
+            restSecs: optionalNumber(entry.restSecs),
+            prescribedSets: optionalNumber(entry.prescribedSets),
+            prescribedReps: optionalString(entry.prescribedReps),
           }))
       }
-      res.status(201).json(await db.createWorkoutList(req.userId, name, exerciseId, exercises))
-    } catch (err) {
-      if (err?.code === 'WORKOUT_NAME_CONFLICT') {
+      res.status(201).json(await db.createWorkoutList(userId, name, exerciseId, exercises))
+    } catch (caught) {
+      const err = routeError(caught)
+      if (err.code === 'WORKOUT_NAME_CONFLICT') {
         return res.status(409).json({
           error: err.message || 'A workout with this name already exists',
           existing: err.existing || undefined,
         })
       }
-      next(err)
+      next(caught)
     }
   })
 
   app.put('/api/workoutlists/:id', requireAuth, async (req, res, next) => {
     try {
-      const name = typeof req.body?.name === 'string' ? req.body.name.trim() : ''
+      const rename = bodyOf(req).name
+      const name = typeof rename === 'string' ? rename.trim() : ''
       if (!name) return res.status(400).json({ error: 'name is required' })
-      const list = await db.renameWorkoutList(req.userId, req.params.id, name)
+      const list = await db.renameWorkoutList(authedUserId(req), req.params.id, name)
       if (!list) return res.status(404).json({ error: 'Workout list not found' })
       res.json(list)
-    } catch (err) {
-      if (err?.code === 'WORKOUT_NAME_CONFLICT') {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (err.code === 'WORKOUT_NAME_CONFLICT') {
         return res.status(409).json({
           error: err.message || 'A workout with this name already exists',
           existing: err.existing || undefined,
         })
       }
-      next(err)
+      next(caught)
     }
   })
 
   app.delete('/api/workoutlists/:id', requireAuth, async (req, res, next) => {
     try {
-      const ok = await db.deleteWorkoutList(req.userId, req.params.id)
+      const ok = await db.deleteWorkoutList(authedUserId(req), req.params.id)
       if (!ok) return res.status(404).json({ error: 'Workout list not found' })
       res.json({ ok: true })
     } catch (err) {
@@ -860,15 +995,16 @@ export function createApp() {
 
   app.post('/api/workoutlists/:id/exercises', requireAuth, async (req, res, next) => {
     try {
-      const exerciseId = typeof req.body?.exerciseId === 'string' ? req.body.exerciseId : ''
+      const body = bodyOf(req)
+      const exerciseId = typeof body.exerciseId === 'string' ? body.exerciseId : ''
       if (!exerciseId) return res.status(400).json({ error: 'exerciseId is required' })
       // Optional preset prescription carried with a single-exercise add.
-      const prescription = {}
-      if ('restSecs' in (req.body || {})) prescription.restSecs = req.body.restSecs
-      if ('prescribedSets' in (req.body || {})) prescription.prescribedSets = req.body.prescribedSets
-      if ('prescribedReps' in (req.body || {})) prescription.prescribedReps = req.body.prescribedReps
+      const prescription: Prescription = {}
+      if ('restSecs' in body) prescription.restSecs = optionalNumber(body.restSecs)
+      if ('prescribedSets' in body) prescription.prescribedSets = optionalNumber(body.prescribedSets)
+      if ('prescribedReps' in body) prescription.prescribedReps = optionalString(body.prescribedReps)
       const list = await db.addExerciseToList(
-        req.userId,
+        authedUserId(req),
         req.params.id,
         exerciseId,
         Object.keys(prescription).length > 0 ? prescription : null,
@@ -882,7 +1018,7 @@ export function createApp() {
 
   app.delete('/api/workoutlists/:id/exercises/:exerciseId', requireAuth, async (req, res, next) => {
     try {
-      const list = await db.removeExerciseFromList(req.userId, req.params.id, req.params.exerciseId)
+      const list = await db.removeExerciseFromList(authedUserId(req), req.params.id, req.params.exerciseId)
       if (!list) return res.status(404).json({ error: 'Workout list not found' })
       res.json(list)
     } catch (err) {
@@ -896,14 +1032,15 @@ export function createApp() {
   // see db.reorderListExercises.
   app.put('/api/workoutlists/:id/exercises/reorder', requireAuth, async (req, res, next) => {
     try {
-      const order = Array.isArray(req.body?.order) ? req.body.order : null
+      const rawOrder = bodyOf(req).order
+      const order: unknown[] | null = Array.isArray(rawOrder) ? rawOrder as unknown[] : null
       if (!order || order.length === 0) {
         return res.status(400).json({ error: 'order must be a non-empty array of exercise ids' })
       }
       if (order.some((id) => typeof id !== 'string' || !id)) {
         return res.status(400).json({ error: 'order must contain exercise ids' })
       }
-      const list = await db.reorderListExercises(req.userId, req.params.id, order)
+      const list = await db.reorderListExercises(authedUserId(req), req.params.id, order)
       if (!list) {
         return res.status(400).json({ error: 'order must match the workouts exercises exactly' })
       }
@@ -915,8 +1052,8 @@ export function createApp() {
 
   app.put('/api/workoutlists/:id/exercises/:exerciseId', requireAuth, async (req, res, next) => {
     try {
-      const body = req.body ?? {}
-      const settings = {}
+      const body = bodyOf(req)
+      const settings: ExerciseSettingsInput = {}
       if ('restSecs' in body) settings.restSecs = body.restSecs
       if ('restEnabled' in body) settings.restEnabled = body.restEnabled
       if ('rirEnabled' in body) settings.rirEnabled = body.rirEnabled
@@ -925,14 +1062,15 @@ export function createApp() {
       if (Object.keys(settings).length === 0) {
         return res.status(400).json({ error: 'Nothing to update' })
       }
-      const list = await db.updateExerciseSettings(req.userId, req.params.id, req.params.exerciseId, settings)
+      const list = await db.updateExerciseSettings(authedUserId(req), req.params.id, req.params.exerciseId, settings)
       if (!list) return res.status(404).json({ error: 'Workout list or exercise not found' })
       res.json(list)
-    } catch (err) {
-      if (err?.message?.includes('restSecs') || err?.message?.includes('RIR logging does not apply')) {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (String(err.message || '').includes('restSecs') || String(err.message || '').includes('RIR logging does not apply')) {
         return res.status(400).json({ error: err.message })
       }
-      next(err)
+      next(caught)
     }
   })
 
@@ -940,7 +1078,7 @@ export function createApp() {
 
   app.post('/api/workoutlists/:id/sessions', requireAuth, async (req, res, next) => {
     try {
-      const session = await db.createSession(req.userId, req.params.id)
+      const session = await db.createSession(authedUserId(req), req.params.id)
       if (!session) return res.status(404).json({ error: 'Workout list not found' })
       res.status(201).json(session)
     } catch (err) {
@@ -950,7 +1088,7 @@ export function createApp() {
 
   app.get('/api/workoutlists/:id/sessions', requireAuth, async (req, res, next) => {
     try {
-      const sessions = await db.listSessionsForList(req.userId, req.params.id)
+      const sessions = await db.listSessionsForList(authedUserId(req), req.params.id)
       if (sessions === null) return res.status(404).json({ error: 'Workout list not found' })
       res.json(sessions)
     } catch (err) {
@@ -961,7 +1099,7 @@ export function createApp() {
   // All sessions across live and deleted workout lists — feeds the journal.
   app.get('/api/sessions', requireAuth, async (req, res, next) => {
     try {
-      res.json(await db.listAllSessionsForUser(req.userId))
+      res.json(await db.listAllSessionsForUser(authedUserId(req)))
     } catch (err) {
       next(err)
     }
@@ -969,7 +1107,7 @@ export function createApp() {
 
   app.get('/api/sessions/:sessionId', requireAuth, async (req, res, next) => {
     try {
-      const session = await db.getOwnedSession(req.userId, req.params.sessionId)
+      const session = await db.getOwnedSession(authedUserId(req), req.params.sessionId)
       if (!session) return res.status(404).json({ error: 'Session not found' })
       res.json(session)
     } catch (err) {
@@ -979,24 +1117,41 @@ export function createApp() {
 
   app.post('/api/sessions/:sessionId/sets', requireAuth, async (req, res, next) => {
     try {
-      const { exerciseId, setNumber, reps, weight, weightUnit, rir, effortScale } = req.body ?? {}
-      if (!exerciseId) return res.status(400).json({ error: 'exerciseId is required' })
-      if (setNumber == null) return res.status(400).json({ error: 'setNumber is required' })
-      const scale = req.body?.effort_scale ?? effortScale
-      const session = await db.logSet(req.userId, req.params.sessionId, exerciseId, setNumber, reps, weight, weightUnit, rir, scale)
+      const body = bodyOf(req)
+      const exerciseId = body.exerciseId
+      if (typeof exerciseId !== 'string' || !exerciseId) {
+        return res.status(400).json({ error: 'exerciseId is required' })
+      }
+      const setNumberRaw = body.setNumber
+      if (setNumberRaw == null) return res.status(400).json({ error: 'setNumber is required' })
+      const setNumber = Number(setNumberRaw)
+      if (!Number.isFinite(setNumber)) return res.status(400).json({ error: 'setNumber is required' })
+      const scale = body.effort_scale ?? body.effortScale
+      const session = await db.logSet(
+        authedUserId(req),
+        req.params.sessionId,
+        exerciseId,
+        setNumber,
+        optionalNumber(body.reps),
+        optionalNumber(body.weight),
+        optionalString(body.weightUnit),
+        body.rir,
+        scale,
+      )
       if (!session) return res.status(404).json({ error: 'Session not found or already completed' })
       res.json(session)
-    } catch (err) {
-      if (err?.message?.includes('rir')) {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (String(err.message || '').includes('rir')) {
         return res.status(400).json({ error: err.message })
       }
-      next(err)
+      next(caught)
     }
   })
 
   app.delete('/api/sessions/:sessionId/sets/:setId', requireAuth, async (req, res, next) => {
     try {
-      const session = await db.deleteSet(req.userId, req.params.sessionId, req.params.setId)
+      const session = await db.deleteSet(authedUserId(req), req.params.sessionId, req.params.setId)
       if (!session) return res.status(404).json({ error: 'Session not found or already completed' })
       res.json(session)
     } catch (err) {
@@ -1006,26 +1161,37 @@ export function createApp() {
 
   app.put('/api/sessions/:sessionId/sets/:setId', requireAuth, async (req, res, next) => {
     try {
-      const { reps, weight, weightUnit, rir, effortScale } = req.body ?? {}
-      const scale = req.body?.effort_scale ?? effortScale
-      const session = await db.updateSet(req.userId, req.params.sessionId, req.params.setId, reps, weight, weightUnit, rir, scale)
+      const body = bodyOf(req)
+      const scale = body.effort_scale ?? body.effortScale
+      const session = await db.updateSet(
+        authedUserId(req),
+        req.params.sessionId,
+        req.params.setId,
+        optionalNumber(body.reps),
+        optionalNumber(body.weight),
+        optionalString(body.weightUnit),
+        body.rir,
+        scale,
+      )
       if (!session) return res.status(404).json({ error: 'Session not found or already completed' })
       res.json(session)
-    } catch (err) {
-      if (err?.message?.includes('rir')) {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (String(err.message || '').includes('rir')) {
         return res.status(400).json({ error: err.message })
       }
-      next(err)
+      next(caught)
     }
   })
 
   app.put('/api/sessions/:sessionId/complete', requireAuth, async (req, res, next) => {
     try {
-      const session = await db.completeSession(req.userId, req.params.sessionId)
+      const session = await db.completeSession(authedUserId(req), req.params.sessionId)
       if (!session) return res.status(404).json({ error: 'Session not found' })
       res.json(session)
-    } catch (err) {
-      if (err?.code === 'INCOMPLETE_SETS' || err?.code === 'EMPTY_SESSION') {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (err.code === 'INCOMPLETE_SETS' || err.code === 'EMPTY_SESSION') {
         return res.status(400).json({
           error: err.message,
           code: err.code,
@@ -1033,21 +1199,27 @@ export function createApp() {
           incompleteIds: err.incompleteIds || [],
         })
       }
-      next(err)
+      next(caught)
     }
   })
 
   app.put('/api/sessions/:sessionId/bodyweight', requireAuth, async (req, res, next) => {
     try {
-      const { bodyweight, bodyweightUnit } = req.body ?? {}
-      const session = await db.updateSessionBodyweight(req.userId, req.params.sessionId, bodyweight ?? null, bodyweightUnit || 'kg')
+      const body = bodyOf(req)
+      const session = await db.updateSessionBodyweight(
+        authedUserId(req),
+        req.params.sessionId,
+        body.bodyweight ?? null,
+        body.bodyweightUnit || 'kg',
+      )
       if (!session) return res.status(404).json({ error: 'Session not found' })
       res.json(session)
-    } catch (err) {
-      if (String(err?.message || '').includes('bodyweight')) {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (String(err.message || '').includes('bodyweight')) {
         return res.status(400).json({ error: err.message })
       }
-      next(err)
+      next(caught)
     }
   })
 
@@ -1055,7 +1227,7 @@ export function createApp() {
 
   app.get('/api/bodyweight', requireAuth, async (req, res, next) => {
     try {
-      res.json(await db.listWeighIns(req.userId))
+      res.json(await db.listWeighIns(authedUserId(req)))
     } catch (err) {
       next(err)
     }
@@ -1063,22 +1235,26 @@ export function createApp() {
 
   app.post('/api/bodyweight', requireAuth, async (req, res, next) => {
     try {
-      const { weight, unit, loggedAt } = req.body ?? {}
+      const body = bodyOf(req)
+      const weight = body.weight
       if (weight === undefined || weight === null || weight === '') {
         return res.status(400).json({ error: 'weight is required' })
       }
-      res.status(201).json(await db.logWeighIn(req.userId, weight, unit || 'kg', loggedAt || null))
-    } catch (err) {
-      if (String(err?.message || '').includes('weight') || String(err?.message || '').includes('logged_at')) {
+      const loggedAt = typeof body.loggedAt === 'string' ? body.loggedAt : null
+      res.status(201).json(await db.logWeighIn(authedUserId(req), weight, body.unit || 'kg', loggedAt))
+    } catch (caught) {
+      const err = routeError(caught)
+      const message = String(err.message || '')
+      if (message.includes('weight') || message.includes('logged_at')) {
         return res.status(400).json({ error: err.message })
       }
-      next(err)
+      next(caught)
     }
   })
 
   app.delete('/api/bodyweight/:id', requireAuth, async (req, res, next) => {
     try {
-      const result = await db.deleteWeighIn(req.userId, req.params.id)
+      const result = await db.deleteWeighIn(authedUserId(req), req.params.id)
       if (!result) return res.status(404).json({ error: 'Weigh-in not found' })
       res.json(result)
     } catch (err) {
@@ -1088,21 +1264,22 @@ export function createApp() {
 
   app.put('/api/bodyweight/goal', requireAuth, async (req, res, next) => {
     try {
-      const { targetWeight } = req.body ?? {}
+      const targetWeight = bodyOf(req).targetWeight
       const value = targetWeight === null || targetWeight === '' ? null : Number(targetWeight)
-      const user = await db.setTargetWeight(req.userId, value)
+      const user = await db.setTargetWeight(authedUserId(req), value)
       res.json({ user })
-    } catch (err) {
-      if (String(err?.message || '').includes('target weight')) {
+    } catch (caught) {
+      const err = routeError(caught)
+      if (String(err.message || '').includes('target weight')) {
         return res.status(400).json({ error: err.message })
       }
-      next(err)
+      next(caught)
     }
   })
 
   app.delete('/api/sessions/:sessionId', requireAuth, async (req, res, next) => {
     try {
-      const ok = await db.deleteSession(req.userId, req.params.sessionId)
+      const ok = await db.deleteSession(authedUserId(req), req.params.sessionId)
       if (!ok) return res.status(404).json({ error: 'Session not found' })
       res.json({ ok: true })
     } catch (err) {
@@ -1112,7 +1289,7 @@ export function createApp() {
 
   app.delete('/api/workoutlists/:id/sessions', requireAuth, async (req, res, next) => {
     try {
-      const result = await db.deleteSessionsForList(req.userId, req.params.id)
+      const result = await db.deleteSessionsForList(authedUserId(req), req.params.id)
       if (result === null) return res.status(404).json({ error: 'Workout list not found' })
       res.json({ ok: true, ...result })
     } catch (err) {
@@ -1124,37 +1301,39 @@ export function createApp() {
 
   app.post('/api/pk/matches', requireAuth, async (req, res, next) => {
     try {
-      const friendId = typeof req.body?.friendId === 'string' ? req.body.friendId : ''
+      const userId = authedUserId(req)
+      const friendIdRaw = bodyOf(req).friendId
+      const friendId = typeof friendIdRaw === 'string' ? friendIdRaw : ''
       if (!friendId) return res.status(400).json({ error: 'friendId is required' })
-      const match = await db.createPkMatch(req.userId, friendId)
+      const match = storedRow(await db.createPkMatch(userId, friendId))
       broadcastPkChange(match.id)
       // The invited friend is not in the match room yet: their user room carries
       // the invitation to the Friends list and the header badge.
       broadcastRoom(env, `pk-user:${friendId}`, { type: 'pk-invited', matchId: match.id })
       res.status(201).json({ match })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.get('/api/pk/matches', requireAuth, async (req, res, next) => {
     try {
-      res.json({ matches: await db.listPkMatches(req.userId) })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+      res.json({ matches: await db.listPkMatches(authedUserId(req)) })
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.get('/api/pk/matches/:id', requireAuth, async (req, res, next) => {
     try {
-      const match = await db.getPkMatch(req.userId, req.params.id)
+      const match = await db.getPkMatch(authedUserId(req), req.params.id)
       if (!match) return res.status(404).json({ error: 'PK match not found' })
       res.json({ match })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
@@ -1162,111 +1341,120 @@ export function createApp() {
   // row so neither keeps a result the other no longer sees.
   app.delete('/api/pk/matches/:id', requireAuth, async (req, res, next) => {
     try {
-      const result = await db.deletePkMatchForUser(req.userId, req.params.id)
+      const userId = authedUserId(req)
+      const result = await db.deletePkMatchForUser(userId, req.params.id)
       if (!result) return res.status(404).json({ error: 'PK match not found' })
-      for (const userId of [req.userId, ...result.otherIds]) {
-        broadcastRoom(env, `pk-user:${userId}`, { type: 'pk-removed', matchId: req.params.id })
+      for (const id of [userId, ...result.otherIds]) {
+        broadcastRoom(env, `pk-user:${id}`, { type: 'pk-removed', matchId: req.params.id })
       }
       res.json({ ok: true })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.post('/api/pk/matches/:id/respond', requireAuth, async (req, res, next) => {
     try {
-      if (typeof req.body?.accept !== 'boolean') {
+      const body = bodyOf(req)
+      if (typeof body.accept !== 'boolean') {
         return res.status(400).json({ error: 'accept must be a boolean' })
       }
+      const userId = authedUserId(req)
       const matchId = req.params.id
-      const { match, deleted, otherId } = await db.respondPkMatch(req.userId, matchId, req.body.accept)
+      const { match, deleted, otherId } = await db.respondPkMatch(userId, matchId, body.accept)
       if (deleted) {
         // The row is gone, so watchers on the invitation page are told it ended
         // and the creator's list is nudged to refetch it away.
-        const actor = await db.getUserById(req.userId)
+        const actor = await db.getUserById(userId)
         const byName = actor?.name || actor?.email || ''
-        broadcastRoom(env, `pk:${matchId}`, { type: 'pk-declined', matchId, by: req.userId, byName })
-        broadcastRoom(env, `pk-user:${otherId}`, { type: 'pk-declined', matchId, by: req.userId, byName })
+        broadcastRoom(env, `pk:${matchId}`, { type: 'pk-declined', matchId, by: userId, byName })
+        broadcastRoom(env, `pk-user:${otherId}`, { type: 'pk-declined', matchId, by: userId, byName })
         return res.json({ match: null })
       }
-      broadcastPkChange(match.id)
-      res.json({ match })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+      const changed = storedRow(match)
+      broadcastPkChange(changed.id)
+      res.json({ match: changed })
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.post('/api/pk/matches/:id/cancel', requireAuth, async (req, res, next) => {
     try {
+      const userId = authedUserId(req)
       const matchId = req.params.id
-      const { match, deleted, otherId } = await db.cancelPkMatch(req.userId, matchId)
+      const { match, deleted, otherId } = await db.cancelPkMatch(userId, matchId)
       if (deleted) {
         // Notify an opponent who already has the invite open, and drop the
         // stale entry from their Friends -> PK matches list.
-        const actor = await db.getUserById(req.userId)
+        const actor = await db.getUserById(userId)
         const byName = actor?.name || actor?.email || ''
-        broadcastRoom(env, `pk:${matchId}`, { type: 'pk-cancelled', matchId, by: req.userId, byName })
-        broadcastRoom(env, `pk-user:${otherId}`, { type: 'pk-cancelled', matchId, by: req.userId, byName })
+        broadcastRoom(env, `pk:${matchId}`, { type: 'pk-cancelled', matchId, by: userId, byName })
+        broadcastRoom(env, `pk-user:${otherId}`, { type: 'pk-cancelled', matchId, by: userId, byName })
         return res.json({ match: null })
       }
-      broadcastPkChange(match.id)
-      res.json({ match })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+      const changed = storedRow(match)
+      broadcastPkChange(changed.id)
+      res.json({ match: changed })
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.post('/api/pk/matches/:id/exercises', requireAuth, async (req, res, next) => {
     try {
-      const exerciseId = typeof req.body?.exerciseId === 'string' ? req.body.exerciseId : ''
+      const exerciseId = typeof bodyOf(req).exerciseId === 'string' ? String(bodyOf(req).exerciseId) : ''
       if (!exerciseId) return res.status(400).json({ error: 'exerciseId is required' })
-      const match = await db.proposePkExercise(req.userId, req.params.id, exerciseId)
+      const match = storedRow(await db.proposePkExercise(authedUserId(req), req.params.id, exerciseId))
       broadcastPkChange(match.id)
       res.json({ match })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.post('/api/pk/matches/:id/exercises/:proposalId/respond', requireAuth, async (req, res, next) => {
     try {
-      if (typeof req.body?.approve !== 'boolean') {
+      const body = bodyOf(req)
+      if (typeof body.approve !== 'boolean') {
         return res.status(400).json({ error: 'approve must be a boolean' })
       }
-      const match = await db.respondPkExercise(req.userId, req.params.id, req.params.proposalId, req.body.approve)
+      const match = storedRow(
+        await db.respondPkExercise(authedUserId(req), req.params.id, req.params.proposalId, body.approve),
+      )
       broadcastPkChange(match.id)
       res.json({ match })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.post('/api/pk/matches/:id/ready', requireAuth, async (req, res, next) => {
     try {
-      const result = await db.readyPkMatch(req.userId, req.params.id)
+      const result = await db.readyPkMatch(authedUserId(req), req.params.id)
       broadcastPkChange(result.match.id)
       res.json(result)
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.post('/api/pk/matches/:id/finish', requireAuth, async (req, res, next) => {
     try {
-      const sessionId = typeof req.body?.sessionId === 'string' ? req.body.sessionId : ''
+      const sessionId = typeof bodyOf(req).sessionId === 'string' ? String(bodyOf(req).sessionId) : ''
       if (!sessionId) return res.status(400).json({ error: 'sessionId is required' })
-      const match = await db.finishPkMatch(req.userId, req.params.id, sessionId)
+      const match = storedRow(await db.finishPkMatch(authedUserId(req), req.params.id, sessionId))
       broadcastPkChange(match.id)
       res.json({ match })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
@@ -1274,23 +1462,30 @@ export function createApp() {
 
   app.post('/api/throws', requireAuth, async (req, res, next) => {
     try {
-      const throwItem = await db.createThrow(req.userId, req.body ?? {})
+      const body = bodyOf(req)
+      const throwItem = await db.createThrow(authedUserId(req), {
+        toUserId: typeof body.toUserId === 'string' ? body.toUserId : undefined,
+        type: typeof body.type === 'string' ? body.type : undefined,
+        count: typeof body.count === 'number' || typeof body.count === 'string' ? body.count : undefined,
+        source: typeof body.source === 'string' ? body.source : null,
+        matchId: typeof body.matchId === 'string' ? body.matchId : null,
+      })
       const message = { type: 'throw', throw: throwItem }
       broadcastRoom(env, `throw:${throwItem.toUserId}`, message)
       broadcastRoom(env, `throw:${throwItem.fromUserId}`, message)
       res.status(201).json({ throw: throwItem })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.get('/api/throws/inbox', requireAuth, async (req, res, next) => {
     try {
-      res.json({ throws: await db.listThrowInbox(req.userId) })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+      res.json({ throws: await db.listThrowInbox(authedUserId(req)) })
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
@@ -1298,7 +1493,7 @@ export function createApp() {
 
   app.get('/api/points', requireAuth, async (req, res, next) => {
     try {
-      res.json(await db.getPointsState(req.userId))
+      res.json(await db.getPointsState(authedUserId(req)))
     } catch (err) {
       next(err)
     }
@@ -1306,35 +1501,35 @@ export function createApp() {
 
   app.post('/api/points/redeem', requireAuth, async (req, res, next) => {
     try {
-      const state = await db.redeemShopItem(req.userId, req.body?.type)
+      const state = await db.redeemShopItem(authedUserId(req), bodyOf(req).type)
       res.status(201).json(state)
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
   app.post('/api/throws/:id/played', requireAuth, async (req, res, next) => {
     try {
-      const ok = await db.markThrowPlayed(req.userId, req.params.id)
+      const ok = await db.markThrowPlayed(authedUserId(req), req.params.id)
       if (!ok) return res.status(404).json({ error: 'Throw not found' })
       res.json({ ok: true })
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
-  // --- Realtime ticket (websocket upgrade is handled in worker.js) ---
+  // --- Realtime ticket (websocket upgrade is handled in worker.ts) ---
 
   app.get('/api/realtime/ticket', requireAuth, async (req, res, next) => {
     try {
       const room = typeof req.query.room === 'string' ? req.query.room.trim() : ''
-      const ticket = await db.createRealtimeTicket(req.userId, room)
+      const ticket = await db.createRealtimeTicket(authedUserId(req), room)
       res.json(ticket)
-    } catch (err) {
-      if (sendFeatureError(res, err)) return
-      next(err)
+    } catch (caught) {
+      if (sendFeatureError(res, caught)) return
+      next(caught)
     }
   })
 
@@ -1345,8 +1540,9 @@ export function createApp() {
     res.status(404).json({ error: 'Not found', path: req.path })
   })
 
-  // eslint-disable-next-line no-unused-vars
-  app.use((err, _req, res, _next) => {
+  app.use((err: unknown, _req: ExpressRequest, res: ExpressResponse, _next: NextFunction) => {
+    // Express only treats this as an error handler with all four parameters.
+    void _next
     console.error(err)
     res.status(500).json({ error: 'Internal server error' })
   })

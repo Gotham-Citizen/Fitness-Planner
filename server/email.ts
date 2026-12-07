@@ -2,7 +2,27 @@
 // secret API key; the sender domain is also a secret/config value so neither
 // ends up in the client bundle or version control.
 
-const COPY = {
+interface EmailCopy {
+  subject: string
+  greeting: string
+  intro: string
+  sessions: string
+  days: string
+  sets: string
+  reps: string
+  volume: string
+  kcal: string
+  streak: string
+  weight: string
+  empty: string
+  footer: string
+  volumeUnit: string
+  kcalUnit: string
+}
+
+type Language = 'en' | 'zh' | 'es'
+
+const COPY: Record<Language, EmailCopy> = {
   en: {
     subject: 'Your {{month}} workout report',
     greeting: 'Hi {{name}},',
@@ -56,49 +76,96 @@ const COPY = {
   },
 }
 
-const LOCALES = { en: 'en-US', zh: 'zh-CN', es: 'es-ES' }
+const LOCALES: Record<Language, string> = { en: 'en-US', zh: 'zh-CN', es: 'es-ES' }
+
+const languageKey = (language: unknown): Language => {
+  const key = String(language ?? '').toLowerCase()
+  return (key in COPY ? key : 'en') as Language
+}
+
+interface Palette {
+  page: string
+  card: string
+  border: string
+  heading: string
+  body: string
+  muted: string
+  accent: string
+}
+
+type Theme = 'dark' | 'light' | 'forest' | 'violet' | 'rose' | 'iron'
 
 // One palette per UI theme, copied from the CSS tokens in src/index.css. Emails
 // can't read CSS variables, so the report is painted with literal values — an
 // account that picked rose gets a rose email, forest gets mint, and so on.
-const PALETTES = {
+const PALETTES: Record<Theme, Palette> = {
   dark: { page: '#0f1115', card: '#171a21', border: '#3a4050', heading: '#f4f6f8', body: '#c8ccd4', muted: '#8b919c', accent: '#8fb6ff' },
   light: { page: '#faf6ef', card: '#ffffff', border: '#b8b0a8', heading: '#16130e', body: '#3d3a34', muted: '#6f675c', accent: '#b05018' },
   forest: { page: '#0c1310', card: '#151e19', border: '#3a4a3f', heading: '#f0f5f1', body: '#c5cfc8', muted: '#8a998f', accent: '#8fe3b4' },
   violet: { page: '#f8f6fc', card: '#ffffff', border: '#b8b0c8', heading: '#181322', body: '#3a3544', muted: '#6b6578', accent: '#5f45b5' },
   rose: { page: '#150e14', card: '#1f1620', border: '#4a3d4b', heading: '#f8eff4', body: '#d3c6ce', muted: '#988a94', accent: '#f78fa7' },
-  iron: { page: '#131413', card: '#1b1d1b', border: '#6b716b', heading: '#f2f4f2', body: '#cbcfcb', muted: '#a3a9a3', accent: '#e8ece6' },
+  // 'iron' is the stored id for the light Sakura Fields palette.
+  iron: { page: '#faf8f2', card: '#fffdf8', border: '#c3a4aa', heading: '#291d21', body: '#4b3b40', muted: '#7a656b', accent: '#c0335e' },
 }
 
 // Unknown or missing themes (accounts that never picked one) use the default.
-export const paletteForTheme = (theme) =>
-  PALETTES[String(theme ?? '').toLowerCase()] || PALETTES.dark
+export const paletteForTheme = (theme: unknown): Palette =>
+  PALETTES[String(theme ?? '').toLowerCase() as Theme] || PALETTES.dark
 
-const escapeHtml = (value) => String(value ?? '')
+const escapeHtml = (value: unknown): string => String(value ?? '')
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&#39;')
 
-const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_match, key) => values[key] ?? '')
+const fill = (template: string, values: Record<string, string | undefined>): string =>
+  template.replace(/\{\{(\w+)\}\}/g, (_match: string, key: string) => values[key] ?? '')
 
-export const monthLabel = (yearMonth, language) => {
-  const locale = LOCALES[language] || LOCALES.en
+export const monthLabel = (yearMonth: string, language: unknown): string => {
+  const locale = LOCALES[languageKey(language)]
   const date = new Date(`${yearMonth}-01T00:00:00Z`)
   return new Intl.DateTimeFormat(locale, { timeZone: 'UTC', year: 'numeric', month: 'long' }).format(date)
 }
 
-export const sendMonthlyReport = async ({ apiKey, from, to, name, language, theme, yearMonth, report }) => {
-  const copy = COPY[language] || COPY.en
+// The month summary buildMonthlyReport() in reporting.ts produces.
+export interface MonthlyReport {
+  yearMonth: string
+  sessions: number
+  trainedDays: number
+  totalSets: number
+  totalReps: number
+  volumeKg: number
+  totalMinutes: number
+  kcal: number
+  streak: number
+  weightStart: number | null
+  weightEnd: number | null
+  weightDelta: number | null
+  weightUnit: string
+}
+
+export interface MonthlyReportEmail {
+  apiKey: string
+  from: string
+  to: string
+  name: string
+  language: unknown
+  theme: unknown
+  yearMonth: string
+  report: MonthlyReport
+}
+
+export const sendMonthlyReport = async ({ apiKey, from, to, name, language, theme, yearMonth, report }: MonthlyReportEmail): Promise<void> => {
+  const copy = COPY[languageKey(language)]
   const palette = paletteForTheme(theme)
   const month = monthLabel(yearMonth, language)
-  const number = new Intl.NumberFormat(LOCALES[language] || LOCALES.en)
+  const number = new Intl.NumberFormat(LOCALES[languageKey(language)])
   const weight = report.weightDelta === null
     ? '—'
     : `${report.weightDelta > 0 ? '+' : ''}${number.format(report.weightDelta)} ${report.weightUnit}`
 
-  const rows = [
+  const rows: [string, string][] = [
     [copy.sessions, number.format(report.sessions)],
     [copy.days, number.format(report.trainedDays)],
     [copy.sets, number.format(report.totalSets)],

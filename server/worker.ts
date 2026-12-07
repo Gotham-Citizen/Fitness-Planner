@@ -1,4 +1,5 @@
 import { httpServerHandler } from 'cloudflare:node'
+
 import { createApp } from './app.js'
 import db from './db.js'
 import { originAllowed } from './realtime.js'
@@ -7,19 +8,36 @@ import { MONTHLY_REPORT_CRON, runMonthlyReports } from './reporting.js'
 // Durable Object classes must be exported from the Worker entry point.
 export { RealtimeRoom } from './realtime.js'
 
+interface RealtimeBinding {
+  idFromName(name: string): unknown
+  get(id: unknown): { fetch(request: Request): Promise<Response> }
+}
+
+/** The bindings and vars this entry point reads. */
+interface WorkerEnv {
+  DB: D1Database
+  PK_REALTIME?: RealtimeBinding
+  CORS_ORIGIN?: string
+  DEMO_RESET?: string
+}
+
 const app = createApp()
 app.listen(8787)
-const httpHandler = httpServerHandler({ port: 8787 })
+const nodeHandler = httpServerHandler({ port: 8787 })
+// The node HTTP server always exposes fetch; the handler type marks it optional.
+const forwardToNode = nodeHandler.fetch
 
 const REALTIME_ROOM_RE = /^(pk|throw):[A-Za-z0-9_-]+$/
-const jsonError = (status, error) => new Response(
+
+const jsonError = (status: number, error: string): Response => new Response(
   JSON.stringify({ error }),
   { status, headers: { 'Content-Type': 'application/json' } },
 )
 
-export default {
-  ...httpHandler,
-  async fetch(request, env, ctx) {
+// The handler params are contextually typed by ExportedHandler<WorkerEnv>.
+const worker: ExportedHandler<WorkerEnv> = {
+  ...nodeHandler,
+  async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url)
     const upgrade = String(request.headers.get('Upgrade') ?? '').toLowerCase()
     if (url.pathname === '/api/realtime' && (upgrade === 'websocket' || request.headers.has('Sec-WebSocket-Key'))) {
@@ -34,13 +52,14 @@ export default {
       if (!binding?.idFromName || !binding?.get) return jsonError(503, 'Realtime unavailable')
       return binding.get(binding.idFromName(room)).fetch(request)
     }
-    return httpHandler.fetch(request, env, ctx)
+    if (!forwardToNode) return jsonError(503, 'HTTP handler unavailable')
+    return forwardToNode(request, env, ctx)
   },
   // Weekly demo reset (cron in wrangler.jsonc, Mondays 03:00 UTC): delete
   // every registered user except the permanent QA account and their data from
   // the production DB. Local dev sets DEMO_RESET=off in .dev.vars so the local
   // DB is never wiped.
-  async scheduled(controller, env) {
+  async scheduled(controller, env): Promise<void> {
     // Two crons share this handler: the 1st-of-month report and the weekly
     // demo reset. Branch on controller.cron so neither can trigger the other.
     if (String(controller.cron ?? '') === MONTHLY_REPORT_CRON) {
@@ -63,3 +82,5 @@ export default {
     }
   },
 }
+
+export default worker
