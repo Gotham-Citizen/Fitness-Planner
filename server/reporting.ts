@@ -1,14 +1,37 @@
-import { env } from 'cloudflare:workers'
+import { env as workerEnv } from 'cloudflare:workers'
 
 import { kcalForSession } from '../shared/calories.js'
+import type { SessionSetLike } from '../shared/calories.js'
 import db from './db.js'
 import { sendMonthlyReport } from './email.js'
+import type { MonthlyReport } from './email.js'
 
 export const MONTHLY_REPORT_CRON = '0 1 1 * *'
 
+/** The bindings and vars the report job reads. */
+export interface MonthlyReportEnv {
+  DB: D1Database
+  MONTHLY_REPORTS?: string
+  RESEND_API_KEY?: string
+  REPORT_FROM_EMAIL?: string
+}
+
+/** The UTC month a report covers. */
+export interface MonthWindow {
+  start: string
+  end: string
+  yearMonth: string
+}
+
+export type MonthlyReportRunResult =
+  | { skipped: 'disabled' | 'unconfigured' }
+  | { sent: number; failed: number }
+
+const env = workerEnv as unknown as MonthlyReportEnv
+
 // The 1st-of-month cron reports on the calendar month that just ended. All
 // boundaries are UTC so a retry at any hour produces the same numbers.
-export const monthWindow = (scheduledTime) => {
+export const monthWindow = (scheduledTime?: number | null): MonthWindow => {
   const now = new Date(scheduledTime ?? Date.now())
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
   const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))
@@ -20,17 +43,19 @@ export const monthWindow = (scheduledTime) => {
 }
 
 const KG_PER_LB = 0.45359237
-const toKg = (weight, unit) => {
+
+const toKg = (weight: unknown, unit: unknown): number => {
   const n = Number(weight)
   if (!Number.isFinite(n)) return 0
   return String(unit || 'kg').toLowerCase() === 'lbs' ? n * KG_PER_LB : n
 }
 
-const dayKey = (iso) => (typeof iso === 'string' && iso.length >= 10 ? iso.slice(0, 10) : null)
+const dayKey = (iso: unknown): string | null =>
+  (typeof iso === 'string' && iso.length >= 10 ? iso.slice(0, 10) : null)
 
 // Consecutive trained UTC days ending at `end` (or the day before when the
 // final day was a rest day) — mirrors streakDays() in src/lib/journal.js.
-const streakAt = (allDates, endIso) => {
+const streakAt = (allDates: Set<string>, endIso: string): number => {
   if (!allDates.size) return 0
   const cursor = new Date(endIso)
   cursor.setUTCDate(cursor.getUTCDate() - 1)
@@ -42,14 +67,45 @@ const streakAt = (allDates, endIso) => {
   return streak
 }
 
-export const buildMonthlyReport = async (userId, window) => {
+interface ReportSessionRow {
+  id: string
+  started_at: string | null
+  completed_at: string | null
+}
+
+interface ReportSetRow {
+  session_id: string
+  reps: number | null
+  weight: number | null
+  weight_unit: string | null
+  category: string | null
+  equipment: string | null
+  name: string | null
+}
+
+interface ReportDayRow {
+  completed_at: string | null
+}
+
+interface ReportWeighInRow {
+  weight: number | null
+  unit: string | null
+  logged_at: string
+}
+
+interface ReportUserRow {
+  bodyweight: number | null
+  bodyweight_unit: string | null
+}
+
+export const buildMonthlyReport = async (userId: string, window: MonthWindow): Promise<MonthlyReport> => {
   const [sessionsResult, setsResult, allDaysResult, weighInsResult, userRow] = await Promise.all([
     env.DB.prepare(
       `SELECT s.id, s.started_at, s.completed_at FROM workout_sessions s
        JOIN workout_lists l ON l.id = s.list_id
        WHERE l.user_id = ? AND s.completed_at >= ? AND s.completed_at < ?
        ORDER BY s.completed_at ASC`,
-    ).bind(userId, window.start, window.end).all(),
+    ).bind(userId, window.start, window.end).all<ReportSessionRow>(),
     env.DB.prepare(
       `SELECT ss.session_id, ss.reps, ss.weight, ss.weight_unit,
               e.category, e.equipment, e.name
@@ -58,42 +114,45 @@ export const buildMonthlyReport = async (userId, window) => {
        JOIN workout_lists l ON l.id = s.list_id
        LEFT JOIN exercises e ON e.id = ss.exercise_id
        WHERE l.user_id = ? AND s.completed_at >= ? AND s.completed_at < ?`,
-    ).bind(userId, window.start, window.end).all(),
+    ).bind(userId, window.start, window.end).all<ReportSetRow>(),
     env.DB.prepare(
       `SELECT s.completed_at FROM workout_sessions s
        JOIN workout_lists l ON l.id = s.list_id
        WHERE l.user_id = ? AND s.completed_at IS NOT NULL`,
-    ).bind(userId).all(),
+    ).bind(userId).all<ReportDayRow>(),
     env.DB.prepare(
       'SELECT weight, unit, logged_at FROM bodyweight_log WHERE user_id = ? AND logged_at >= ? AND logged_at < ? ORDER BY logged_at ASC',
-    ).bind(userId, window.start, window.end).all().catch(() => ({ results: [] })),
-    env.DB.prepare('SELECT bodyweight, bodyweight_unit FROM users WHERE id = ?').bind(userId).first(),
+    ).bind(userId, window.start, window.end).all<ReportWeighInRow>()
+      .catch((): { results: ReportWeighInRow[] } => ({ results: [] })),
+    env.DB.prepare('SELECT bodyweight, bodyweight_unit FROM users WHERE id = ?').bind(userId).first<ReportUserRow>(),
   ])
 
-  const sessions = sessionsResult.results || []
-  const sets = setsResult.results || []
-  const trainedDates = new Set()
+  const sessions = sessionsResult.results
+  const sets = setsResult.results
+  const trainedDates = new Set<string>()
   // The calorie model shares each session's duration out over its movements,
   // so it needs the minutes per session, not just the month's total.
-  const minutesById = new Map()
+  const minutesById = new Map<string, number>()
   let totalMinutes = 0
   for (const session of sessions) {
     const key = dayKey(session.completed_at)
     if (key) trainedDates.add(key)
-    const started = new Date(session.started_at).getTime()
-    const finished = new Date(session.completed_at).getTime()
+    const started = new Date(session.started_at ?? 0).getTime()
+    const finished = new Date(session.completed_at ?? 0).getTime()
     if (Number.isFinite(started) && Number.isFinite(finished) && finished > started) {
       const minutes = Math.min(240, (finished - started) / 60000)
       totalMinutes += minutes
       minutesById.set(String(session.id), minutes)
     }
   }
-  const allDates = new Set((allDaysResult.results || []).map((row) => dayKey(row.completed_at)).filter(Boolean))
+  const allDates = new Set(
+    allDaysResult.results.map((row) => dayKey(row.completed_at)).filter((key): key is string => key !== null),
+  )
 
   let totalSets = 0
   let totalReps = 0
   let volumeKg = 0
-  const setsBySession = new Map()
+  const setsBySession = new Map<string, SessionSetLike[]>()
   for (const set of sets) {
     totalSets += 1
     const reps = Number(set.reps) || 0
@@ -102,7 +161,7 @@ export const buildMonthlyReport = async (userId, window) => {
     if (reps > 0) volumeKg += setKg * reps
     const key = String(set.session_id)
     if (!setsBySession.has(key)) setsBySession.set(key, [])
-    setsBySession.get(key).push({
+    setsBySession.get(key)?.push({
       reps,
       weightKg: setKg,
       category: set.category,
@@ -124,11 +183,11 @@ export const buildMonthlyReport = async (userId, window) => {
     ), 0),
   )
 
-  const weighIns = weighInsResult.results || []
+  const weighIns = weighInsResult.results
   const first = weighIns[0]
   const last = weighIns[weighIns.length - 1]
   const weightUnit = String(last?.unit || userRow?.bodyweight_unit || 'kg').toLowerCase() === 'lbs' ? 'lbs' : 'kg'
-  const displayWeight = (row) => {
+  const displayWeight = (row: ReportWeighInRow | undefined): number | null => {
     if (!row) return null
     const kg = toKg(row.weight, row.unit)
     return weightUnit === 'lbs' ? kg / KG_PER_LB : kg
@@ -154,7 +213,10 @@ export const buildMonthlyReport = async (userId, window) => {
   }
 }
 
-export const runMonthlyReports = async (envVars, scheduledTime) => {
+export const runMonthlyReports = async (
+  envVars: MonthlyReportEnv,
+  scheduledTime?: number,
+): Promise<MonthlyReportRunResult> => {
   if (String(envVars.MONTHLY_REPORTS ?? '').toLowerCase() === 'off') {
     return { skipped: 'disabled' }
   }

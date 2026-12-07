@@ -3,13 +3,34 @@
 
 import { env } from 'cloudflare:workers'
 
-const setting = (name) => env?.[name] ?? process.env[name]
+type CookieSetting = 'COOKIE_SECURE' | 'SESSION_SAME_SITE'
+
+const envVars = env as unknown as Record<string, string | undefined>
+
+const setting = (name: CookieSetting): string | undefined => envVars?.[name] ?? process.env[name]
+
+// The request shape both Express and the Workers HTTP handler hand us. Spelling
+// it out keeps this module free of an express dependency.
+export interface CookieRequest {
+  headers?: Record<string, string | string[] | undefined>
+  get?: (name: string) => string | null | undefined
+  secure?: boolean
+}
+
+export type SameSite = 'Lax' | 'None'
+
+export interface CookieOptions {
+  maxAge?: number | null
+  httpOnly?: boolean
+  secure?: boolean
+  sameSite?: SameSite
+}
 
 export const SESSION_COOKIE = 'fitplan_session'
 export const CSRF_COOKIE = 'fitplan_csrf'
 
-export const parseCookies = (header = '') => {
-  const jar = {}
+export const parseCookies = (header: string | string[] | undefined = ''): Record<string, string> => {
+  const jar: Record<string, string> = {}
   for (const part of String(header).split(';')) {
     const index = part.indexOf('=')
     if (index < 0) continue
@@ -24,38 +45,55 @@ export const parseCookies = (header = '') => {
   return jar
 }
 
-export const getCookie = (req, name) => parseCookies(req.headers?.cookie)[name] ?? null
+// A header can arrive through req.get() (Express) or req.headers (plain object;
+// some proxies repeat it, which lands as string[]).
+const headerValue = (req: CookieRequest, name: string): string | undefined => {
+  const viaGetter = req.get?.(name)
+  if (typeof viaGetter === 'string') return viaGetter
+  const raw = req.headers?.[name]
+  return Array.isArray(raw) ? raw[0] : raw
+}
+
+export const getCookie = (req: CookieRequest, name: string): string | null =>
+  parseCookies(req.headers?.cookie)[name] ?? null
 
 // Cookies must be Secure in production. Plain http is only allowed for local
 // development (or with an explicit COOKIE_SECURE=off override).
-export const isSecureRequest = (req) => {
+export const isSecureRequest = (req: CookieRequest): boolean => {
   const override = String(setting('COOKIE_SECURE') ?? '').toLowerCase()
   if (override === 'off') return false
   if (override === 'on') return true
-  const forwarded = String(req.get?.('x-forwarded-proto') ?? req.headers?.['x-forwarded-proto'] ?? '')
+  const forwarded = String(headerValue(req, 'x-forwarded-proto') ?? '')
     .split(',')[0]
     .trim()
     .toLowerCase()
   if (forwarded === 'https') return true
   // Cloudflare sets Cf-Visitor on every request; use it when the proxy does
   // not add X-Forwarded-Proto (e.g. Workers' nodejs_compat HTTP handler).
-  try {
-    const visitor = req.get?.('cf-visitor') ?? req.headers?.['cf-visitor']
-    if (visitor && JSON.parse(visitor).scheme === 'https') return true
-  } catch {
-    // Malformed header — fall through to the other signals.
+  const visitor = headerValue(req, 'cf-visitor')
+  if (typeof visitor === 'string') {
+    try {
+      const parsed = JSON.parse(visitor) as { scheme?: string }
+      if (parsed?.scheme === 'https') return true
+    } catch {
+      // Malformed header — fall through to the other signals.
+    }
   }
   return Boolean(req.secure)
 }
 
 // SameSite=Lax is the secure default. Cross-origin frontends (e.g. GitHub
 // Pages + workers.dev) need None + Secure and an exact CORS allowlist.
-export const cookieSameSite = () => {
+export const cookieSameSite = (): SameSite => {
   const value = String(setting('SESSION_SAME_SITE') ?? 'Lax').trim().toLowerCase()
   return value === 'none' ? 'None' : 'Lax'
 }
 
-export const serializeCookie = (name, value, { maxAge = null, httpOnly = false, secure = true, sameSite = cookieSameSite() } = {}) => {
+export const serializeCookie = (
+  name: string,
+  value: string,
+  { maxAge = null, httpOnly = false, secure = true, sameSite = cookieSameSite() }: CookieOptions = {},
+): string => {
   const parts = [`${name}=${encodeURIComponent(value)}`, 'Path=/']
   if (maxAge !== null) parts.push(`Max-Age=${Math.max(0, Math.floor(maxAge))}`)
   if (httpOnly) parts.push('HttpOnly')
@@ -69,4 +107,5 @@ export const serializeCookie = (name, value, { maxAge = null, httpOnly = false, 
   return parts.join('; ')
 }
 
-export const clearCookie = (name, secure = true) => serializeCookie(name, '', { maxAge: 0, secure })
+export const clearCookie = (name: string, secure = true): string =>
+  serializeCookie(name, '', { maxAge: 0, secure })

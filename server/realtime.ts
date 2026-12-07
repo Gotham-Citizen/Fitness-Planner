@@ -5,12 +5,34 @@
 
 import { env } from 'cloudflare:workers'
 
-const normalizeOrigin = (value) => String(value ?? '').trim().replace(/\/$/, '')
+const envVars = env as unknown as { PK_REALTIME?: RealtimeBinding; CORS_ORIGIN?: string }
+
+const normalizeOrigin = (value: unknown): string => String(value ?? '').trim().replace(/\/$/, '')
+
+interface RealtimeStub {
+  fetch(url: string, init?: RequestInit): Promise<unknown>
+}
+
+interface RealtimeBinding {
+  idFromName(name: string): unknown
+  get(id: unknown): RealtimeStub
+}
+
+interface RoomSocket {
+  send(data: string): void
+}
+
+// The slice of DurableObjectState these rooms touch; typed structurally so the
+// module does not depend on the workers-types generic parameters.
+export interface RoomState {
+  acceptWebSocket(socket: RoomSocket): void
+  getWebSockets(): RoomSocket[]
+}
 
 // Called from REST handlers. Realtime is best-effort: a missing binding or a
 // failed stub fetch never breaks the REST response.
-export const broadcastRoom = (runtimeEnv, room, message) => {
-  const binding = runtimeEnv?.PK_REALTIME ?? env?.PK_REALTIME
+export const broadcastRoom = (runtimeEnv: { PK_REALTIME?: RealtimeBinding } | undefined, room: string, message: unknown): void => {
+  const binding = runtimeEnv?.PK_REALTIME ?? envVars?.PK_REALTIME
   if (!binding?.idFromName || !binding?.get) return
   try {
     const stub = binding.get(binding.idFromName(room))
@@ -26,11 +48,11 @@ export const broadcastRoom = (runtimeEnv, room, message) => {
   }
 }
 
-export const originAllowed = (request, runtimeEnv) => {
+export const originAllowed = (request: Request, runtimeEnv: { CORS_ORIGIN?: string }): boolean => {
   const origin = normalizeOrigin(request.headers.get('Origin'))
   if (!origin) return true
   const allowed = new Set(
-    String(runtimeEnv.CORS_ORIGIN ?? env?.CORS_ORIGIN ?? process.env.CORS_ORIGIN ?? '')
+    String(runtimeEnv.CORS_ORIGIN ?? envVars?.CORS_ORIGIN ?? process.env.CORS_ORIGIN ?? '')
       .split(',')
       .map(normalizeOrigin)
       .filter(Boolean),
@@ -49,14 +71,18 @@ export const originAllowed = (request, runtimeEnv) => {
 }
 
 export class RealtimeRoom {
-  constructor(state) {
+  state: RoomState
+
+  sockets: Set<RoomSocket>
+
+  constructor(state: RoomState) {
     this.state = state
     this.sockets = new Set()
     const restored = typeof state.getWebSockets === 'function' ? state.getWebSockets() : []
     for (const socket of restored) this.sockets.add(socket)
   }
 
-  async fetch(request) {
+  async fetch(request: Request): Promise<Response> {
     const upgrade = String(request.headers.get('Upgrade') ?? '').toLowerCase()
     if (upgrade === 'websocket') {
       const pair = new WebSocketPair()
@@ -68,14 +94,14 @@ export class RealtimeRoom {
       return new Response(null, { status: 101, webSocket: client })
     }
     if (request.method === 'POST') {
-      const body = await request.json().catch(() => null)
+      const body = (await request.json().catch(() => null)) as { type?: string; message?: unknown } | null
       if (body?.type === 'broadcast' && body.message) this.broadcast(body.message)
       return Response.json({ ok: true })
     }
     return new Response('Not found', { status: 404 })
   }
 
-  broadcast(message) {
+  broadcast(message: unknown): void {
     const payload = JSON.stringify(message)
     for (const socket of [...this.sockets]) {
       try {
@@ -86,14 +112,14 @@ export class RealtimeRoom {
     }
   }
 
-  async webSocketMessage(socket, raw) {
+  async webSocketMessage(socket: RoomSocket, raw: string | ArrayBuffer): Promise<void> {
     if (typeof raw !== 'string') return
     if (raw.trim() === 'ping') {
       socket.send('pong')
       return
     }
     try {
-      const message = JSON.parse(raw)
+      const message = JSON.parse(raw) as { type?: string; at?: unknown } | null
       if (message?.type === 'ping') {
         socket.send(JSON.stringify({ type: 'pong', at: message.at ?? null }))
       }
@@ -102,11 +128,11 @@ export class RealtimeRoom {
     }
   }
 
-  async webSocketClose(socket) {
+  async webSocketClose(socket: RoomSocket): Promise<void> {
     this.sockets.delete(socket)
   }
 
-  async webSocketError(socket) {
+  async webSocketError(socket: RoomSocket): Promise<void> {
     this.sockets.delete(socket)
   }
 }
