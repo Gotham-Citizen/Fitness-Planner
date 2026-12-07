@@ -31,10 +31,15 @@
   color: var(--text-muted);
   border-radius: 6px;
   padding: var(--space-1) var(--space-2);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.rest-preset:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .rest-preset:hover {
@@ -48,7 +53,7 @@
   border-radius: 6px;
   color: var(--text-strong);
   padding: var(--space-1) var(--space-1p5);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
@@ -95,4 +100,10 @@
 .rest-bar-fill {
   background: var(--accent);
   transition: width 0.9s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-countdown.is-done .rest-clock {
+    animation: none;
+  }
 }

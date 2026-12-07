@@ -120,7 +120,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   font-weight: 800;
   color: var(--bc, var(--accent));
   border: 1.5px solid var(--bc, var(--accent));
@@ -128,7 +128,7 @@
 }
 
 .rir-sheet .effpick-n-sm {
-  font-size: 10px;
+  font-size: var(--font-size-micro);
   white-space: nowrap;
 }
 
@@ -136,7 +136,7 @@
 
 .rir-sheet .tt {
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -202,7 +202,7 @@
   background: transparent;
   border: 0;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   font-weight: 700;
   text-align: center;
   padding: var(--space-1) var(--space-1);

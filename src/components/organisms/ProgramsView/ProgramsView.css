@@ -20,7 +20,7 @@
 
 .programs-row-title {
   margin: 0 0 var(--space-4) 0;
-  font-size: 16px;
+  font-size: var(--font-size-body);
   font-weight: 700;
   color: var(--text-strong);
 }
@@ -113,7 +113,7 @@
   border: 0;
   border-radius: 7px;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   font-weight: 600;
   padding: var(--space-2) var(--space-1);
   cursor: pointer;
@@ -133,6 +133,7 @@
   text-align: center;
 }
 
+.programs-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .programs-tab:hover { color: var(--text-strong); }
 .programs-tab.is-selected { color: var(--accent); font-weight: 700; }
 
@@ -186,4 +187,10 @@
 
 .programs-recommend-empty-cta {
   margin-top: var(--space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .programs-tabs-indicator {
+    transition: none;
+  }
 }

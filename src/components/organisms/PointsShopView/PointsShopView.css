@@ -24,7 +24,7 @@
 
 .points-balance-label {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   font-weight: 700;
   letter-spacing: var(--letter-spacing-wide);
   text-transform: uppercase;
@@ -40,7 +40,7 @@
 
 .points-balance-sub {
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label);
 }
 
 .points-rules,
@@ -55,7 +55,7 @@
 .points-items-title {
   margin: 0 0 var(--space-3);
   color: var(--text-strong);
-  font-size: 15px;
+  font-size: var(--font-size-ui-lg);
 }
 
 .points-rule-list {
@@ -71,7 +71,7 @@
   display: flex;
   align-items: baseline;
   gap: var(--space-3);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
 }
 
 .points-rule-amount {
@@ -114,14 +114,14 @@
 
 .points-item-name {
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   font-weight: 700;
 }
 
 .points-item-owned,
 .points-item-cost {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
 }
 
 .points-item-redeem {

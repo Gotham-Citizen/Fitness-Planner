@@ -1,0 +1,89 @@
+/* Modal and save-panel chrome. */
+/* ---------- Modal / Save panel ---------- */
+
+.modal-overlay {
+  align-items: center;
+  z-index: var(--z-modal);
+  padding: var(--padding-lg);
+}
+
+.modal-overlay:has(.custom-exercise-modal) { z-index: var(--z-dialog); }
+
+.modal.is-closing {
+  animation: dialog-card-out 180ms ease-in both;
+}
+
+.modal {
+  position: relative;
+  z-index: 1;
+  animation: dialog-card-in 600ms var(--dialog-spring) both;
+  width: 460px;
+  max-width: 100%;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap-md);
+  padding: var(--padding-md);
+  border-bottom: 1px solid var(--border);
+}
+
+.modal-body {
+  padding: var(--padding-md);
+  overflow-y: auto;
+}
+
+.create-list-form {
+  display: flex;
+  gap: var(--gap-sm);
+  flex-wrap: wrap;
+}
+
+.create-list-form .text-input {
+  flex-basis: 100%;
+}
+
+.rename-confirm {
+  margin-top: var(--gap-sm);
+  background: var(--bg-hover);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: var(--padding-sm);
+}
+
+.rename-confirm p {
+  color: var(--text-strong);
+  font-size: var(--font-size-ui);
+  font-weight: 600;
+  margin: 0 0 var(--space-2p5);
+}
+
+.rename-confirm-actions {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.modal-footer {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal,
+  .modal.is-closing {
+    animation: none;
+  }
+}

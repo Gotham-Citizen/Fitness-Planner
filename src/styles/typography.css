@@ -1,0 +1,68 @@
+/* Semantic element mapping onto the type tokens. */
+/* --- Semantic HTML element mapping to typography tokens --- */
+h1 { font-size: var(--font-size-h1); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); letter-spacing: var(--letter-spacing-tight); }
+h2 { font-size: var(--font-size-h2); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); letter-spacing: var(--letter-spacing-tight); }
+h3 { font-size: var(--font-size-h3); font-weight: var(--font-weight-semibold); line-height: var(--line-height-snug); letter-spacing: var(--letter-spacing-tight); }
+h4 { font-size: var(--font-size-h4); font-weight: var(--font-weight-semibold); line-height: var(--line-height-snug); }
+p  { font-size: var(--font-size-body); line-height: var(--line-height-normal); }
+small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-height-normal); }
+.overline, .text-xs { font-size: var(--font-size-overline); font-weight: var(--font-weight-medium); letter-spacing: var(--letter-spacing-wider); text-transform: uppercase; }
+
+[data-theme='light'] {
+  --bg: #faf6ef;
+  --bg-elev: #ffffff;
+  --bg-hover: #f1eadd;
+  /* The light card is already white, so the tray reads as a warm recessed tint. */
+  --surface-peek: #f7f1e6;
+  --text: #3d3a34;
+  --text-strong: #16130e;
+  --text-muted: #6f675c;
+  --border: #b8b0a8;
+  --accent: #b05018;
+  --accent-strong: #8f4414;
+  --accent-soft: rgba(176, 80, 24, 0.14);
+  --on-accent: #fff7ef;
+  --danger: #c4302c;
+  --danger-soft: rgba(196, 48, 44, 0.12);
+  --info: #2f6fed;
+  --shadow: 0 16px 40px rgba(60, 45, 20, 0.12);
+  --hero-grad: linear-gradient(135deg, #fdeede, #e8efff 45%, #fff1e3);
+  --card-shadow: 0 16px 40px rgba(60, 45, 20, 0.12);
+  --header-bg: rgba(250, 246, 239, 0.9);
+  --nav-underline: #c65d21;
+  --logo-disc: #2a211a;
+  --logo-bar: #f7ebc6;
+  --logo-bar-accent: #c65d21;
+  --map-wrap-bg: #ece0cb;
+  --map-wrap-border: #ddd0b8;
+  --on-danger: #fff7f7;
+  --surface-media: #f1eadd;
+  --rank-iron: #5f6770;
+  --rank-silver: #6f7276;
+  --rank-gold: #8a6a00;
+  --rank-emerald: #0c8a5f;
+  --rank-new-best: #0c8a5f;
+  --rank-up: #8a6a00;
+  /* Badge text is 12px/800 uppercase; keep every step >=4.5:1 on cream. */
+  --rank-bronze: #8a5a1c;
+  --rank-platinum: #0b7c74;
+  --rank-diamond: #1f5f8f;
+  --rank-master: #6d3c8f;
+  --rank-grandmaster: #a52a1d;
+  --rank-challenger: #7a5c00;
+  --ready: #0c8a5f;
+  --ready-strong: #0e6e3e;
+  --ready-soft: rgba(14, 159, 110, 0.14);
+  --strength: #6d4fc2;
+  --strength-soft: rgba(109, 79, 194, 0.14);
+  --fatigue: #c81e1e;
+  --fatigue-soft: rgba(200, 30, 30, 0.12);
+  --recovering: #c9971f;
+  --recovering-strong: #8a5a00;
+  --recovering-soft: rgba(138, 90, 0, 0.12);
+  --goal-strong: #f5b844;
+  --volume: #2b6cb0;
+  --volume-strong: #1f5a8f;
+  --volume-soft: rgba(43, 108, 176, 0.14);
+  color-scheme: light;
+}

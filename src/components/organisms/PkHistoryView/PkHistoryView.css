@@ -19,7 +19,7 @@
 .pk-history-empty {
   margin: 0;
   color: var(--text-muted);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
 }
 
 .pk-history-list {
@@ -56,7 +56,7 @@
 .pk-history-identity {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-0p5);
   min-width: 0;
   flex: 1 1 auto;
 }
@@ -72,7 +72,7 @@
 .pk-history-meta {
   overflow: hidden;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -113,7 +113,7 @@
 .pk-history-open {
   flex: none;
   padding: var(--space-1p5) var(--space-3);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   white-space: nowrap;
 }
 
@@ -132,7 +132,7 @@
 
   .pk-history-actions {
     width: calc(100% - 48px);
-    margin-left: 48px;
+    margin-left: var(--space-12);
   }
 
   .pk-history-open {

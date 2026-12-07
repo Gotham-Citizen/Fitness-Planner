@@ -38,9 +38,12 @@
 }
 
 /* Dark backgrounds swallow the 20% tint, so the hold-progress fill needs a
-   stronger mix to stay visible while it grows. */
-:root:not([data-theme='light']) .hold-delete-button.ghost-button.danger-text,
-:root:not([data-theme='light']) .hold-delete-button.ghost-button.danger {
+   stronger mix to stay visible while it grows. Keyed on the scheme rather than
+   a theme id: every light palette (Ember, Violet, Sakura Fields) sets
+   data-scheme='light' on <html>, so none of them gets the dark-background mix.
+   An unset attribute before the theme effect runs keeps the dark fallback. */
+:root:not([data-scheme='light']) .hold-delete-button.ghost-button.danger-text,
+:root:not([data-scheme='light']) .hold-delete-button.ghost-button.danger {
   --hold-delete-fill: color-mix(in srgb, var(--accent) 34%, transparent);
 }
 

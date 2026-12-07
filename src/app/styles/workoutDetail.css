@@ -1,0 +1,148 @@
+/* Workout, effort and history row details. */
+/* ---------- My Workouts ---------- */
+
+.workouts-title {
+  color: var(--text-strong);
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: var(--space-4p5);
+}
+
+.workouts-empty,
+.history-empty {
+  color: var(--text-muted);
+  background: var(--bg-elev);
+  border: 1px dashed var(--border);
+  border-radius: var(--r-md);
+  padding: var(--space-8);
+  text-align: center;
+}
+
+.set-rir-group {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-0p5);
+  background: var(--bg-hover);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: var(--space-1);
+}
+
+.set-rir-group[style],
+.rir-pill[style] {
+  border-color: var(--rir-tint);
+  background: color-mix(in srgb, var(--rir-tint) 14%, var(--bg-hover));
+}
+
+.rir-step {
+  flex: 0 0 var(--tap-min);
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  background: none;
+  border: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-body);
+  font-weight: 800;
+  line-height: 1;
+  padding: var(--space-1) 0;
+  cursor: pointer;
+  border-radius: 6px;
+}
+
+.rir-step:hover { color: var(--text-strong); background: var(--bg-elev); }
+
+.effort-hist { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--gap-sm); }
+
+.effort-hist-row { display: flex; align-items: center; gap: var(--gap-xs); font-size: var(--font-size-caption); }
+
+.effort-hist-label { flex: 0 0 20px; color: var(--text-muted); font-weight: 700; text-align: right; }
+
+.effort-hist-track { flex: 1; height: 10px; background: var(--bg-hover); }
+
+.effort-hist-fill { min-width: 3px; }
+
+.effort-hist-n { flex: 0 0 28px; color: var(--text-muted); font-weight: 600; }
+
+@keyframes rest-done-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+@keyframes rest-flash-blink {
+  0%, 100% { opacity: 0; }
+  50% { opacity: 0.35; }
+}
+
+.rest-countdown-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.history-expand-icon {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--text-muted);
+  font-size: var(--font-size-ui);
+  cursor: pointer;
+  transition: transform 0.2s, background 0.15s;
+}
+
+.history-expand-icon:hover { background: var(--bg-hover); }
+
+.history-expand-icon.is-open { transform: rotate(180deg); }
+
+.unit-toggle {
+  display: inline-flex;
+  gap: var(--space-1);
+  margin-top: var(--gap-sm);
+}
+
+.unit-toggle-button {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  border-radius: var(--r-sm);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--font-size-caption);
+  font-weight: 700;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.unit-toggle-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.auth-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-xs);
+  color: var(--text-muted);
+  font-size: var(--font-size-label);
+  font-weight: 600;
+}
+
+.auth-error {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  border-radius: var(--r-sm);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-label);
+  animation: auth-error-in 200ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rest-countdown-actions {
+    animation: none;
+  }
+}

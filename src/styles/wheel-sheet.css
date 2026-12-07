@@ -156,7 +156,7 @@
   padding-inline: var(--space-4);
   border-radius: 10px;
   color: var(--text-muted);
-  font-size: 16px;
+  font-size: var(--font-size-body);
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
@@ -178,7 +178,7 @@
 
 .wheel-sheet-item-note {
   margin-left: var(--space-1);
-  font-size: 11px;
+  font-size: var(--font-size-overline);
   font-weight: 500;
   opacity: 0.72;
 }

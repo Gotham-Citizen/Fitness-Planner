@@ -1,0 +1,275 @@
+/* Session navigation and its responsive rules. */
+@media (min-width: 640px) {
+  .session-sets-table {
+    --set-h: 38px;
+    --set-num-w: 48px;
+    --set-rir-w: 72px;
+    --set-del-w: 40px;
+  }
+
+  .session-sets-header,
+  .session-set-row {
+    display: grid;
+    grid-template-columns: var(--set-cols);
+    column-gap: var(--set-gap);
+    align-items: center;
+  }
+
+  .session-sets-header {
+    padding: 0 0 var(--space-0p5);
+  }
+  .session-sets-header .set-col {
+    font-size: var(--font-size-caption);
+    text-align: center;
+    color: var(--text-muted, #888);
+  }
+
+  .session-set-row {
+    padding: var(--space-1p5) 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  
+  .set-card-head,
+  .set-fields-row {
+    display: contents;
+  }
+  .set-field,
+  .set-field-wide {
+    display: block;
+    min-width: 0;
+  }
+
+  .set-num {
+    text-align: center;
+    font-weight: 500;
+  }
+  .set-num-prefix,
+  .set-field-label {
+    display: none;
+  }
+
+  .rir-pill {
+    margin: 0 auto;
+  }
+
+  .set-delete {
+    position: static;
+    justify-self: center;
+  }
+}
+
+/* Session navigation: Previous / count / Next spread across the same
+   content column as the set table and footer. Base rule is required —
+   without it the three children fall back to normal block flow and
+   everything hugs the left edge. */
+.session-nav {
+  width: 100%;
+  max-width: 600px;
+  margin: var(--space-4) auto var(--space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.session-nav > :first-child {
+  justify-self: start;
+}
+
+.session-nav > :last-child {
+  justify-self: end;
+}
+
+/* Finish label: full on desktop, one-word on narrow screens. */
+.finish-full-label,
+.finish-short-label {
+  white-space: nowrap;
+}
+
+.finish-short-label {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .finish-full-label {
+    display: none;
+  }
+  .finish-short-label {
+    display: inline;
+  }
+}
+
+/* Prev / Next get a generous fixed width so they read as real buttons,
+   not tiny chevrons. The label stays centred inside. */
+.session-nav .ghost-button,
+.session-nav .finish-session-button {
+  min-width: 120px;
+  text-align: center;
+}
+
+@media (max-width: 359px) {
+  .session-nav {
+    gap: var(--space-1);
+  }
+  .session-nav .ghost-button,
+  .session-nav .finish-session-button {
+    min-width: 88px;
+    padding-inline: var(--space-1p5);
+    font-size: var(--font-size-label);
+  }
+}
+
+.session-nav-count {
+  justify-self: center;
+  min-width: 0;
+  text-align: center;
+  font-size: var(--font-size-label);
+  white-space: normal;
+}
+
+@media (min-width: 640px) {
+  .session-nav {
+    gap: var(--space-4);
+  }
+  .session-nav .ghost-button,
+  .session-nav .finish-session-button {
+    min-width: 210px;
+    padding: var(--space-2) var(--space-4);
+    font-size: var(--font-size-ui-lg);
+  }
+  .session-nav-count {
+    font-size: var(--font-size-ui);
+  }
+}
+
+@media (min-width: 1024px) {
+  .session-nav {
+    gap: var(--space-6);
+  }
+  .session-nav .ghost-button,
+  .session-nav .finish-session-button {
+    min-width: 220px;
+    padding: var(--space-3) var(--space-5);
+    font-size: var(--font-size-body);
+  }
+  .session-nav-count {
+    font-size: var(--font-size-ui-lg);
+  }
+  .session-footer {
+    gap: var(--space-6);
+  }
+}
+
+.session-nav .session-nav-step {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+/* The chevron only replaces the label on phones. */
+.session-nav-arrow {
+  display: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+/* Narrow screens: the step buttons collapse to 44px chevron targets, which
+   leaves the counter enough width to stay on one line between them. */
+@media (max-width: 639px) {
+  .session-nav {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .session-nav .session-nav-step {
+    width: 44px;
+    height: 44px;
+    min-width: 0;
+    padding: 0;
+  }
+  .session-nav .session-nav-step .session-nav-label {
+    display: none;
+  }
+  .session-nav .session-nav-step .session-nav-arrow {
+    display: block;
+  }
+  .session-nav .finish-session-button {
+    min-width: 88px;
+    padding-inline: var(--space-2);
+  }
+  .session-nav-count {
+    font-size: var(--font-size-caption);
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 1441px) {
+  .session-nav {
+    gap: var(--space-8);
+  }
+  .session-nav .ghost-button,
+  .session-nav .finish-session-button {
+    min-width: 180px;
+    font-size: 17px;
+  }
+  .session-nav-count {
+    font-size: var(--font-size-body);
+  }
+  .session-footer {
+    gap: var(--space-8);
+  }
+}
+
+.add-set-row,
+.add-set-button {
+  width: 100%;
+  max-width: 600px;
+  margin-inline: auto;
+}
+
+.add-set-row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.add-set-row .add-set-button {
+  flex: 1;
+  max-width: none;
+}
+
+.session-footer {
+  width: 100%;
+  max-width: 600px;
+  margin: var(--space-6) auto 0;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.session-footer > :first-child {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .session-sets-table {
+    --set-h: 40px;
+    --set-gap: var(--space-3);
+    --set-num-w: 56px;
+    --set-rir-w: 80px;
+    --set-font: 16px;
+  }
+}
+
+@media (min-width: 1441px) {
+  .session-sets-table {
+    --set-h: 42px;
+    --set-gap: var(--space-4);
+    --set-num-w: 64px;
+    --set-rir-w: 88px;
+  }
+}

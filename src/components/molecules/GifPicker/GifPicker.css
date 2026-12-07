@@ -37,13 +37,13 @@
 
 .gif-dropzone-title {
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   font-weight: 600;
 }
 
 .gif-dropzone-sub {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
 }
 
 /* Visually hidden but still programmatically clickable — the dropzone drives it. */
@@ -101,18 +101,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--font-size-label);
   color: var(--text-strong);
 }
 
 .gif-file-size {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
 }
 
 .gif-remove-btn {
   flex: none;
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   padding: var(--space-1p5) var(--space-2p5);
 }
 
@@ -133,7 +133,7 @@
 
 .gif-hint {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
   margin: 0;
 }
 

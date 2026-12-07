@@ -13,7 +13,7 @@
    "Recovering" (and its bold active state) stays on one line. */
 @media (max-width: 639px) {
   .balance-view .seg button {
-    padding-inline: 2px;
+    padding-inline: var(--space-0p5);
     /* Bold "Recovering" is the widest label: 11px needs ~61px, which is the
        slot minus the padding at 375px. Narrower screens step down with vw. */
     font-size: clamp(10px, 2.95vw, 11px);
@@ -53,7 +53,7 @@
 
 .balance-lists { display: flex; flex-direction: column; min-width: 0; }
 
-.balance-lists h3 { margin: 0 0 var(--space-2); font-size: 14px; }
+.balance-lists h3 { margin: 0 0 var(--space-2); font-size: var(--font-size-ui); }
 
 /* Prevent click handlers on recovery-row from blocking touch scroll */
 .balance-lists .recovery-row { touch-action: manipulation; }

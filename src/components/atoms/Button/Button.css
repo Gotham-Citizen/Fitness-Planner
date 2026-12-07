@@ -20,12 +20,6 @@
   transform: translateY(-1px);
 }
 
-.nav-button:hover {
-  color: var(--text-strong);
-  background: var(--bg-hover);
-  transform: translateY(-1px);
-}
-
 .nav-button.is-active {
   color: var(--text-strong);
   background: var(--bg-hover);
@@ -35,7 +29,7 @@
 
 .detail-small {
   padding: var(--space-1) var(--space-3);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   flex: none;
 }
 
@@ -220,5 +214,5 @@
 
 .rest-small {
   padding: var(--space-1) var(--space-2);
-  font-size: 12px;
+  font-size: var(--font-size-caption);
 }

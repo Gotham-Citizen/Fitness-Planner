@@ -1,0 +1,189 @@
+/* Selectable colour themes layered over the default tokens. */
+/* Forest — dark scheme, mint accent (the brand's pastel mint promoted to hero color). */
+[data-theme='forest'] {
+  --surface-media: #151e19;
+  --bg: #0c1310;
+  --bg-elev: #151e19;
+  --bg-hover: #1f2a22;
+  --text: #c5cfc8;
+  --text-strong: #f0f5f1;
+  --text-muted: #8a998f;
+  --border: #3a4a3f;
+  --accent: #8fe3b4;
+  --accent-strong: #3fbf7f;
+  --accent-soft: rgba(143, 227, 180, 0.16);
+  --on-accent: #081810;
+  --shadow: 0 12px 32px rgba(0, 12, 6, 0.45);
+  --geo-2: #dcedc1;
+  --geo-3: #ffd3b6;
+  --geo-5: #f2e9c8;
+  --hero-grad: linear-gradient(135deg, rgba(143, 227, 180, 0.16), rgba(160, 196, 255, 0.14) 45%, rgba(220, 237, 193, 0.16));
+  --card-shadow: 0 12px 32px rgba(0, 12, 6, 0.45);
+  --header-bg: rgba(12, 19, 16, 0.92);
+  --nav-underline: #a8e6cf;
+  --logo-disc: #8fe3b4;
+  --logo-bar: #151e19;
+  --logo-bar-accent: #2f9e63;
+  color-scheme: dark;
+}
+
+/* Rose — dark scheme, coral-pink accent on plum-black. */
+[data-theme='rose'] {
+  --surface-media: #1f1620;
+  --bg: #150e14;
+  --bg-elev: #1f1620;
+  --bg-hover: #2b1f2c;
+  --text: #d3c6ce;
+  --text-strong: #f8eff4;
+  --text-muted: #988a94;
+  --border: #4a3d4b;
+  --accent: #f78fa7;
+  --accent-strong: #e3577f;
+  --accent-soft: rgba(247, 143, 167, 0.16);
+  --on-accent: #26060f;
+  --shadow: 0 12px 32px rgba(12, 0, 8, 0.45);
+  --geo-1: #ffc4d0;
+  --geo-3: #d5aaff;
+  --geo-4: #f8e3c8;
+  --geo-5: #ffaaa5;
+  --hero-grad: linear-gradient(135deg, rgba(247, 143, 167, 0.16), rgba(255, 196, 208, 0.14) 45%, rgba(213, 170, 255, 0.16));
+  --card-shadow: 0 12px 32px rgba(12, 0, 8, 0.45);
+  --header-bg: rgba(21, 14, 20, 0.92);
+  --nav-underline: #ffc4d0;
+  --logo-disc: #f78fa7;
+  --logo-bar: #1f1620;
+  --logo-bar-accent: #c22e5c;
+  color-scheme: dark;
+}
+
+/* Sakura Fields — light scheme on the warm cream base the aura backdrop blends
+   against (#faf8f2), with a deep rose accent. The id stays 'iron' because that
+   key is already persisted in localStorage and in the account's `theme`
+   column (which also picks the monthly report email palette); only the palette
+   and the display name changed. --accent is 5.1:1 on the page and --on-accent
+   is 5.1:1 on the accent, so buttons and accents keep AA. */
+[data-theme='iron'] {
+  --surface-media: #f7edee;
+  --bg: #faf8f2;
+  --bg-elev: #fffdf8;
+  --bg-hover: #f6e9ea;
+  --text: #4b3b40;
+  --text-strong: #291d21;
+  --text-muted: #7a656b;
+  --border: #c3a4aa;
+  --accent: #c0335e;
+  --accent-strong: #9c2149;
+  --accent-soft: rgba(192, 51, 94, 0.12);
+  --on-accent: #fff7f9;
+  --danger: #c22e37;
+  --danger-soft: rgba(194, 46, 55, 0.12);
+  --info: #2f6fb5;
+  --shadow: 0 16px 40px rgba(92, 44, 62, 0.12);
+  /* Decoration stays in the same blossom family as the aura backdrop. */
+  --geo-1: #fb7185;
+  --geo-2: #f9a8d4;
+  --geo-3: #fecdd3;
+  --geo-4: #c4b5fd;
+  --geo-5: #fcd9a8;
+  --hero-grad: linear-gradient(135deg, rgba(251, 113, 133, 0.18), rgba(249, 168, 212, 0.16) 45%, rgba(252, 217, 168, 0.18));
+  --card-shadow: 0 16px 40px rgba(92, 44, 62, 0.12);
+  --header-bg: rgba(250, 248, 242, 0.86);
+  --nav-underline: #c0335e;
+  --logo-disc: #2a1d22;
+  --logo-bar: #fbe3e7;
+  --logo-bar-accent: #c0335e;
+  --map-wrap-bg: #f7ecec;
+  --map-wrap-border: #e7d5d7;
+  --on-danger: #fff7f7;
+  /* Same AA-safe steps as the other light theme for the 12px rank badges. */
+  --rank-iron: #5f5b6b;
+  --rank-silver: #6d6878;
+  --rank-gold: #7a5c00;
+  --rank-emerald: #087847;
+  --rank-new-best: #087847;
+  --rank-up: #7a5c00;
+  --rank-bronze: #8a5a1c;
+  --rank-platinum: #0b7c74;
+  --rank-diamond: #1f5f8f;
+  --rank-master: #6d3c8f;
+  --rank-grandmaster: #a52a1d;
+  --rank-challenger: #7a5c00;
+  --ready: #097b50;
+  --ready-strong: #087847;
+  --ready-soft: rgba(9, 123, 80, 0.14);
+  --strength: #6d4fc2;
+  --strength-soft: rgba(109, 79, 194, 0.14);
+  --fatigue: #c81e1e;
+  --fatigue-soft: rgba(200, 30, 30, 0.12);
+  --recovering: #a87a10;
+  --recovering-strong: #8a5a00;
+  --recovering-soft: rgba(168, 122, 16, 0.12);
+  --goal-strong: #a85410;
+  --volume: #2b6cb0;
+  --volume-strong: #1f5a8f;
+  --volume-soft: rgba(43, 108, 176, 0.14);
+  color-scheme: light;
+}
+
+/* Violet — light scheme, deep purple accent on lavender-white. */
+[data-theme='violet'] {
+  --bg: #f8f6fc;
+  --bg-elev: #ffffff;
+  --bg-hover: #efecf7;
+  --text: #3a3544;
+  --text-strong: #181322;
+  --text-muted: #6b6578;
+  --border: #b8b0c8;
+  --accent: #5f45b5;
+  --accent-strong: #493491;
+  --accent-soft: rgba(95, 69, 181, 0.14);
+  --on-accent: #f7f4ff;
+  --danger: #bb3a33;
+  --danger-soft: rgba(187, 58, 51, 0.12);
+  --info: #2764dc;
+  --shadow: 0 16px 40px rgba(45, 35, 85, 0.12);
+  --geo-1: #c9a8f0;
+  --geo-2: #a0c4ff;
+  --geo-3: #ffd3b6;
+  --geo-4: #a8e6cf;
+  --geo-5: #ffb3c8;
+  --hero-grad: linear-gradient(135deg, #efe9fb, #e8efff 45%, #f7edfd);
+  --card-shadow: 0 16px 40px rgba(45, 35, 85, 0.12);
+  --header-bg: rgba(248, 246, 252, 0.9);
+  --nav-underline: #5f45b5;
+  --logo-disc: #231a35;
+  --logo-bar: #efe8f9;
+  --logo-bar-accent: #5f45b5;
+  --map-wrap-bg: #eae7f4;
+  --map-wrap-border: #dcd6ea;
+  --on-danger: #fff7f7;
+  --surface-media: #efecf7;
+  --rank-iron: #5f5b6b;
+  --rank-silver: #6d6878;
+  --rank-gold: #7a5c00;
+  --rank-emerald: #087847;
+  --rank-new-best: #087847;
+  --rank-up: #7a5c00;
+  /* Same AA-safe steps as the light theme for the 12px rank badges. */
+  --rank-bronze: #8a5a1c;
+  --rank-platinum: #0b7c74;
+  --rank-diamond: #1f5f8f;
+  --rank-master: #6d3c8f;
+  --rank-grandmaster: #a52a1d;
+  --rank-challenger: #7a5c00;
+  --ready: #097b50;
+  --ready-strong: #087847;
+  --ready-soft: rgba(9, 123, 80, 0.14);
+  --strength: #6d4fc2;
+  --strength-soft: rgba(109, 79, 194, 0.14);
+  --fatigue: #c81e1e;
+  --fatigue-soft: rgba(200, 30, 30, 0.12);
+  --recovering: #a87a10;
+  --recovering-strong: #8a5a00;
+  --recovering-soft: rgba(168, 122, 16, 0.12);
+  --goal-strong: #a85410;
+  --volume: #2b6cb0;
+  --volume-strong: #1f5a8f;
+  --volume-soft: rgba(43, 108, 176, 0.14);
+  color-scheme: light;
+}

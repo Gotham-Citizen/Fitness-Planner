@@ -24,7 +24,7 @@
   z-index: 9999;
   width: 8px;
   height: 8px;
-  margin: -4px 0 0 -4px;
+  margin: calc(-1 * var(--space-1)) 0 0 calc(-1 * var(--space-1));
   border-radius: 50%;
   background: var(--dot-color, var(--accent, #4f8cff));
   pointer-events: none;

@@ -114,7 +114,7 @@
 
 /* 选中项视觉强化 */
 .rest-time-picker--sheet .rest-time-picker__item {
-  font-size: 16px;
+  font-size: var(--font-size-body);
 }
 .rest-time-picker--sheet .rest-time-picker__item.is-active {
   font-size: 18px;
