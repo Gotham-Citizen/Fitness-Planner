@@ -27,7 +27,10 @@ const nodeHandler = httpServerHandler({ port: 8787 })
 // The node HTTP server always exposes fetch; the handler type marks it optional.
 const forwardToNode = nodeHandler.fetch
 
-const REALTIME_ROOM_RE = /^(pk|throw):[A-Za-z0-9_-]+$/
+// Must accept every room name db.createRealtimeTicket hands out: the account's
+// challenge room (pk-user:) is issued there, so leaving it out rejected each
+// socket with "Invalid room" after its ticket had already been minted.
+const REALTIME_ROOM_RE = /^(pk-user|pk|throw):[A-Za-z0-9_-]+$/
 
 const jsonError = (status: number, error: string): Response => new Response(
   JSON.stringify({ error }),
