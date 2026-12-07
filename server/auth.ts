@@ -3,8 +3,10 @@ import { SignJWT, jwtVerify } from 'jose'
 
 const encoder = new TextEncoder()
 
-function getSecret() {
-  const secret = env.JWT_SECRET ?? process.env.JWT_SECRET
+const envVars = env as unknown as { JWT_SECRET?: string }
+
+function getSecret(): Uint8Array {
+  const secret = envVars.JWT_SECRET ?? process.env.JWT_SECRET
   if (!secret) {
     throw new Error('JWT_SECRET environment variable is not set')
   }
@@ -13,7 +15,9 @@ function getSecret() {
 
 const PBKDF2_ITERATIONS = 100000
 
-export async function hashPassword(password) {
+const toBase64 = (bytes: Uint8Array): string => Buffer.from(bytes).toString('base64')
+
+export async function hashPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16))
   const keyMaterial = await crypto.subtle.importKey(
     'raw',
@@ -33,11 +37,10 @@ export async function hashPassword(password) {
     256,
   )
   const hash = new Uint8Array(bits)
-  const toBase64 = (bytes) => Buffer.from(bytes).toString('base64')
   return `pbkdf2:${PBKDF2_ITERATIONS}:${toBase64(salt)}:${toBase64(hash)}`
 }
 
-export async function verifyPassword(password, storedHash) {
+export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
   try {
     const parts = storedHash.split(':')
     if (parts.length !== 4 || parts[0] !== 'pbkdf2') return false
@@ -68,7 +71,12 @@ export async function verifyPassword(password, storedHash) {
   }
 }
 
-export async function createToken(userId, tokenVersion = 0) {
+export interface TokenClaims {
+  userId: string
+  version: number
+}
+
+export async function createToken(userId: string, tokenVersion = 0): Promise<string> {
   return new SignJWT({ sub: userId, ver: tokenVersion, jti: crypto.randomUUID() })
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
@@ -76,15 +84,15 @@ export async function createToken(userId, tokenVersion = 0) {
     .sign(getSecret())
 }
 
-export async function verifyToken(token) {
+export async function verifyToken(token: string): Promise<TokenClaims> {
   const { payload } = await jwtVerify(token, getSecret())
   if (!payload.sub) throw new Error('Invalid token subject')
   return { userId: payload.sub, version: Number(payload.ver ?? 0) }
 }
 
-export const createCsrfToken = () => crypto.randomUUID()
+export const createCsrfToken = (): string => crypto.randomUUID()
 
-export const tokensMatch = (a, b) => {
+export const tokensMatch = (a: unknown, b: unknown): boolean => {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false
   let diff = 0
   for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
