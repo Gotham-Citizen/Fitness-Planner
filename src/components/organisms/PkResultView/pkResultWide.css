@@ -38,7 +38,7 @@
   }
 
   .pk-result-throw .throw-item-label {
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-label); line-height: var(--line-height-label);
   }
 }
 
@@ -84,10 +84,12 @@
 
   .pk-result-title {
     font-size: var(--font-size-h1);
+    line-height: var(--line-height-h1);
   }
 
   .pk-result-headline {
     font-size: var(--font-size-h2);
+    line-height: var(--line-height-h2);
   }
 
   .pk-result-throw {
@@ -106,11 +108,12 @@
 
   .pk-result-card .pk-breakdown-title {
     font-size: var(--font-size-h2);
+    line-height: var(--line-height-h2);
   }
 
   .pk-result-card .pk-breakdown-table,
   .pk-result-card .pk-breakdown-summary {
-    font-size: var(--font-size-body);
+    font-size: var(--font-size-body); line-height: var(--line-height-body);
   }
 
   .pk-result-card .pk-breakdown-table th,
@@ -123,11 +126,11 @@
   }
 
   .pk-result-card .pk-breakdown-columns {
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-label); line-height: var(--line-height-label);
   }
 
   .pk-result-card .pk-breakdown-note {
-    font-size: var(--font-size-ui);
+    font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   }
 }
 

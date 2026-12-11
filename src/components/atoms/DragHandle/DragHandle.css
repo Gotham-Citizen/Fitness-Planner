@@ -35,7 +35,7 @@
 .drag-handle-grip {
   display: grid;
   grid-template-columns: repeat(2, 2px);
-  gap: var(--space-0p5) var(--space-0p5);
+  gap: var(--space-1) var(--space-1);
   width: 10px;
   height: 16px;
   background-image: radial-gradient(currentColor 40%, transparent 45%);

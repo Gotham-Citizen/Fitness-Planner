@@ -9,10 +9,16 @@
   --text-strong: #f0f5f1;
   --text-muted: #8a998f;
   --border: #3a4a3f;
+  --border-strong: #5f7267;
   --accent: #8fe3b4;
   --accent-strong: #3fbf7f;
   --accent-soft: rgba(143, 227, 180, 0.16);
   --on-accent: #081810;
+  /* Same red and label colour as the dark palette, stated here so the theme
+     declares its own danger pair instead of inheriting one. */
+  --danger: #e5534b;
+  --danger-soft: rgba(229, 83, 75, 0.12);
+  --on-danger: #fff;
   --shadow: 0 12px 32px rgba(0, 12, 6, 0.45);
   --geo-2: #dcedc1;
   --geo-3: #ffd3b6;
@@ -37,10 +43,16 @@
   --text-strong: #f8eff4;
   --text-muted: #988a94;
   --border: #4a3d4b;
+  --border-strong: #7a6a79;
   --accent: #f78fa7;
   --accent-strong: #e3577f;
   --accent-soft: rgba(247, 143, 167, 0.16);
   --on-accent: #26060f;
+  /* Same red and label colour as the dark palette, stated here so the theme
+     declares its own danger pair instead of inheriting one. */
+  --danger: #e5534b;
+  --danger-soft: rgba(229, 83, 75, 0.12);
+  --on-danger: #fff;
   --shadow: 0 12px 32px rgba(12, 0, 8, 0.45);
   --geo-1: #ffc4d0;
   --geo-3: #d5aaff;
@@ -71,6 +83,7 @@
   --text-strong: #291d21;
   --text-muted: #7a656b;
   --border: #c3a4aa;
+  --border-strong: #91797e;
   --accent: #c0335e;
   --accent-strong: #9c2149;
   --accent-soft: rgba(192, 51, 94, 0.12);
@@ -134,6 +147,7 @@
   --text-strong: #181322;
   --text-muted: #6b6578;
   --border: #b8b0c8;
+  --border-strong: #887f9b;
   --accent: #5f45b5;
   --accent-strong: #493491;
   --accent-soft: rgba(95, 69, 181, 0.14);
