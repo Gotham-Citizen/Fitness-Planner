@@ -116,7 +116,7 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }: AuthViewProp
       onAuth(user, "login")
     } catch (err) {
       // The API answers in English; keep auth failures in the UI language.
-      setLoginError(err?.status === 401 ? t("auth.errInvalidCredentials") : err.message)
+      setLoginError(err?.status === 401 ? t("auth.errInvalidCredentials") : t("auth.errRequest"))
       setSubmitFailed(true)
     } finally {
       setLoading(false)

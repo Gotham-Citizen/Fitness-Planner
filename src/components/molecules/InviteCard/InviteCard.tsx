@@ -37,7 +37,8 @@ export const InviteCard = ({ code }: InviteCardProps) => {
     import("qrcode")
       .then(({ default: QRCode }) => QRCode.toDataURL(buildInviteUrl(code), {
         width: 192,
-        margin: 1,
+        // 4 modules of white all round, as the QR spec asks for.
+        margin: 4,
         color: { dark: "#141824", light: "#ffffff" },
       }))
       .then((url) => { if (!cancelled) setQrDataUrl(url) })
