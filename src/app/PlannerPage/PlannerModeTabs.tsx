@@ -12,6 +12,9 @@ type PlannerModeTabsProps = {
 
 // Planner mode tabs (openGym-style segmented control). `--n` = segment
 // count, `--i` = active index; `.seg-sel` slides under the active button.
+// The strip is a single-select button group, not a tablist: the two views are
+// separate pages of content, and a tablist would need a tabpanel and
+// aria-controls per tab. `data-swipe-group` marks the strip for SwipeSwitch.
 export const PlannerModeTabs = ({ activeTab, onTabChange }: PlannerModeTabsProps) => {
   const { t } = useTranslation()
   const activeIndex = activeTab === "exercises" ? 0 : 1
@@ -19,15 +22,15 @@ export const PlannerModeTabs = ({ activeTab, onTabChange }: PlannerModeTabsProps
   return (
     <div
       className="seg plan-views planner-mode-tabs"
-      role="tablist"
+      role="group"
+      data-swipe-group=""
       aria-label={t("planner.tabsAria")}
       style={{ "--n": 2, "--i": activeIndex }}
     >
       <SegSelection index={activeIndex} count={2} />
       <button
         type="button"
-        role="tab"
-        aria-selected={activeTab === "exercises"}
+        aria-pressed={activeTab === "exercises"}
         data-swipe-label=""
         style={{ "--d": -activeIndex }}
         className={activeTab === "exercises" ? "on" : ""}
@@ -37,8 +40,7 @@ export const PlannerModeTabs = ({ activeTab, onTabChange }: PlannerModeTabsProps
       </button>
       <button
         type="button"
-        role="tab"
-        aria-selected={activeTab === "programs"}
+        aria-pressed={activeTab === "programs"}
         data-swipe-label=""
         style={{ "--d": 1 - activeIndex }}
         className={activeTab === "programs" ? "on" : ""}

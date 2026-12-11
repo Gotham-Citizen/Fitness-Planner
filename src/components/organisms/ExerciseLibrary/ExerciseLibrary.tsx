@@ -197,7 +197,7 @@ export const ExerciseLibrary = ({
                 <div
                   ref={tabsContainerRef}
                   className="panel-tabs"
-                  role="tablist"
+                  role="group"
                   aria-label={t("library.browseBy")}
                 >
                   <span ref={indicatorRef} className="panel-tabs-indicator" aria-hidden="true" />
@@ -206,8 +206,7 @@ export const ExerciseLibrary = ({
                       key={tb.id}
                       ref={(el) => { tabRefs.current[i] = el }}
                       type="button"
-                      role="tab"
-                      aria-selected={tab === tb.id}
+                      aria-pressed={tab === tb.id}
                       className={`panel-tab ${tab === tb.id ? "is-selected" : ""}`}
                       onClick={() => handleSelectTab(tb.id)}
                     >
