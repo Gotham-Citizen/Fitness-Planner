@@ -11,7 +11,9 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #000;
+  /* Media surface, like the other picture panes: the camera fills it, and its
+     colour only shows before the first frame or when the camera is refused. */
+  background: var(--surface-media);
 }
 
 .qr-scanner-video {
@@ -32,20 +34,27 @@
   justify-content: center;
   margin: 0;
   padding: var(--space-3);
+  /* Camera optics stay theme-independent, like the sheet backdrops: a dim
+     layer over live video with white text reads the same in every palette.
+     No token means "ink on a photo", so this stays literal white. */
   color: #fff;
   background: rgba(0, 0, 0, 0.55);
   text-align: center;
-  font-size: 14px;
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
 }
 
 .qr-scanner-error {
-  background: rgba(120, 20, 20, 0.72);
+  /* Dark red at 78%, so the camera picture still shows through. The colour is
+     60% danger over black, which is darker than plain danger: white text stays
+     at 4.8:1 even over a white frame, the brightest case. The dark palette's
+     #e5534b is the lightest danger red, so that is the number to hold. */
+  background: color-mix(in srgb, color-mix(in srgb, var(--danger) 60%, #000) 78%, transparent);
 }
 
 .qr-scanner-hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
 }
 
 .qr-scanner-actions {

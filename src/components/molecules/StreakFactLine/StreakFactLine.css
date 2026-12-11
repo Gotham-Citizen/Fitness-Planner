@@ -1,6 +1,0 @@
-/* Co-located styles for the streak fact line under the journal subtitle. */
-.journal-streak-fact { margin: var(--space-1p5) 0 0; color: var(--text-muted); font-size: 11px; line-height: 1.5; }
-
-@media (min-width: 640px) {
-  .journal-streak-fact { font-size: 12px; }
-}

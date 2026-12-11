@@ -72,19 +72,23 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-1p5);
+  gap: var(--space-2);
   padding-inline: var(--space-4);
-  color: var(--text-muted);
-  font-size: 16px;
+  color: var(--text-strong);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
   text-align: center;
   white-space: nowrap;
-  opacity: 0.38;
+  /* The fade is an opacity step on --text-strong, not on --text-muted: dimming
+     muted text dropped the rows next to the selection to about 1.9:1. At 0.65
+     the nearest rows measure about 6.5:1 (dark) and 5.7:1 (light) on --bg-elev,
+     so they stay readable while the centre row still stands out. */
+  opacity: 0.65;
   transition: color 140ms ease, opacity 140ms ease, transform 140ms ease;
 }
 
-.day-wheel-item[data-distance="1"] { opacity: 0.62; }
-.day-wheel-item[data-distance="2"] { opacity: 0.32; }
-.day-wheel-item[data-distance="3"] { opacity: 0.14; }
+/* The mask fades these rows out anyway; the steps only deepen that fade. */
+.day-wheel-item[data-distance="2"] { opacity: 0.45; }
+.day-wheel-item[data-distance="3"] { opacity: 0.3; }
 
 .day-wheel-item.is-active {
   color: var(--text-strong);
@@ -100,9 +104,10 @@
 }
 
 .day-wheel-note {
-  font-size: 11px;
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   font-weight: 500;
-  opacity: 0.72;
+  /* No extra opacity: the row already dims it, and a second step took the
+     11px note under 4.5:1. Size and weight keep it second to the label. */
 }
 
 .day-wheel-band {

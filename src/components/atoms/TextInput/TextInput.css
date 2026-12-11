@@ -1,12 +1,17 @@
 /* TextInput styles — co-located (atomic Phase 4). Imported by TextInput.jsx; global cascade. */
 .text-input {
   background: var(--bg-elev);
-  border: 1.5px solid var(--border);
+  /* The border is the only thing that identifies the field: --bg-elev sits
+     close to --bg, so a hairline border would leave the control at 1.7:1.
+     --border-strong keeps the edge at 3:1 or better (WCAG 1.4.11). */
+  border: 1.5px solid var(--border-strong);
   border-radius: 999px;
   color: var(--text-strong);
-  padding: var(--space-3) var(--space-4p5);
+  padding: var(--space-3) var(--space-5);
   flex: 1;
   min-width: 0;
+  /* A field is a tap target: never let a dense row shrink it below 44px. */
+  min-height: var(--tap-min);
 }
 
 /* Compact fixed-width variant for unit selectors (kg/lbs), so the select

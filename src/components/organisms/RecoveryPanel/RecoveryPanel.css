@@ -87,17 +87,17 @@
 .recovery-label {
   color: var(--text-strong);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
 }
 
 .recovery-sub {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
 }
 
 .recovery-badge {
   flex: none;
-  font-size: var(--font-size-overline);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: var(--letter-spacing-wide);
@@ -221,6 +221,11 @@
 
 .recovery-percent {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .recovery-panel {
+    transition: none;
+  }
 }

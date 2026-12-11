@@ -9,7 +9,7 @@
 .invite-hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
 }
 
 .invite-qr {
@@ -21,7 +21,9 @@
   padding: var(--space-2);
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: #fff;
+  /* The white of the code comes from the QR image itself (its own quiet
+     zone); this is only the ring of card surface around it. */
+  background: var(--bg-elev);
 }
 
 .invite-qr img {
@@ -37,7 +39,7 @@
 
 .invite-code {
   font-family: var(--font-family-mono, monospace);
-  font-size: 13px;
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   color: var(--text-strong);
   word-break: break-all;
 }

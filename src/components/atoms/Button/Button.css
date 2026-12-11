@@ -20,12 +20,6 @@
   transform: translateY(-1px);
 }
 
-.nav-button:hover {
-  color: var(--text-strong);
-  background: var(--bg-hover);
-  transform: translateY(-1px);
-}
-
 .nav-button.is-active {
   color: var(--text-strong);
   background: var(--bg-hover);
@@ -35,7 +29,7 @@
 
 .detail-small {
   padding: var(--space-1) var(--space-3);
-  font-size: 13px;
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   flex: none;
 }
 
@@ -122,7 +116,7 @@
 
 .ghost-button {
   background: var(--bg-elev);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   color: var(--text-muted);
   border-radius: 999px;
   padding: var(--space-2) var(--space-4);
@@ -192,7 +186,7 @@
   background: none;
   border: 0;
   color: var(--text-muted);
-  font-size: 15px;
+  font-size: 15px; line-height: var(--line-height-ui-lg);
   width: 32px;
   height: 32px;
   min-width: 44px;
@@ -220,5 +214,5 @@
 
 .rest-small {
   padding: var(--space-1) var(--space-2);
-  font-size: 12px;
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
 }

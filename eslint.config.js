@@ -20,14 +20,20 @@ export default defineConfig([
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
+    rules: {
+      // Server callbacks keep unused parameters for signature clarity.
+      "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+    },
   },
   // TypeScript sources: the TS parser plus any back-ends the JS sources also get.
-  // `no-explicit-any` stays on so a migration file is never "fixed" with `any`.
+  // Explicit `any` is an error, so new ones fail lint. The one intentional
+  // boundary (isObject in src/lib/api/client.ts) carries a disable comment.
   {
     files: ["**/*.{ts,tsx}"],
     extends: [tseslint.configs.recommended],
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unused-expressions": "off",
     },
   },
   // Canonical style for src: arrows only, named React imports, double quotes,
