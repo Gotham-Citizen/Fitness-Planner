@@ -53,7 +53,7 @@
   left: 0;
   margin-top: var(--space-1);
   color: var(--danger);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-small); line-height: var(--line-height-small);
   font-weight: 600;
   opacity: 1;
   transform: translateY(0);
@@ -104,9 +104,9 @@ input[type="search"] {
   border-radius: 18px;
   background: var(--bg-hover);
   color: var(--text);
-  font-size: 14px;
+  font-size: var(--font-size-ui);
   font-weight: var(--font-weight-medium);
-  line-height: 1;
+  line-height: var(--line-height-ui);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -116,6 +116,18 @@ input[type="search"] {
   overflow: visible;
 }
 
+/* Light palettes sit the idle chip on a wash barely darker than the page, so
+   an unfilled chip melts into the backdrop (very visible over Sakura Fields'
+   aura). Mixing the accent into the idle wash keeps the pill borderless but
+   gives it enough tint to read as a control. Dark palettes already clear that
+   bar on --bg-hover, so they keep the plain fill. Placed before the hover rule
+   so the hover wash still wins. */
+[data-scheme='light'] .sort-alpha-toggle:not([aria-pressed='true']),
+[data-scheme='light'] .sort-difficulty-toggle:not([aria-pressed='true']),
+[data-scheme='light'] .target-chip:not([aria-pressed='true']) {
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-hover));
+}
+
 /* The ✕ clear control stays an action, not a chip: it keeps its border. */
 .clear-scope-toggle {
   flex-shrink: 0;
@@ -123,13 +135,13 @@ input[type="search"] {
   height: var(--tap-min);
   min-height: var(--tap-min);
   padding: 0 var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   background: var(--bg-elev);
   color: var(--text);
-  font-size: 13px;
+  font-size: var(--font-size-label);
   font-weight: 600;
-  line-height: 1;
+  line-height: var(--line-height-label);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -145,6 +157,16 @@ input[type="search"] {
 .target-chip:hover:not([aria-pressed="true"]) {
   background: color-mix(in srgb, var(--bg-hover) 88%, var(--text));
   color: var(--text-strong);
+}
+
+/* The chips fill with the accent when pressed, so the ring sits outside the
+   fill and reads against the page behind it. */
+.sort-alpha-toggle:focus-visible,
+.sort-difficulty-toggle:focus-visible,
+.target-chip:focus-visible,
+.clear-scope-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .clear-scope-toggle:hover {
