@@ -21,6 +21,9 @@ export type UseRestTimeWheelArgs = {
   anchorEl?: HTMLElement | null
   onClose?: () => void
   onSelect?: (secs: number) => void
+  /** An "off" row sits above the times; confirming it calls `onSelectOff`. */
+  offRow?: boolean
+  onSelectOff?: () => void
 }
 
 export const useRestTimeWheel = ({
@@ -32,10 +35,20 @@ export const useRestTimeWheel = ({
   anchorEl,
   onClose,
   onSelect,
+  offRow = false,
+  onSelectOff,
 }: UseRestTimeWheelArgs) => {
   const values = useMemo(() => buildValues(min, max, step), [min, max, step])
+  // The wheel rows: `null` is the "off" row, a number is a rest time.
+  const rows = useMemo<(number | null)[]>(
+    () => (offRow ? [null, ...values] : values),
+    [offRow, values],
+  )
 
-  const [index, setIndex] = useState(() => nearestIndex(values, value))
+  const [index, setIndex] = useState(() => {
+    const chosen = nearestIndex(values, value)
+    return offRow ? chosen + 1 : chosen
+  })
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
   // Wheel row count in sheet mode. Must be odd so the centre row is always
   // selectable and the scroll-snap centre lands on an item boundary.
@@ -136,11 +149,12 @@ export const useRestTimeWheel = ({
   }, [anchorEl, onClose, isSheet])
 
   const commit = useCallback(
-    (next: number) => {
-      onSelect?.(next)
+    (next: number | null) => {
+      if (next === null) onSelectOff?.()
+      else onSelect?.(next)
       onClose?.()
     },
-    [onSelect, onClose],
+    [onSelect, onSelectOff, onClose],
   )
 
   const scrollToIndex = useCallback((next: number) => {
@@ -152,22 +166,22 @@ export const useRestTimeWheel = ({
   const handleScroll = useCallback(() => {
     const el = listRef.current
     if (!el) return
-    setIndex(clamp(Math.round(el.scrollTop / ITEM_HEIGHT), 0, values.length - 1))
-  }, [values.length])
+    setIndex(clamp(Math.round(el.scrollTop / ITEM_HEIGHT), 0, rows.length - 1))
+  }, [rows.length])
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
       switch (event.key) {
         case "ArrowDown": {
           event.preventDefault()
-          const next = clamp(index + 1, 0, values.length - 1)
+          const next = clamp(index + 1, 0, rows.length - 1)
           setIndex(next)
           scrollToIndex(next)
           break
         }
         case "ArrowUp": {
           event.preventDefault()
-          const next = clamp(index - 1, 0, values.length - 1)
+          const next = clamp(index - 1, 0, rows.length - 1)
           setIndex(next)
           scrollToIndex(next)
           break
@@ -175,7 +189,7 @@ export const useRestTimeWheel = ({
         case "Enter":
         case " ": {
           event.preventDefault()
-          commit(values[index])
+          commit(rows[index])
           break
         }
         case "Escape": {
@@ -192,11 +206,12 @@ export const useRestTimeWheel = ({
           break
       }
     },
-    [index, values, commit, onClose, scrollToIndex],
+    [index, rows, commit, onClose, scrollToIndex],
   )
 
   return {
     values,
+    rows,
     index,
     setIndex,
     pos,

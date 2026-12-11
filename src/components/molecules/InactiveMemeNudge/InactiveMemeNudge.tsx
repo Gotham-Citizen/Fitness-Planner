@@ -1,6 +1,9 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
+// Hooks
+import { useMagneticPointer } from "../../../hooks/index"
+
 // Components
 import { Button, MemeMedia } from "../../atoms/index"
 
@@ -9,6 +12,7 @@ import type { buildInactiveReaction } from "../../../lib/memes"
 
 // Styles
 import "./InactiveMemeNudge.css"
+import "../../../styles/magnetic.css"
 
 type InactiveReaction = NonNullable<ReturnType<typeof buildInactiveReaction>>
 
@@ -21,6 +25,8 @@ export type InactiveMemeNudgeProps = {
 
 export const InactiveMemeNudge = ({ reaction, onStart, starting = false }: InactiveMemeNudgeProps) => {
   const { t } = useTranslation()
+  // The nudge's start button is the home page's other start button.
+  const attachStartRef = useMagneticPointer<HTMLButtonElement>()
 
   if (!reaction) return null
 
@@ -35,8 +41,15 @@ export const InactiveMemeNudge = ({ reaction, onStart, starting = false }: Inact
       <p id="inactive-meme-caption" className="inactive-meme-nudge-caption">
         {caption}
       </p>
-      <Button className="inactive-meme-nudge-start" onClick={onStart} disabled={starting}>
-        {starting ? t("lists.starting") : t("home.startToday")}
+      <Button
+        ref={attachStartRef}
+        className="inactive-meme-nudge-start magnetic-button"
+        onClick={onStart}
+        disabled={starting}
+      >
+        <span className="magnetic-inner">
+          {starting ? t("lists.starting") : t("home.startToday")}
+        </span>
       </Button>
     </section>
   )

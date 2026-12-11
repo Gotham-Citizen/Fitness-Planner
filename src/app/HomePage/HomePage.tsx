@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
-import { useScrollMemory } from "../../hooks/index"
+import { useMagneticPointer, useScrollMemory } from "../../hooks/index"
 
 import { InactiveMemeNudge, SearchBar } from "../../components/molecules/index"
 import { AuthTemplate } from "../../components/templates/index"
@@ -14,6 +14,7 @@ import { appLocale } from "../../utils/locale"
 import type { WorkoutList } from "../../types/workout"
 
 import "./HomePage.css"
+import "../../styles/magnetic.css"
 
 /** An inactivity reaction as the nudge card renders it. */
 type NudgeReaction = NonNullable<ReturnType<typeof buildInactiveReaction>>
@@ -54,6 +55,8 @@ export const HomePage = ({
   const { t, i18n } = useTranslation()
   const locale = appLocale(i18n.language)
   useScrollMemory("home")
+  // Only this start button is magnetic.
+  const attachStartRef = useMagneticPointer<HTMLButtonElement>()
 
   // Resolve today's planned entry; a routine that was deleted after
   // scheduling falls back to the rest state.
@@ -73,20 +76,26 @@ export const HomePage = ({
             <p className="home-today-label">{t("home.today", { day: weekdayName(new Date().getDay(), locale) })}</p>
             {plannedList ? (
               <>
-                <h3 className="home-today-name">{plannedList.name}</h3>
+                {/* h2: one level under the page h1. The card comes before the
+                    page title on purpose (the task leads), but the outline must
+                    never jump from h1 straight to h3. */}
+                <h2 className="home-today-name">{plannedList.name}</h2>
                 <p className="home-today-meta">{t("lists.exerciseCount", { count: plannedList.exercises?.length ?? 0 })}</p>
                 <button
+                  ref={attachStartRef}
                   type="button"
-                  className="home-today-start"
+                  className="home-today-start magnetic-button"
                   onClick={() => onStartSession?.(plannedList)}
                   disabled={startingSession}
                 >
-                  {startingSession ? t("lists.starting") : t("home.startToday")}
+                  <span className="magnetic-inner">
+                    {startingSession ? t("lists.starting") : t("home.startToday")}
+                  </span>
                 </button>
               </>
             ) : (
               <>
-                <h3 className="home-today-name">{t("home.restDay")}</h3>
+                <h2 className="home-today-name">{t("home.restDay")}</h2>
                 <p className="home-today-meta">{t("home.restHint")}</p>
               </>
             )}

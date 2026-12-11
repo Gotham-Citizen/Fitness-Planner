@@ -12,6 +12,8 @@ export type GuardedNavigationArgs = {
   clearMeme: () => void
   setPostFinishGuard: Setter<boolean>
   handleTabNavigate: (tab: AppView) => void
+  /** The page on screen now, to tell a tap on its own tab from a real move. */
+  activeView: AppView
   handleNavigate: (next: AppView) => void
   goHome: () => void
   goLogin: () => void
@@ -36,6 +38,7 @@ export const useGuardedNavigation = ({
   clearMeme,
   setPostFinishGuard,
   handleTabNavigate,
+  activeView,
   handleNavigate,
   goHome,
   goLogin,
@@ -55,7 +58,15 @@ export const useGuardedNavigation = ({
     action()
   }
 
-  const guardedTabNavigate = (tab: AppView) => requestLeave(guardedAction(() => handleTabNavigate(tab)))
+  const guardedTabNavigate = (tab: AppView) => {
+    // A tap on the tab that already owns the page changes nothing, so it must
+    // not ask to leave: re-open the page in place and keep the flow going.
+    if (tab === activeView) {
+      guardedAction(() => handleTabNavigate(tab))()
+      return
+    }
+    requestLeave(guardedAction(() => handleTabNavigate(tab)))
+  }
   // The swipe order has two Build stops; both land on the planner with the
   // matching sub-tab, so a left swipe turns exercises → programs → Workouts
   // instead of skipping a step.

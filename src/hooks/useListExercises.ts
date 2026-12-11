@@ -67,7 +67,6 @@ export const useListExercises = ({
 }: ListExercisesArgs) => {
   // State
   const [pendingAddList, setPendingAddList] = useState<{ id: string; name: string } | null>(null)
-  const [lastAdded, setLastAdded] = useState<{ exercise: Exercise | null } | null>(null)
   // Ids with an add/remove request in flight: a second tap while the first
   // round-trip is pending is ignored, so a movement can never be added twice.
   const savingIdsRef = useRef(new Set<string>())
@@ -83,7 +82,6 @@ export const useListExercises = ({
   // Actions
   const handleStartAddExercise = (list: ListRef) => {
     setPendingAddList({ id: list.id, name: list.name ?? "" })
-    setLastAdded(null)
     openPlannerExercises()
     setSelectedExercise(null)
   }
@@ -101,14 +99,18 @@ export const useListExercises = ({
     handleStartAddExercise(list)
   }
 
+  // Leaving the pick flow drops the pending add and the plan editor that
+  // opened it, so no editor reopens over the page the user lands on.
   const handleCancelAddExercise = () => {
     setPendingAddList(null)
-    setLastAdded(null)
+    setEditingListId(null)
   }
 
+  // Done in the pick banner also closes the plan editor that opened the flow,
+  // so the list shows on its own instead of the editor over it.
   const handleFinishAddExercise = () => {
     setPendingAddList(null)
-    setLastAdded(null)
+    setEditingListId(null)
     setView("workouts")
     setSelectedExercise(null)
   }
@@ -173,7 +175,6 @@ export const useListExercises = ({
     if (updated) {
       const list = updated.name || pendingAddList.name
       setPendingAddList({ id: updated.id, name: list })
-      setLastAdded({ exercise: selectedExercise })
     }
   }
 
@@ -196,7 +197,6 @@ export const useListExercises = ({
         try {
           const updated = await removeExerciseFromList(pendingAddList.id, exercise.id)
           if (updated) replaceList(updated)
-          setLastAdded(null)
         } catch (err) {
           console.error(err)
           showError(translate("errors.removeExercise"))
@@ -212,7 +212,6 @@ export const useListExercises = ({
           replaceList(updated)
           const list = updated.name || pendingAddList.name
           setPendingAddList({ id: updated.id, name: list })
-          setLastAdded({ exercise })
         }
       } catch (err) {
         console.error(err)
@@ -251,8 +250,6 @@ export const useListExercises = ({
   return {
     pendingAddList,
     setPendingAddList,
-    lastAdded,
-    setLastAdded,
     pendingAddExerciseIds,
     handleStartAddExercise,
     handleEditWorkout,

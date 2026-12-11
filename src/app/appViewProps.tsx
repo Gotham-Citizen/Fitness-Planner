@@ -18,10 +18,6 @@ import type { useSocialFlow } from "./useSocialFlow"
 import type { useSocialState } from "./useSocialState"
 import type { useWorkoutData } from "./useWorkoutData"
 
-// Utils
-import { exerciseName } from "../lib/muscles"
-import { normalizeLang } from "../utils/index"
-
 import type { User } from "../types/user"
 import type { Session, WorkoutList } from "../types/workout"
 
@@ -108,7 +104,7 @@ export const buildAppViewProps = ({
   const { weighIns, savingWeighIn, handleLogWeighIn, handleDeleteWeighIn, handleSetTargetWeight } = weighInsData
   const { historySessions, historyList, historySummarySession, historySummaryList, historyReturnView, handleShowHistory, handleShowAllHistory, handleOpenJournalSession, handleOpenPersonalRecords, handleOpenStreak, handleDoneStreak, handleOpenPersonalRecordsSession, handleBackFromHistory, handleOpenHistorySummary, handleBackFromHistorySummary, handleDeleteHistorySession, handleClearHistorySessions } = history
   const { startingSession, summarySession, summaryList, handleStartSession, handleStartFirstScheduledWorkout, handleFinishSession, handleDoneSummary } = session
-  const { pendingAddList, lastAdded, pendingAddExerciseIds, handleEditWorkout, handleEditAddExercise, handleSaveDirect, handleCardSave, handleCancelAddExercise, handleFinishAddExercise } = listActions
+  const { pendingAddList, pendingAddExerciseIds, handleEditWorkout, handleEditAddExercise, handleSaveDirect, handleCardSave, handleCancelAddExercise, handleFinishAddExercise } = listActions
   const { handleUpdateExercise, handleDeleteExercise } = exerciseCrud
   const { authMode, handleAuth, savingQuestionnaire, handleUpdateProfile, handleDeleteAccount, handleUpdateQuestionnaire, questionnaireReturnView, setQuestionnaireReturnView } = account
   // `friends` is the friends state itself; the flags come from the loader that
@@ -123,9 +119,7 @@ export const buildAppViewProps = ({
   const banner = pendingAddList ? (
     <PickBanner
       listName={pendingAddList.name}
-      addedExerciseName={lastAdded?.exercise
-        ? exerciseName(lastAdded.exercise, normalizeLang(i18n.language))
-        : null}
+      exerciseCount={pendingAddExerciseIds.size}
       onDone={handleFinishAddExercise}
       onCancel={handleCancelAddExercise}
     />

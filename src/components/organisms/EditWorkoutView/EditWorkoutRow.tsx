@@ -2,16 +2,16 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button, GifFrame } from "../../atoms/index"
+import { Button, EffortLogIcon, GifFrame } from "../../atoms/index"
 import { formatRestSecs, ReorderControls, SwipeToDeleteRow } from "../../molecules/index"
 import { restEnabledOf, restSecsOf, rirEnabledOf } from "./editWorkoutModel"
 
 // Utils
-import { isRirEligible } from "../../../lib/effort"
+import { effortScaleLabel, isRirEligible } from "../../../lib/effort"
 import { exerciseName, mediaUrl } from "../../../lib/muscles"
 import { normalizeLang } from "../../../utils/locale"
 
-import type { WorkoutListExercise } from "../../../types/workout"
+import type { EffortScaleMode, WorkoutListExercise } from "../../../types/workout"
 
 /** What one editable row receives. */
 export type EditWorkoutRowProps = {
@@ -22,12 +22,15 @@ export type EditWorkoutRowProps = {
   offset: number
   /** Drag handlers from the list's reorder hook (empty when it cannot reorder). */
   dragProps: Record<string, unknown>
-  /** The user turned effort tracking off: hide the RIR control entirely. */
+  /** The user turned effort tracking off: hide the effort control entirely. */
   effortOff: boolean
+  /** The account's effort scale: the button label reads RIR or RPE. */
+  effortScale: EffortScaleMode
+  /** The row is being deleted: play the slide-out, keep it in the list. */
+  leaving?: boolean
   editingRestId: WorkoutListExercise["id"] | null
   onMove: (index: number, step: number) => void
   onRequestRemove: (ex: WorkoutListExercise) => void
-  onToggleRest: (ex: WorkoutListExercise) => void
   onToggleRir: (ex: WorkoutListExercise) => void
   onOpenRest: (ex: WorkoutListExercise) => void
 }
@@ -41,10 +44,11 @@ export const EditWorkoutRow = ({
   offset,
   dragProps,
   effortOff,
+  effortScale,
+  leaving = false,
   editingRestId,
   onMove,
   onRequestRemove,
-  onToggleRest,
   onToggleRir,
   onOpenRest,
 }: EditWorkoutRowProps) => {
@@ -63,7 +67,7 @@ export const EditWorkoutRow = ({
     <SwipeToDeleteRow
       as="li"
       data-drag-index={index}
-      className={`edit-workout-row sortable-row${lifted ? " is-lifted" : ""}`}
+      className={`edit-workout-row sortable-row${lifted ? " is-lifted" : ""}${leaving ? " is-leaving" : ""}`}
       style={rowTransform ? { transform: rowTransform } : undefined}
       {...dragProps}
       onDelete={() => onRequestRemove(ex)}
@@ -122,30 +126,27 @@ export const EditWorkoutRow = ({
         <div className="edit-workout-timer">
           <span className="edit-workout-timer-label">{t("editWorkout.rest")}</span>
 
+          {/* One pill for the whole rest setting: it shows "⏱ Off" or
+              "⏱ 1:00" and opens the sheet that picks the time or turns the
+              timer off. */}
           <button
             type="button"
-            className={`rest-toggle ${enabled ? "is-on" : ""}`}
-            onClick={() => onToggleRest(ex)}
-            aria-pressed={enabled}
-            aria-label={
-              enabled ? t("editWorkout.restTitleOn") : t("editWorkout.restTitleOff")
-            }
-            title={
-              enabled ? t("editWorkout.restTitleOn") : t("editWorkout.restTitleOff")
-            }
-          >
-            <span aria-hidden="true">⏱</span>
-          </button>
-
-          {/* Trigger: opens the bottom-sheet picker. */}
-          <button
-            type="button"
-            className={`rest-time-display ${enabled ? "is-on" : ""}`}
+            className={`rest-time-display ${enabled ? "is-on" : "is-off"}`}
             onClick={() => onOpenRest(ex)}
             aria-haspopup="dialog"
             aria-expanded={editingRestId === ex.id}
-            aria-label={t("editWorkout.restFor", { name: ex.name })}
+            aria-label={
+              enabled
+                ? t("editWorkout.restPillAriaOn", { time: formatRestSecs(secs) })
+                : t("editWorkout.restPillAriaOff")
+            }
+            title={
+              enabled
+                ? t("editWorkout.restPillAriaOn", { time: formatRestSecs(secs) })
+                : t("editWorkout.restPillAriaOff")
+            }
           >
+            <span className="rest-time-icon" aria-hidden="true">⏱</span>
             <span className="rest-time-value">
               {enabled ? formatRestSecs(secs) : t("editWorkout.restOff")}
             </span>
@@ -154,6 +155,7 @@ export const EditWorkoutRow = ({
 
         {!effortOff && (
           <div className="edit-workout-rir">
+            <span className="edit-workout-timer-label">{t("editWorkout.effortLabel")}</span>
             {isRirEligible(ex) ? (
               <>
                 <button
@@ -165,12 +167,27 @@ export const EditWorkoutRow = ({
                     rirOn ? t("editWorkout.effortAriaOn") : t("editWorkout.effortAriaOff")
                   }
                 >
-                  {rirOn ? t("editWorkout.effortOn") : t("editWorkout.effortOff")}
+                  <EffortLogIcon />
+                  {rirOn ? effortScaleLabel(effortScale) : t("editWorkout.effortOff")}
                 </button>
-                {rirOn && <p className="rir-hint">{t("editWorkout.effortHint")}</p>}
+                {rirOn && (
+                  <p className="rir-hint">
+                    {t(
+                      effortScale === "rpe"
+                        ? "editWorkout.effortHintRpe"
+                        : "editWorkout.effortHintRir"
+                    )}
+                  </p>
+                )}
               </>
             ) : (
-              <p className="rir-hint">{t("editWorkout.effortNotEligible")}</p>
+              <p className="rir-hint">
+                {t(
+                  effortScale === "rpe"
+                    ? "editWorkout.effortNotEligibleRpe"
+                    : "editWorkout.effortNotEligibleRir"
+                )}
+              </p>
             )}
           </div>
         )}

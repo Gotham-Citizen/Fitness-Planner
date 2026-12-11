@@ -13,7 +13,7 @@ import { EditWorkoutHeader, formatRestSecs, RestTimePicker } from "../../molecul
 // Styles
 import type { RenameOptions, RenameResult } from "../../molecules/RenameDialog/RenameDialog"
 import type { EditWorkoutSettingsPatch } from "./editWorkoutModel"
-import { EMPTY, NO_PROPS, restEnabledOf, restSecsOf, rirEnabledOf } from "./editWorkoutModel"
+import { EMPTY, NO_PROPS, restSecsOf, rirEnabledOf } from "./editWorkoutModel"
 import { EditWorkoutRow } from "./EditWorkoutRow"
 import { usePendingDelete } from "./usePendingDelete"
 import { useSwipeClose } from "./useSwipeClose"
@@ -61,7 +61,7 @@ export const EditWorkoutView = ({
   const { t } = useTranslation()
   const [editingRestId, setEditingRestId] = useState<WorkoutListExercise["id"] | null>(null)
   // Leaving the page commits any deletion still inside its undo window.
-  const { pendingDelete, requestRemove, undoRemove } = usePendingDelete(onRemoveExercise)
+  const { pendingDelete, leavingId, requestRemove, undoRemove } = usePendingDelete(onRemoveExercise)
 
   const effortOff = effortScale === "off"
   // Below 1024px the grip is gone: a held press lifts the row instead.
@@ -86,17 +86,16 @@ export const EditWorkoutView = ({
 
   if (!list) return null
 
-  const handleToggleRest = (ex: WorkoutListExercise) =>
-    onUpdateSettings?.(list.id, ex.id, { restEnabled: !restEnabledOf(ex) })
-
   const handleToggleRir = (ex: WorkoutListExercise) =>
     onUpdateSettings?.(list.id, ex.id, { rirEnabled: !rirEnabledOf(ex) })
 
-  const openRest = (ex: WorkoutListExercise) => {
-    if (!restEnabledOf(ex)) {
-      onUpdateSettings?.(list.id, ex.id, { restEnabled: true })
-    }
-    setEditingRestId(ex.id)
+  // The pill opens the sheet; the sheet picks a time (turning rest on) or
+  // turns rest off.
+  const openRest = (ex: WorkoutListExercise) => setEditingRestId(ex.id)
+
+  const handleRestOff = (ex: WorkoutListExercise) => {
+    onUpdateSettings?.(list.id, ex.id, { restEnabled: false })
+    setEditingRestId(null)
   }
 
   // The pending row is hidden until the delete is committed or undone.
@@ -142,10 +141,11 @@ export const EditWorkoutView = ({
                 offset={canReorder ? offsetFor(index) : 0}
                 dragProps={canReorder ? handleProps : NO_PROPS}
                 effortOff={effortOff}
+                effortScale={effortScale}
+                leaving={String(ex.id) === leavingId}
                 editingRestId={editingRestId}
                 onMove={move}
                 onRequestRemove={(target: WorkoutListExercise) => requestRemove(list.id, target.id)}
-                onToggleRest={handleToggleRest}
                 onToggleRir={handleToggleRir}
                 onOpenRest={openRest}
               />
@@ -183,6 +183,8 @@ export const EditWorkoutView = ({
             setEditingRestId(null)
           }}
           onClose={() => setEditingRestId(null)}
+          offLabel={t("editWorkout.restOff")}
+          onSelectOff={() => handleRestOff(activeEx)}
           ariaLabel={t("editWorkout.restFor", { name: activeEx.name })}
           formatValue={formatRestSecs}
         />
