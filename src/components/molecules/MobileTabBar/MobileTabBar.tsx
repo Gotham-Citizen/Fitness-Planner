@@ -199,7 +199,6 @@ export const MobileTabBar = ({ active, onNavigate }: MobileTabBarProps) => {
       ref={barRef}
       className="mobile-tabbar"
       data-swipe-labels=""
-      role="tablist"
       aria-label={t("common.primary")}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -213,11 +212,10 @@ export const MobileTabBar = ({ active, onNavigate }: MobileTabBarProps) => {
             ref={(el) => { tabsRef.current[index] = el }}
             key={tab.id}
             type="button"
-            role="tab"
             className={`tabbar-button${isSelected ? " is-active" : ""}`}
             data-swipe-label=""
             style={{ "--d": activeIndex < 0 ? 99 : index - activeIndex }}
-            aria-selected={isSelected}
+            aria-current={isSelected ? "page" : undefined}
             id={`tab-${tab.id}`}
             tabIndex={isSelected ? 0 : -1}
             onClick={() => onNavigate(tab.id)}

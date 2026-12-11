@@ -67,7 +67,10 @@ export const ProgramsTabs = ({
 
   return (
     <>
-      <div className="programs-tabs" role="tablist" aria-label={t("presets.tabsAria")}>
+      {/* A single-select button group, not a tablist: the strip filters the
+          list below it in place, so there is no tabpanel to point
+          `aria-controls` at. */}
+      <div className="programs-tabs" role="group" aria-label={t("presets.tabsAria")}>
         {/* The track scrolls with the strip; the indicator lives inside it
             so it travels with the tabs instead of pinning to the strip. */}
         <div className="programs-tabs-track" ref={trackRef}>
@@ -77,8 +80,7 @@ export const ProgramsTabs = ({
               key={tb.id}
               ref={(el: HTMLButtonElement | null) => { tabsRef.current[i] = el }}
               type="button"
-              role="tab"
-              aria-selected={activeTab === tb.id}
+              aria-pressed={activeTab === tb.id}
               className={`programs-tab ${activeTab === tb.id ? "is-selected" : ""}`}
               onClick={() => onTabChange(tb.id)}
             >
