@@ -114,10 +114,12 @@
 
 /* 选中项视觉强化 */
 .rest-time-picker--sheet .rest-time-picker__item {
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
 }
 .rest-time-picker--sheet .rest-time-picker__item.is-active {
-  font-size: 18px;
+  /* 18px needs its own 4px-gridded line box (24px); the row is 44px. */
+  font-size: var(--font-size-h4);
+  line-height: var(--line-height-h4);
   font-weight: 700;
 }
 

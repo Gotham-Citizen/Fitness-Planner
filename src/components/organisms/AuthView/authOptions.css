@@ -9,14 +9,14 @@
 
 .auth-field-label {
   color: var(--text-muted);
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   font-weight: 600;
 }
 
 .auth-options {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
 }
 
 /* Short choices (gender, days, session length) wrap as a centered row. */
@@ -32,8 +32,8 @@
 }
 .auth-options-days .auth-option {
   justify-content: center;
-  padding: var(--space-2p5) var(--space-2);
-  font-size: var(--font-size-label);
+  padding: var(--space-3) var(--space-2);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
 }
 
 /* Muscle-focus choices: 8 options fill exactly two rows of four. */
@@ -43,30 +43,30 @@
 }
 .auth-options-focus .auth-option {
   justify-content: center;
-  padding: var(--space-2p5) var(--space-2);
-  font-size: var(--font-size-label);
+  padding: var(--space-3) var(--space-2);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
 }
 .auth-field-hint {
   margin: var(--space-2) 0 0;
   color: var(--text-muted);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
 }
 
 /* Rotation loop: compact +/- steppers and a 7-day W/R preview. */
 .auth-loop-steppers {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: var(--space-2p5);
+  gap: var(--space-3);
 }
 .auth-stepper-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: var(--space-2) var(--space-2p5);
+  padding: var(--space-2) var(--space-3);
 }
 .auth-stepper {
   display: inline-flex;
@@ -82,7 +82,7 @@
   background: var(--bg-elev);
   color: var(--text);
   font-size: var(--font-size-body);
-  line-height: 1;
+  line-height: var(--line-height-body);
 }
 .auth-stepper-button:hover:not(:disabled) {
   border-color: var(--accent);
@@ -105,15 +105,15 @@
 .auth-loop-preview {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1p5);
+  gap: var(--space-2);
   margin-top: var(--space-3);
 }
 .auth-loop-cell {
   min-width: 34px;
-  padding: var(--space-1p5) var(--space-2);
+  padding: var(--space-2) var(--space-2);
   border-radius: 8px;
   text-align: center;
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   font-weight: 700;
   background: var(--accent-soft);
   border: 1px solid var(--accent);
@@ -141,11 +141,11 @@
   display: flex;
   align-items: center;
   text-align: left;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 12px;
-  padding: var(--space-3) var(--space-3p5);
+  padding: var(--space-3) var(--space-4);
   color: var(--text);
   cursor: pointer;
   font: inherit;
@@ -178,15 +178,15 @@
 
 .auth-option-inner strong {
   display: block;
-  font-size: var(--font-size-ui-lg);
+  font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
   color: inherit;
 }
 
 .auth-option-inner small {
   display: block;
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   color: var(--text-muted);
-  margin-top: var(--space-0p5);
+  margin-top: var(--space-1);
 }
 
 .auth-option-icon {
@@ -196,7 +196,7 @@
 /* Compact single-line cards (gender / days / session length). */
 .auth-option-plain {
   justify-content: center;
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   white-space: nowrap;
 }
 
@@ -216,6 +216,8 @@
   }
   .auth-hero-title {
     font-size: 32px;
+    /* 32 → 44 keeps the 4px grid and clears accent and descender ink. */
+    line-height: 44px;
   }
   .auth-page-brand {
     font-size: 20px;

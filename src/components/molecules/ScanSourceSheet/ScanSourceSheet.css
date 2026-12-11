@@ -23,11 +23,3 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-
-.rir-sheet .scan-source-cancel {
-  margin-top: var(--gap-sm);
-}
-
-.rir-sheet .scan-source-cancel-item {
-  justify-content: center;
-}

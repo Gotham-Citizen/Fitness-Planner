@@ -34,7 +34,7 @@
     justify-content: center;
     width: 22px;
     height: 22px;
-    line-height: 1;
+    line-height: var(--line-height-none);
   }
   .tabbar-icon svg {
     width: 100%;
@@ -42,7 +42,7 @@
     display: block;
   }
   .tabbar-label {
-    font-size: var(--font-size-overline);
+    font-size: var(--font-size-overline); line-height: var(--line-height-overline);
     font-weight: 700;
     white-space: nowrap;
   }
@@ -59,11 +59,11 @@
   .modal-overlay:has(.edit-workout-modal) { padding: 0; }
 }
 
-.balance-hint { color: var(--text-muted); font-size: var(--font-size-caption); margin: var(--gap-xs) 0 0; }
+.balance-hint { color: var(--text-muted); font-size: var(--font-size-caption); line-height: var(--line-height-caption); margin: var(--gap-xs) 0 0; }
 
 .balance-tabs { display: flex; gap: var(--gap-xs); flex-wrap: wrap; }
 
-.balance-tab { border: 1px solid var(--border); background: transparent; color: var(--text-muted); border-radius: 999px; padding: var(--space-1) var(--space-3); font-size: var(--font-size-label); cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
+.balance-tab { border: 1px solid var(--border); background: transparent; color: var(--text-muted); border-radius: 999px; padding: var(--space-1) var(--space-3); font-size: var(--font-size-label); line-height: var(--line-height-label); cursor: pointer; transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease; }
 
 .balance-tab:focus-visible {
   outline: 2px solid var(--accent);
@@ -132,7 +132,7 @@
   color: var(--text-muted);
   border-radius: var(--r-sm);
   padding: var(--space-1) var(--space-2);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   font-weight: 700;
   cursor: pointer;
 }

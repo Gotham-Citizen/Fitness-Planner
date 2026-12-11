@@ -1,11 +1,11 @@
 /* CategoryMovementList styles — co-located (atomic Phase 4). Imported by CategoryMovementList.jsx; global cascade. */
 .movement-group + .movement-group {
-  margin-top: var(--space-6p5);
+  margin-top: var(--space-7);
 }
 
 .movement-group-title {
   color: var(--text-strong);
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
   font-weight: 700;
   margin-bottom: var(--space-3);
 }

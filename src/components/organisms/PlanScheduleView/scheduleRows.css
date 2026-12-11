@@ -32,8 +32,8 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-muted);
-  font-size: var(--font-size-label);
-  padding: var(--space-1p5) var(--space-3p5);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
+  padding: var(--space-2) var(--space-4);
   cursor: pointer;
 }
 
@@ -53,20 +53,20 @@
 .plan-schedule-editor {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2p5);
-  margin-top: var(--space-1p5);
+  gap: var(--space-3);
+  margin-top: var(--space-2);
 }
 
 .plan-schedule-editor-title {
   margin: 0;
-  font-size: var(--font-size-ui-lg);
+  font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
   color: var(--text-strong);
 }
 
 .plan-schedule-day-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
 }
 
 .plan-schedule-day-row .routine-select {
@@ -84,16 +84,16 @@
 .plan-schedule-picker {
   display: flex;
   align-items: center;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
   width: 100%;
   margin-top: var(--space-2);
-  padding: var(--space-2p5) var(--space-2);
+  padding: var(--space-3) var(--space-2);
   border: 0;
   border-radius: var(--r-sm);
   background: var(--bg-elev);
   color: var(--text-strong);
   font: inherit;
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   text-align: left;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -120,7 +120,7 @@
 
 .plan-schedule-picker-label {
   flex: 0 0 110px;
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   color: var(--text-muted);
 }
 
@@ -134,7 +134,7 @@
   flex: none;
   color: var(--text-muted);
   font-size: 18px;
-  line-height: 1;
+  line-height: var(--line-height-none);
 }
 
 /* The preview rows sit inside the wizard card, which already spaces them;
@@ -146,13 +146,13 @@
 /* Weekday relation tail: "Wednesday · Today". */
 .plan-schedule-day-note {
   margin-left: var(--space-1);
-  font-size: var(--font-size-overline);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   opacity: 0.75;
 }
 
 .plan-schedule-day-name {
   flex: 0 0 110px;
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   color: var(--text-muted);
 }
 
@@ -169,7 +169,7 @@
 .plan-schedule-loop-row {
   display: flex;
   align-items: center;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
 }
 
 .plan-schedule-loop-row .routine-select {
@@ -184,7 +184,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   font-weight: 700;
   color: var(--accent-strong);
   background: var(--accent-soft);

@@ -11,6 +11,11 @@
   --text-strong: #f4f6f8;
   --text-muted: #8b919c;
   --border: #3a4050;
+  /* Control boundaries only: form fields, bordered chips and outlined buttons.
+     --border is a decorative hairline (1.7:1 on --bg); a control's own edge
+     must reach 3:1 against the surface behind it (WCAG 1.4.11), so the field
+     borders use this step instead. Every palette overrides it. */
+  --border-strong: #6a7285;
   --accent: #8fb6ff;
   --accent-strong: #6a97f5;
   --accent-soft: rgba(143, 182, 255, 0.16);
@@ -29,6 +34,11 @@
   --shadow-md: var(--shadow); /* theme-aware medium elevation */
   --on-danger: #fff;
   --surface-media: #1b1f28;
+  /* Sheet and dialog dim layers. One ink, two strengths: --scrim for bottom
+     sheets (45%), --scrim-strong for dialogs (65%). The two middle steps mix
+     them, which keeps their old alphas (55% and 60%) exact. */
+  --scrim: rgb(8 10 13 / 0.45);
+  --scrim-strong: rgb(8 10 13 / 0.65);
 
   /* Rank accents. Light themes override the low-contrast steps. */
   --rank-iron: #9aa3ab;
@@ -67,6 +77,9 @@
   --tap-min: 44px;
   --tabbar-clearance: 104px;
   --tabbar-fab-offset: 76px;
+  /* Real height of the fixed mobile tab bar (56px button + 2 × 6px padding
+     + 1px top border); add `env(safe-area-inset-bottom)` on top of it. */
+  --tabbar-height: 69px;
 
   --r-xs: 10px;
   --r-sm: 14px;
@@ -74,14 +87,8 @@
   --r-lg: 28px;
 
   /* --- Spacing tokens (8pt base scale) --- */
-  /* Half-step adjustments for optical alignment; use sparingly. */
-  --space-0p5: 2px;
-  --space-1p5: 6px;
-  --space-2p5: 10px;
-  --space-3p5: 14px;
-  --space-4p5: 18px;
-  --space-5p5: 22px;
-  --space-6p5: 26px;
+  /* Every value is a multiple of 4px; the main steps are multiples of 8px.
+     Do not add half-steps (2, 6, 10, 14...): pick the nearest step below. */
   --space-7: 28px;
   --space-14: 56px;
 
@@ -111,19 +118,17 @@
   --padding-lg: var(--space-5);
   --padding-xl: var(--space-6);
 
-  /* Container system — side margins follow the 4/8/12-column grid spec. */
-  --container-max: 1200px;
+  /* Container system — AppShell applies this ladder to the page frame, so
+     every page shares one set of side margins: 16px mobile, 32px tablet,
+     48px desktop. Wide screens cap the centred reading column at the wide
+     maximum. */
   --container-max-wide: 1440px;
   --container-padding-mobile: var(--space-4);
   --container-padding-tablet: var(--space-8);
   --container-padding-desktop: var(--space-12);
 
-  /* Grid system */
-  --grid-cols-mobile: 4;
-  --grid-cols-tablet: 8;
-  --grid-cols-desktop: 12;
+  /* Gap between cards in a wrapped grid (movement lists, decks). */
   --grid-gutter: var(--gap-lg);
-  --grid-gutter-sm: var(--gap-md);
   --sidebar-width: 280px;
 
   /* Canonical responsive breakpoints (plain comments: var() is invalid in
@@ -180,8 +185,7 @@
   --font-size-label:   0.8125rem;                        /* 13px */
   --font-size-small:   0.8125rem;                        /* 13px */
   --font-size-caption:  0.75rem;                         /* 12px — captions, badges, dense metadata */
-  --font-size-overline: 0.6875rem;                       /* 11px */
-  --font-size-micro:    0.625rem;                        /* 10px — dense metadata in overlays and tabs */
+  --font-size-overline: 0.6875rem;                       /* 11px — smallest size in the scale */
 
   /* Weights */
   --font-weight-regular: 400;
@@ -190,10 +194,40 @@
   --font-weight-bold: 700;
   --font-weight-extrabold: 800;
 
-  /* Line heights */
-  --line-height-tight: 1.15;
-  --line-height-snug: 1.25;
-  --line-height-normal: 1.5;
+  /* Line heights.
+     The size tokens are paired with the font-size tokens so the line box lands
+     on the 4px baseline grid:
+       16px → 24px, 15px → 20px, 14px → 20px, 13px → 20px,
+       12px → 16px, 11px → 16px.
+     Use the token that matches the element's font size; never set a unitless
+     number in a component. `none`, `display`, `compact` are for single-line
+     elements (icons, numerals, pills) where vertical rhythm does not apply. */
+  --line-height-none: 1;        /* icons and glyph boxes */
+  --line-height-display: 1.1;   /* single-line numerals */
+  --line-height-compact: 1.2;   /* single-line pills and inputs */
+  --line-height-snug: 1.25;     /* headings, sheet titles */
+  --line-height-normal: 1.5;    /* 16px body → 24px */
+  --line-height-h4: 1.3333;     /* 18px → 24px */
+  --line-height-sheet: 1.4118;  /* 17px sheet and panel titles → 24px */
+  --line-height-body: 1.5;      /* 16px → 24px */
+  --line-height-ui-lg: 1.3333;  /* 15px → 20px */
+  --line-height-ui: 1.4286;     /* 14px → 20px */
+  --line-height-label: 1.5385;  /* 13px → 20px */
+  --line-height-small: 1.5385;  /* 13px → 20px */
+  --line-height-caption: 1.3333; /* 12px → 16px */
+  --line-height-overline: 1.4545; /* 11px → 16px */
+  /* The segmented control scales its font with the viewport, so a ratio can
+     never stay on the grid; lock its single line box to 16px instead. */
+  --line-height-seg: 16px;
+  /* Heading sizes are fluid clamp() values, so a ratio can never stay on the
+     grid either. Their line boxes are fixed px and step at the breakpoints
+     below (see the end of this file), where the fluid size next passes a
+     4px step: h1 36/40/48/52, h2 32/40, h3 28/32.
+     Each box holds the font's full ink (accents above, descenders below), so
+     a line-height of about 1.25x is needed; 1.15x cut accents and tails. */
+  --line-height-h1: 36px;
+  --line-height-h2: 32px;
+  --line-height-h3: 28px;
 
   /* Letter spacing */
   --letter-spacing-tight: -0.02em;
@@ -217,4 +251,27 @@
   color-scheme: dark;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+/* Heading line boxes step up with the fluid clamp() sizes so every line box
+   stays a multiple of 4px. Raw literals, not var(): media-query conditions
+   cannot take custom properties. */
+@media (min-width: 640px) {
+  :root {
+    --line-height-h1: 40px;
+  }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --line-height-h1: 48px;
+  }
+}
+
+@media (min-width: 900px) {
+  :root {
+    --line-height-h1: 52px;
+    --line-height-h2: 40px;
+    --line-height-h3: 32px;
+  }
 }

@@ -36,7 +36,7 @@
 .modal-overlay-bg {
   position: absolute;
   inset: 0;
-  background: rgba(8, 10, 13, 0.65);
+  background: var(--scrim-strong);
   pointer-events: none;
   animation: dialog-mask-in 220ms ease-out both;
 }
@@ -65,7 +65,7 @@
 
 .save-section-title,
 .recent-section-title {
-  font-size: var(--font-size-overline);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   font-weight: var(--font-weight-bold);
   text-transform: uppercase;
   letter-spacing: var(--letter-spacing-wide);
@@ -75,7 +75,7 @@
 .rir-hint,
 .account-hint {
   color: var(--text-muted);
-  font-size: var(--font-size-overline);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   margin: 0;
 }
 

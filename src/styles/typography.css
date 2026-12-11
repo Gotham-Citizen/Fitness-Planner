@@ -1,12 +1,12 @@
 /* Semantic element mapping onto the type tokens. */
 /* --- Semantic HTML element mapping to typography tokens --- */
-h1 { font-size: var(--font-size-h1); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); letter-spacing: var(--letter-spacing-tight); }
-h2 { font-size: var(--font-size-h2); font-weight: var(--font-weight-bold); line-height: var(--line-height-tight); letter-spacing: var(--letter-spacing-tight); }
-h3 { font-size: var(--font-size-h3); font-weight: var(--font-weight-semibold); line-height: var(--line-height-snug); letter-spacing: var(--letter-spacing-tight); }
-h4 { font-size: var(--font-size-h4); font-weight: var(--font-weight-semibold); line-height: var(--line-height-snug); }
-p  { font-size: var(--font-size-body); line-height: var(--line-height-normal); }
-small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-height-normal); }
-.overline, .text-xs { font-size: var(--font-size-overline); font-weight: var(--font-weight-medium); letter-spacing: var(--letter-spacing-wider); text-transform: uppercase; }
+h1 { font-size: var(--font-size-h1); font-weight: var(--font-weight-bold); line-height: var(--line-height-h1); letter-spacing: var(--letter-spacing-tight); }
+h2 { font-size: var(--font-size-h2); font-weight: var(--font-weight-bold); line-height: var(--line-height-h2); letter-spacing: var(--letter-spacing-tight); }
+h3 { font-size: var(--font-size-h3); font-weight: var(--font-weight-semibold); line-height: var(--line-height-h3); letter-spacing: var(--letter-spacing-tight); }
+h4 { font-size: var(--font-size-h4); font-weight: var(--font-weight-semibold); line-height: var(--line-height-h4); }
+p  { font-size: var(--font-size-body); line-height: var(--line-height-body); }
+small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-height-small); }
+.overline, .text-xs { font-size: var(--font-size-overline); line-height: var(--line-height-overline); font-weight: var(--font-weight-medium); letter-spacing: var(--letter-spacing-wider); text-transform: uppercase; }
 
 [data-theme='light'] {
   --bg: #faf6ef;
@@ -18,6 +18,7 @@ small, .text-sm { font-size: var(--font-size-small); line-height: var(--line-hei
   --text-strong: #16130e;
   --text-muted: #6f675c;
   --border: #b8b0a8;
+  --border-strong: #8a8078;
   --accent: #b05018;
   --accent-strong: #8f4414;
   --accent-soft: rgba(176, 80, 24, 0.14);

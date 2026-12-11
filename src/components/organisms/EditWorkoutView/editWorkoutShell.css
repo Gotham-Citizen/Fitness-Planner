@@ -54,6 +54,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: var(--space-1);
   min-width: 76px;
   height: 32px;
   padding: 0 var(--space-3);
@@ -66,7 +67,7 @@
   font-size: var(--font-size-label);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: var(--line-height-label);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
@@ -92,6 +93,10 @@
 }
 
 /* ---------- Rest time 数值（放在按钮内的 span） ---------- */
+.rest-time-display .rest-time-icon {
+  line-height: var(--line-height-none);
+}
+
 .rest-time-display .rest-time-value {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -104,7 +109,7 @@
   z-index: var(--z-top-layer);
   display: flex;
   align-items: flex-end;
-  background: rgba(0, 0, 0, 0.45);
+  background: var(--scrim);
   animation: rest-backdrop-in 160ms ease-out;
 }
 
@@ -168,7 +173,7 @@
   --edit-workout-content-max: 720px;
 }
 
-@media (min-width: 720px) {
+@media (min-width: 768px) {
   .edit-workout-header,
   .edit-workout-page-body,
   .edit-workout-page-footer {

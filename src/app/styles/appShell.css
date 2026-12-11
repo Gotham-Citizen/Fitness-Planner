@@ -46,12 +46,13 @@
 .panel-title {
   color: var(--text-strong);
   font-size: 17px;
+  line-height: var(--line-height-sheet);
   font-weight: 700;
 }
 
 .panel-subtitle {
   color: var(--text-muted);
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   margin: var(--space-1) 0 var(--space-3);
 }
 
@@ -80,7 +81,7 @@
 }
 
 .movement-list-header {
-  margin-bottom: var(--space-5p5);
+  margin-bottom: var(--space-6);
 }
 
 .movement-list-title {
@@ -91,8 +92,8 @@
 
 .movement-list-subtitle {
   color: var(--text-muted);
-  font-size: var(--font-size-ui);
-  margin-top: var(--space-0p5);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
+  margin-top: var(--space-1);
 }
 
 .movement-grid {
@@ -137,7 +138,7 @@
 .modal-title {
   color: var(--text-strong);
   font-weight: 700;
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
 }
 
 .tag {
@@ -146,7 +147,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: var(--space-1) var(--space-2);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
 }
 
 /* ---------- Focus-visible ---------- */

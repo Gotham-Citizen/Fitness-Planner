@@ -16,16 +16,16 @@
   }
 
   .session-sets-header {
-    padding: 0 0 var(--space-0p5);
+    padding: 0 0 var(--space-1);
   }
   .session-sets-header .set-col {
-    font-size: var(--font-size-caption);
+    font-size: var(--font-size-caption); line-height: var(--line-height-caption);
     text-align: center;
     color: var(--text-muted, #888);
   }
 
   .session-set-row {
-    padding: var(--space-1p5) 0;
+    padding: var(--space-2) 0;
     margin: 0;
     border: 0;
     border-radius: 0;
@@ -117,8 +117,8 @@
   .session-nav .ghost-button,
   .session-nav .finish-session-button {
     min-width: 88px;
-    padding-inline: var(--space-1p5);
-    font-size: var(--font-size-label);
+    padding-inline: var(--space-2);
+    font-size: var(--font-size-label); line-height: var(--line-height-label);
   }
 }
 
@@ -126,7 +126,7 @@
   justify-self: center;
   min-width: 0;
   text-align: center;
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   white-space: normal;
 }
 
@@ -138,10 +138,10 @@
   .session-nav .finish-session-button {
     min-width: 210px;
     padding: var(--space-2) var(--space-4);
-    font-size: var(--font-size-ui-lg);
+    font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
   }
   .session-nav-count {
-    font-size: var(--font-size-ui);
+    font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   }
 }
 
@@ -153,10 +153,10 @@
   .session-nav .finish-session-button {
     min-width: 220px;
     padding: var(--space-3) var(--space-5);
-    font-size: var(--font-size-body);
+    font-size: var(--font-size-body); line-height: var(--line-height-body);
   }
   .session-nav-count {
-    font-size: var(--font-size-ui-lg);
+    font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
   }
   .session-footer {
     gap: var(--space-6);
@@ -201,12 +201,12 @@
     padding-inline: var(--space-2);
   }
   .session-nav-count {
-    font-size: var(--font-size-caption);
+    font-size: var(--font-size-caption); line-height: var(--line-height-caption);
     white-space: nowrap;
   }
 }
 
-@media (min-width: 1441px) {
+@media (min-width: 1440px) {
   .session-nav {
     gap: var(--space-8);
   }
@@ -216,7 +216,7 @@
     font-size: 17px;
   }
   .session-nav-count {
-    font-size: var(--font-size-body);
+    font-size: var(--font-size-body); line-height: var(--line-height-body);
   }
   .session-footer {
     gap: var(--space-8);
@@ -265,7 +265,7 @@
   }
 }
 
-@media (min-width: 1441px) {
+@media (min-width: 1440px) {
   .session-sets-table {
     --set-h: 42px;
     --set-gap: var(--space-4);

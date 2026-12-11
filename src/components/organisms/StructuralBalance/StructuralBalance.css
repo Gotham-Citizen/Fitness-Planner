@@ -1,13 +1,13 @@
 /* StructuralBalance styles — co-located (atomic Phase 4). Imported by StructuralBalance.jsx; global cascade. */
-.balance-section { display: flex; flex-direction: column; gap: var(--space-2p5); }
+.balance-section { display: flex; flex-direction: column; gap: var(--space-3); }
 
 .balance-section-head h3 { margin: 0; }
 
-.balance-ratio-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2p5); }
+.balance-ratio-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
 
 
-.balance-ratio-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2p5); }
+.balance-ratio-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 
-.balance-ratio-label { font-weight: 600; font-size: var(--font-size-ui); color: var(--text-strong); }
+.balance-ratio-label { font-weight: 600; font-size: var(--font-size-ui); line-height: var(--line-height-ui); color: var(--text-strong); }
 
-.balance-ratio-meta { display: flex; gap: var(--space-2p5); align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.balance-ratio-meta { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; }

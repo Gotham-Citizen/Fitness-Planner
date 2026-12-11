@@ -21,9 +21,9 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   color: var(--text-muted);
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   font-weight: 700;
-  padding: var(--space-1p5) var(--space-4);
+  padding: var(--space-2) var(--space-4);
   cursor: pointer;
 }
 

@@ -13,8 +13,8 @@
   border: 1px solid var(--border);
   color: var(--text-strong);
   border-radius: 999px;
-  padding: var(--space-2p5) var(--space-3p5);
-  font-size: var(--font-size-label);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   font-weight: 700;
   box-shadow: var(--shadow);
   cursor: pointer;
@@ -22,7 +22,7 @@
 
 .panel-fab-icon {
   font-size: var(--font-size-ui-lg);
-  line-height: 1;
+  line-height: var(--line-height-ui-lg);
 }
 
 /* FAB offsets come from the single token map in App.css. The modifier swaps
@@ -42,7 +42,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-dialog);
-  background: rgba(8, 10, 13, 0.55);
+  background: color-mix(in srgb, var(--scrim-strong) 50%, var(--scrim));
 }
 
 /* Shared drawer close button (exercise panel + recovery panel). */
@@ -53,7 +53,7 @@
   border-radius: 8px;
   width: var(--tap-min);
   height: var(--tap-min);
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   cursor: pointer;
   flex: none;
   display: inline-flex;
