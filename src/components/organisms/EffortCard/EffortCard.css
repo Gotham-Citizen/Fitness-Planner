@@ -1,7 +1,7 @@
 /* EffortCard styles — co-located (atomic Phase 4). Imported by EffortCard.jsx; global cascade. */
-.mrow { display: flex; align-items: center; gap: var(--space-2p5); padding: var(--space-1p5) 0; }
+.mrow { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; }
 
-.mrow .nm { flex: 0 0 70px; font-size: var(--font-size-label); font-weight: 600; color: var(--text-muted); }
+.mrow .nm { flex: 0 0 70px; font-size: var(--font-size-label); line-height: var(--line-height-label); font-weight: 600; color: var(--text-muted); }
 
 .mrow .bar { flex: 1; height: 8px; background: var(--bg-hover); }
 
@@ -29,4 +29,4 @@
   }
 }
 
-.mrow .v { flex: 0 0 84px; text-align: right; font-size: var(--font-size-caption); font-weight: 600; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; align-self: center; }
+.mrow .v { flex: 0 0 84px; text-align: right; font-size: var(--font-size-caption); line-height: var(--line-height-caption); font-weight: 600; color: var(--text-muted); white-space: nowrap; font-variant-numeric: tabular-nums; align-self: center; }

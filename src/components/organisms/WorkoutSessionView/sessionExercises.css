@@ -1,7 +1,7 @@
 /* Exercise cards, sets and inputs. */
 .session-title {
   grid-column: 2;                        
-  margin: var(--space-2p5) 0 0 0;
+  margin: var(--space-3) 0 0 0;
   text-align: center;
 }
 
@@ -24,17 +24,17 @@
 }
 
 .session-sets-header {
-  padding: 0 0 var(--space-0p5);
+  padding: 0 0 var(--space-1);
 }
 .session-sets-header .set-col {
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   text-align: center;
   color: var(--text-muted, #888);
 }
 
 .session-set-row {
   position: relative;
-  padding: var(--space-1p5) 0;
+  padding: var(--space-2) 0;
 }
 
 .set-card-head,
@@ -117,12 +117,12 @@
 .set-unit-button {
   flex: none;
   height: var(--set-h);
-  padding: 0 var(--space-2p5);
+  padding: 0 var(--space-3);
   border: 1px solid var(--border);
   border-radius: var(--set-radius);
   background: var(--bg-hover);
   color: var(--text-muted);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -157,7 +157,7 @@
   background: var(--bg-hover);
   color: var(--text-strong);
   cursor: pointer;
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   font-weight: 800;
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -173,7 +173,7 @@
 
 .rir-value {
   font-variant-numeric: tabular-nums;
-  line-height: 1;
+  line-height: var(--line-height-none);
 }
 
 .rir-pill.is-unrated {
@@ -181,14 +181,14 @@
 }
 
 .rir-pill.is-unrated .rir-value {
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
   font-weight: 700;
 }
 
 .set-field-label {
   display: block;
   font-size: var(--font-size-caption);
-  line-height: 16px;
+  line-height: var(--line-height-caption);
   text-align: center;
   color: var(--text-muted, #888);
 }

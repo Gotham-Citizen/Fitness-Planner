@@ -1,15 +1,15 @@
 /* AccountView styles — co-located (atomic Phase 4). Imported by AccountView.jsx; global cascade. */
 .account-view { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: var(--space-4); }
 
-.account-header { display: flex; align-items: center; gap: var(--space-3p5); }
+.account-header { display: flex; align-items: center; gap: var(--space-4); }
 
 .account-avatar { flex: none; width: 52px; height: 52px; border-radius: 50%; background: var(--accent-soft); border: 1px solid var(--accent); color: var(--accent); font-size: 22px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
 
-.account-header-text { min-width: 0; padding-top: var(--space-1p5); }
+.account-header-text { min-width: 0; padding-top: var(--space-2); }
 
 .account-title { overflow-wrap: anywhere; margin-bottom: 0; }
 
-.account-view .movement-list-subtitle { margin-top: var(--space-0p5); }
+.account-view .movement-list-subtitle { margin-top: var(--space-1); }
 
 .account-card { padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
 
@@ -22,15 +22,15 @@
 /* Theme picker holds 5 options — let the segmented toggle wrap on narrow screens. */
 .account-row--theme .unit-toggle { flex-wrap: wrap; }
 
-.account-label { color: var(--text-muted); font-size: var(--font-size-label); font-weight: 600; flex: none; padding-top: var(--space-2p5); }
+.account-label { color: var(--text-muted); font-size: var(--font-size-label); line-height: var(--line-height-label); font-weight: 600; flex: none; padding-top: var(--space-3); }
 
 .account-row:not(.is-editing) .account-label { padding-top: 0; }
 
-.account-value { color: var(--text-strong); font-size: var(--font-size-ui); font-weight: 600; text-align: right; overflow-wrap: anywhere; flex: 1; min-width: 0; }
+.account-value { color: var(--text-strong); font-size: var(--font-size-ui); line-height: var(--line-height-ui); font-weight: 600; text-align: right; overflow-wrap: anywhere; flex: 1; min-width: 0; }
 
-.account-mono { font-family: var(--font-family-mono); font-size: var(--font-size-caption); font-weight: 400; }
+.account-mono { font-family: var(--font-family-mono); font-size: var(--font-size-caption); line-height: var(--line-height-caption); font-weight: 400; }
 
-.account-row-edit-btn { flex: none; background: none; border: 0; color: var(--accent); font-weight: 700; font-size: var(--font-size-label); padding: var(--space-1) var(--space-0p5); cursor: pointer; }
+.account-row-edit-btn { flex: none; background: none; border: 0; color: var(--accent); font-weight: 700; font-size: var(--font-size-label); line-height: var(--line-height-label); padding: var(--space-1) var(--space-1); cursor: pointer; }
 
 .account-row-edit-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -67,9 +67,9 @@
 
 .account-edit-row { display: flex; gap: var(--space-2); }
 
-.account-inline-error { color: var(--danger); font-size: var(--font-size-small); font-weight: 600; margin: 0; }
+.account-inline-error { color: var(--danger); font-size: var(--font-size-small); line-height: var(--line-height-small); font-weight: 600; margin: 0; }
 
-.account-section-title { color: var(--text-strong); font-size: var(--font-size-ui-lg); font-weight: 700; margin: 0; }
+.account-section-title { color: var(--text-strong); font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg); font-weight: 700; margin: 0; }
 
 .account-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
 
@@ -82,6 +82,6 @@
 
 .account-goals-empty {
   margin: var(--space-1) 0 0;
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   color: var(--text-muted);
 }

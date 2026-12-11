@@ -1,35 +1,35 @@
 /* BodyweightCard styles — co-located (atomic Phase 4). Imported by BodyweightCard.jsx; global cascade. */
 
 /* --- Effort card (openGym Stats EffortCard parity) --- */
-.metric-stats { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-2p5); }
+.metric-stats { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); }
 
-.metric-stat-v { font-size: 22px; font-weight: 700; color: var(--text-strong); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.metric-stat-v { font-size: 22px; font-weight: 700; color: var(--text-strong); line-height: var(--line-height-display); font-variant-numeric: tabular-nums; }
 
-.metric-stat-label { font-size: var(--font-size-caption); color: var(--text-muted); margin-top: var(--space-0p5); }
+.metric-stat-label { font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--text-muted); margin-top: var(--space-1); }
 
-.metric-coverage { font-size: var(--font-size-caption); color: var(--text-muted); margin-top: var(--space-2); }
+.metric-coverage { font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--text-muted); margin-top: var(--space-2); }
 
 /* --- Journal metric cards (bodyweight + effort, openGym-style) --- */
 /* Container queries keep this card's internals tied to its own width, not
    the viewport — the same card appears in the journal and in side panels. */
-.metric-card { width: 100%; max-width: 800px; margin: var(--space-3p5) auto 0; box-sizing: border-box; container-type: inline-size; container-name: metric-card; }
+.metric-card { width: 100%; max-width: 800px; margin: var(--space-4) auto 0; box-sizing: border-box; container-type: inline-size; container-name: metric-card; }
 
-.metric-card h3 { margin: 0 0 var(--space-0p5); }
+.metric-card h3 { margin: 0 0 var(--space-1); }
 
-.metric-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2p5); flex-wrap: wrap; }
+.metric-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 
 .metric-card-head .panel-subtitle { margin: 0; }
 
 .metric-current { font-size: 20px; font-weight: 700; color: var(--text-strong); font-variant-numeric: tabular-nums; }
 
-.metric-delta { font-size: var(--font-size-label); font-weight: 600; }
+.metric-delta { font-size: var(--font-size-label); line-height: var(--line-height-label); font-weight: 600; }
 
 .metric-card-actions { display: flex; gap: var(--space-2); flex: none; flex-wrap: nowrap; width: 100%; justify-content: flex-end; overflow-x: auto; scrollbar-width: thin; }
 .metric-card-actions > button { flex: 0 0 auto; }
 
-.bw-form { display: flex; gap: var(--space-2p5); align-items: end; flex-wrap: wrap; margin: var(--space-3) 0 0; }
+.bw-form { display: flex; gap: var(--space-3); align-items: end; flex-wrap: wrap; margin: var(--space-3) 0 0; }
 
-.bw-form .auth-label { display: flex; flex-direction: column; gap: var(--space-1p5); font-size: var(--font-size-caption); min-width: 130px; }
+.bw-form .auth-label { display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--font-size-caption); line-height: var(--line-height-caption); min-width: 130px; }
 
 /* Goal form mirrors the account bodyweight row: one number field plus a
    fixed-width kg/lbs selector. */
@@ -39,9 +39,9 @@
 
 .bw-goal-controls .text-input { min-width: 0; }
 
-.metric-card .balance-tabs { margin-top: var(--space-3p5); }
+.metric-card .balance-tabs { margin-top: var(--space-4); }
 
-.metric-sec { margin: var(--space-3) 0 0; color: var(--text-strong); font-size: var(--font-size-label); font-weight: 700; }
+.metric-sec { margin: var(--space-3) 0 0; color: var(--text-strong); font-size: var(--font-size-label); line-height: var(--line-height-label); font-weight: 700; }
 
 /* ---------- Data awakening ----------
    The card's blocks rise in one after another as the page opens; each ends on
@@ -86,25 +86,25 @@
   }
 }
 
-.bw-history-weeks { display: flex; flex-direction: column; gap: var(--space-3p5); margin-top: var(--space-2p5); }
+.bw-history-weeks { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-3); }
 
 .modal-body .bw-history-weeks { margin-top: 0; }
 
-.bw-week-head { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-1p5); }
+.bw-week-head { display: flex; align-items: baseline; gap: var(--space-2); flex-wrap: wrap; margin-bottom: var(--space-2); }
 
-.bw-week-title { color: var(--text-muted); font-size: var(--font-size-caption); font-weight: 700; text-transform: uppercase; letter-spacing: var(--letter-spacing-wide); }
+.bw-week-title { color: var(--text-muted); font-size: var(--font-size-caption); line-height: var(--line-height-caption); font-weight: 700; text-transform: uppercase; letter-spacing: var(--letter-spacing-wide); }
 
-.bw-week-average { color: var(--text-strong); font-size: var(--font-size-label); font-weight: 700; }
+.bw-week-average { color: var(--text-strong); font-size: var(--font-size-label); line-height: var(--line-height-label); font-weight: 700; }
 
-.bw-week-delta { font-size: var(--font-size-caption); font-weight: 600; }
+.bw-week-delta { font-size: var(--font-size-caption); line-height: var(--line-height-caption); font-weight: 600; }
 
 .bw-history-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 
-.bw-history-row { display: flex; align-items: center; gap: var(--space-2p5); background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: var(--space-2) var(--space-3); }
+.bw-history-row { display: flex; align-items: center; gap: var(--space-3); background: var(--bg-elev); border: 1px solid var(--border); border-radius: 10px; padding: var(--space-2) var(--space-3); }
 
-.bw-history-date { color: var(--text-muted); font-size: var(--font-size-label); flex: 1; }
+.bw-history-date { color: var(--text-muted); font-size: var(--font-size-label); line-height: var(--line-height-label); flex: 1; }
 
-.bw-history-value { color: var(--text-strong); font-weight: 600; font-size: var(--font-size-ui); }
+.bw-history-value { color: var(--text-strong); font-weight: 600; font-size: var(--font-size-ui); line-height: var(--line-height-ui); }
 
 /* Mobile-first within the card's own inline size. */
 @container metric-card (min-width: 561px) {

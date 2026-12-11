@@ -15,12 +15,12 @@
 .programs-row-section {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
 }
 
 .programs-row-title {
   margin: 0 0 var(--space-4) 0;
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
   font-weight: 700;
   color: var(--text-strong);
 }
@@ -49,7 +49,7 @@
 .programs-results-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: var(--space-3p5);
+  gap: var(--space-4);
   align-items: start;
 }
 
@@ -113,7 +113,7 @@
   border: 0;
   border-radius: 7px;
   color: var(--text-muted);
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   font-weight: 600;
   padding: var(--space-2) var(--space-1);
   cursor: pointer;
@@ -168,7 +168,7 @@
 
 .programs-recommend-empty-mark {
   font-size: 28px;
-  line-height: 1;
+  line-height: var(--line-height-none);
 }
 
 .programs-recommend-empty-title {
@@ -182,7 +182,7 @@
   margin: 0;
   max-width: 420px;
   color: var(--text-muted);
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .programs-recommend-empty-cta {

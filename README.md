@@ -443,8 +443,8 @@ Dependency direction is one-way: templates → organisms → molecules → atoms
 
 All spatial values live in `src/index.css` (`:root`); components consume them via co-located stylesheets and never write bare `px` spacing values.
 
-- **Scale** — 8pt base with 4px half-steps (`--space-0p5` … `--space-24`), plus semantic aliases `--gap-xs…xl` and `--padding-xs…lg`.
-- **Grid** — 4 / 8 / 12 columns at mobile / tablet / desktop, `--grid-gutter: 24px`; `.container` and `.grid` utilities cap at 1200px / 1440px with 16 / 32 / 48px side margins.
+- **Scale** — 8pt base with the 4px micro-step (`--space-1` … `--space-24`), plus semantic aliases `--gap-xs…xl` and `--padding-xs…lg`.
+- **Container** — `AppShell` applies `--container-padding-mobile/tablet/desktop` to the page frame, so side margins are 16px mobile, 32px tablet and 48px desktop; wide screens cap the reading column at `--container-max-wide` (1440px). Sections lay out with flex/grid and `--grid-gutter: 24px`.
 - **Responsive** — mobile-first `min-width` overrides with paired `-1px` upper bounds at 360/480/640/768/900/1024/1280/1440/1536px; components reused at several widths prefer container queries.
 - **Rhythm** — `clamp()` type with unitless line-heights, long prose capped at `65ch`, and internal component padding kept ≤ the gap between siblings.
 - **Stacking** — named `--z-*` tokens only (header 20, tab bar 30, FAB 40, modal 50, panel 60, toast 9999, …).

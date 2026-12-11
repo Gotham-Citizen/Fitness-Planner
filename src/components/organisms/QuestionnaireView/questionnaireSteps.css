@@ -9,13 +9,13 @@
 
 .questionnaire-note {
   margin: 0;
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   color: var(--text-muted);
 }
 
 .questionnaire-error {
   color: var(--danger);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-small); line-height: var(--line-height-small);
 }
 
 /* --- Step CTA (mirrors AuthView's .auth-submit / .auth-step-next) ---
@@ -25,7 +25,7 @@
 .questionnaire .auth-submit {
   min-height: 48px;
   margin-top: 0;
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
 }
 
 .questionnaire .auth-submit:focus-visible {

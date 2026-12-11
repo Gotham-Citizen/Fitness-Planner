@@ -15,7 +15,7 @@
   z-index: var(--z-raised);
   display: flex;
   flex-direction: column;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
   padding: var(--space-4);
   background: var(--bg-elev);
   border: 1px solid var(--border);
@@ -26,19 +26,19 @@
 .preset-card-badges {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1p5);
+  gap: var(--space-2);
 }
 
 .preset-badge {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   color: var(--text-muted);
   background: var(--bg-hover);
   border: 1px solid var(--border);
   border-radius: 999px;
-  padding: var(--space-0p5) var(--space-2p5);
+  padding: var(--space-1) var(--space-3);
   white-space: nowrap;
 }
 
@@ -58,22 +58,22 @@
 
 .preset-card-desc {
   margin: 0;
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-small); line-height: var(--line-height-small);
   color: var(--text-muted);
 }
 
 .preset-card-focus {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-1p5);
+  gap: var(--space-2);
 }
 
 .preset-focus-chip {
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   color: var(--text-muted);
   border: 1px dashed var(--border);
   border-radius: 999px;
-  padding: var(--space-0p5) 9px;
+  padding: var(--space-1) 9px;
 }
 
 /* ---------- Peek Tray ---------- */
@@ -131,7 +131,7 @@
   background: none;
   border: 0;
   color: var(--text-muted);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-small); line-height: var(--line-height-small);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--letter-spacing-wide);
   text-align: left;
@@ -155,7 +155,7 @@
 
 .preset-peek-chevron {
   flex: none;
-  font-size: var(--font-size-micro);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   color: var(--text-muted);
   transition: transform 260ms var(--tab-spring);
 }
@@ -175,7 +175,7 @@
 .preset-peek-detail {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-4) var(--space-4);
   border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
   /* A long list scrolls inside the tray; the page never jumps. */
@@ -219,7 +219,7 @@
 .preset-slot-index {
   flex: 0 0 auto;
   width: 16px;
-  font-size: var(--font-size-overline);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   font-weight: var(--font-weight-bold);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -235,7 +235,7 @@
   border: none;
   padding: 0;
   color: var(--text);
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -248,7 +248,7 @@ button.preset-slot-name:hover {
 .preset-slot-rx {
   flex: 0 0 auto;
   margin-left: auto;
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   color: var(--text-strong);
   text-align: right;
   white-space: nowrap;
@@ -261,7 +261,7 @@ button.preset-slot-name:hover {
 
 .preset-card-note {
   margin: 0;
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
   color: var(--text-muted);
 }
 

@@ -10,7 +10,7 @@
 .pk-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
 }
 
 .pk-title {
@@ -39,19 +39,19 @@
   color: var(--accent);
   font-size: var(--font-size-label);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: var(--line-height-label);
 }
 
 .pk-hint {
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
 }
 
 .pk-section-title {
   margin: var(--space-3) 0 0;
   color: var(--text-strong);
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
 }
 
 .pk-exercise-list {
@@ -68,11 +68,13 @@
   padding: var(--space-2) 0;
   border-bottom: 1px solid var(--border);
   color: var(--text-strong);
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
 }
 
+/* Approved is a positive state, so it takes the theme's strong "ready" ink:
+   mint on the dark palettes, deep green on the light ones. */
 .pk-approved-mark {
-  color: #38a169;
+  color: var(--ready-strong, var(--ready));
   font-weight: 800;
 }
 
@@ -110,7 +112,7 @@
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: var(--space-2p5);
+  gap: var(--space-3);
   margin-top: var(--space-3);
   min-width: 0;
 }
@@ -135,12 +137,12 @@
 
 @media (max-width: 375px) {
   .pk-actions {
-    gap: var(--space-1p5);
+    gap: var(--space-2);
   }
   .pk-actions .primary-button,
   .pk-actions .ghost-button,
   .pk-actions .secondary-button {
     padding-inline: var(--space-3);
-    font-size: var(--font-size-label);
+    font-size: var(--font-size-label); line-height: var(--line-height-label);
   }
 }

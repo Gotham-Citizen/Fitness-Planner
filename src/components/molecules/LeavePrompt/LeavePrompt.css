@@ -21,7 +21,7 @@
 .leave-prompt-overlay-bg {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: color-mix(in srgb, var(--scrim-strong) 75%, var(--scrim));
   pointer-events: none;
   animation: dialog-mask-in 220ms ease-out both;
 }
@@ -57,7 +57,7 @@
 
 .leave-prompt-message {
   margin-bottom: var(--space-5);
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
   color: var(--text-muted);
 }
 
@@ -74,7 +74,7 @@
 
 .leave-prompt-meme-caption {
   margin: 0;
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
   font-weight: var(--font-weight-bold);
   color: var(--text-strong);
 }

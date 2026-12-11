@@ -57,14 +57,14 @@
 
 @media (min-width: 360px) {
   .seg button {
-    padding-inline: clamp(var(--space-1), 1.5vw, var(--space-2p5));
-    font-size: clamp(10px, 3.2vw, 12px);
+    padding-inline: clamp(var(--space-1), 1.5vw, var(--space-3));
+    font-size: clamp(11px, 3.2vw, 12px);
     letter-spacing: normal;
   }
 }
 
 @media (min-width: 480px) {
-  .seg button { font-size: clamp(10px, 3.2vw, 13px); }
+  .seg button { font-size: clamp(11px, 3.2vw, 13px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

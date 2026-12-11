@@ -29,8 +29,8 @@ body {
    `scrollbar-width: none`, and Firefox never matches this block. */
 @supports selector(::-webkit-scrollbar) {
   ::-webkit-scrollbar {
-    width: var(--space-2p5);
-    height: var(--space-2p5);
+    width: var(--space-2);
+    height: var(--space-2);
   }
 
   ::-webkit-scrollbar-track {
@@ -39,7 +39,7 @@ body {
 
   ::-webkit-scrollbar-thumb {
     background: var(--border);
-    border: var(--space-0p5) solid transparent;
+    border: var(--space-1) solid transparent;
     border-radius: var(--r-xs);
     background-clip: content-box;
   }
@@ -124,8 +124,8 @@ button {
   color: var(--text-muted);
   border-radius: calc(var(--seg-radius) - var(--seg-inset));
   /* 12px floor keeps es/zh labels legible; wrap instead of truncating. */
-  padding: var(--space-1p5) var(--space-1);
-  font-size: var(--font-size-caption);
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--font-size-caption); line-height: var(--line-height-seg);
   letter-spacing: 0;
   cursor: pointer;
   white-space: normal;
@@ -142,7 +142,7 @@ button {
   white-space: normal;
   overflow: visible;
   overflow-wrap: anywhere;
-  line-height: var(--line-height-snug);
+  line-height: var(--line-height-seg);
 }
 
 .seg button.on {

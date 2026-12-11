@@ -10,7 +10,7 @@
 .pk-breakdown-title {
   margin: 0 0 var(--space-3);
   color: var(--text-strong);
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   font-weight: 700;
 }
 
@@ -18,7 +18,7 @@
 .pk-breakdown-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
 }
 
 .pk-breakdown-table th,
@@ -36,7 +36,7 @@
 
 .pk-breakdown-table thead th {
   color: var(--text-muted);
-  font-size: var(--font-size-overline);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   font-weight: 700;
   letter-spacing: var(--letter-spacing-wide);
   text-transform: uppercase;
@@ -74,7 +74,7 @@
   font-size: var(--font-size-overline);
   font-weight: 700;
   letter-spacing: var(--letter-spacing-wide);
-  line-height: 1.2;
+  line-height: var(--line-height-overline);
   text-transform: uppercase;
 }
 
@@ -100,7 +100,7 @@
   align-items: center;
   padding: var(--space-3) 0;
   color: var(--text-strong);
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   list-style: none;
   cursor: pointer;
 }
@@ -127,7 +127,7 @@
 .pk-breakdown-chevron {
   flex: none;
   color: var(--text-muted);
-  font-size: var(--font-size-overline);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   transition: transform 150ms ease;
 }
 
@@ -167,7 +167,7 @@
 
 .pk-breakdown-detail-label {
   color: var(--text-muted);
-  font-size: var(--font-size-overline);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   font-weight: 700;
   letter-spacing: var(--letter-spacing-wide);
   text-transform: uppercase;
@@ -175,7 +175,7 @@
 
 .pk-breakdown-detail-value {
   color: var(--text-strong);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-small); line-height: var(--line-height-small);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
@@ -185,7 +185,7 @@
   max-width: 68ch;
   color: var(--text-muted);
   font-size: var(--font-size-label);
-  line-height: 1.55;
+  line-height: var(--line-height-label);
 }
 
 @media (prefers-reduced-motion: reduce) {

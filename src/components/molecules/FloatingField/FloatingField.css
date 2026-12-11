@@ -10,8 +10,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  /* One colour for every piece of the frame; the states below repaint it. */
-  --ff-frame: var(--border);
+  /* One colour for every piece of the frame; the states below repaint it.
+     --border-strong, not --border: the frame is the field's only boundary. */
+  --ff-frame: var(--border-strong);
 }
 
 /* The label is positioned against this box, so it centres in the input and not
@@ -31,7 +32,7 @@
   border: 0;
   border-radius: 12px;
   background: var(--bg-elev);
-  line-height: 1.4;
+  line-height: var(--line-height-normal);
 }
 
 /* The box carries the focus ring: a ring around the borderless input would sit
@@ -91,7 +92,7 @@
   white-space: nowrap;
   font-size: var(--font-size-label);
   font-weight: 600;
-  line-height: 16px;
+  line-height: var(--line-height-caption);
   transition: max-width 150ms ease, padding-inline 150ms ease;
 }
 
@@ -104,7 +105,7 @@
   color: var(--text-muted);
   font-size: var(--font-size-body);
   font-weight: 400;
-  line-height: 1.2;
+  line-height: var(--line-height-body);
   pointer-events: none;
   transition: top 150ms ease, transform 150ms ease, font-size 150ms ease,
     color 150ms ease;
@@ -120,7 +121,7 @@
   inset-inline-start: var(--space-3);
   padding-inline: var(--space-2);
   /* A whole 16px box: its middle is the box's top edge. */
-  line-height: 16px;
+  line-height: var(--line-height-caption);
   top: 0;
   transform: translateY(-50%);
   color: var(--accent);
@@ -161,7 +162,7 @@
   padding-inline: calc(var(--space-3) + var(--space-2));
   color: var(--text-muted);
   font-size: var(--font-size-caption);
-  line-height: 1.4;
+  line-height: var(--line-height-caption);
 }
 
 /* The shake belongs to the whole field (outline included), so the input's own

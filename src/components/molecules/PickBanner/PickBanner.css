@@ -1,5 +1,13 @@
-/* PickBanner styles — co-located (atomic Phase 4). Imported by PickBanner.jsx; global cascade. */
+/* PickBanner styles — co-located (atomic Phase 4). Imported by PickBanner.tsx; global cascade. */
+/* The banner is the last item in the scroll column and sticks just above the
+   mobile tab bar. It is a floating card over the grid, so the movement cards
+   stay visible around it. */
 .pick-banner {
+  position: sticky;
+  /* The scroller's end padding sets the gap to the tab bar (see below), so the
+     sticky offset itself is 0 and never adds to it. */
+  bottom: 0;
+  z-index: var(--z-sticky);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -8,16 +16,54 @@
   border-left: 6px solid var(--accent);
   box-shadow: var(--card-shadow);
   padding: var(--space-3) var(--space-4);
-  margin-bottom: var(--space-4p5);
+  margin-top: var(--space-5);
 }
 
 .pick-banner-text {
+  display: flex;
+  align-items: center;
+  /* Room for the icon badge, which sits past the icon's own box. */
+  gap: var(--space-3);
+  min-width: 0;
   color: var(--text-strong);
-  font-size: var(--font-size-ui);
-  font-weight: 600;
+  font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
+  font-weight: 700;
+}
+
+.pick-banner-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Larger than the icon's own default so it reads as the banner's subject and
+   sits right in front of the list name. */
+.pick-banner .workout-list-icon {
+  width: 28px;
+  height: 28px;
 }
 
 .pick-banner-actions {
   display: flex;
   gap: var(--space-2);
+}
+
+/* The bar is the last item in the list. The scroller keeps this much room
+   under the list, so the bar rests (and sticks) just above the tab bar and the
+   last row of cards stays readable. The page's own tab-bar clearance is
+   dropped while the bar is up, because it would push the bar too high. */
+.app-main:has(.pick-banner) {
+  padding-bottom: calc(var(--tabbar-height) + var(--space-2) + env(safe-area-inset-bottom));
+}
+
+/* Desktop (≥ 1024px): no tab bar, so the bar only needs the page inset. */
+@media (min-width: 1024px) {
+  .app-main:has(.pick-banner) {
+    padding-bottom: var(--space-4);
+  }
+}
+
+/* While the pick bar is up it sits over the bottom of the grid, so the
+   floating back-to-top button would land on its actions. */
+.app-body:has(.pick-banner) .back-to-top {
+  display: none;
 }
