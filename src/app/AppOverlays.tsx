@@ -137,6 +137,7 @@ export const AppOverlays = ({
       onLeave={leave}
       reaction={leaveReaction}
       postFinish={postFinishGuard && !hasActiveSession}
+      addFlow={Boolean(pendingAddList)}
     />
   </>
 )

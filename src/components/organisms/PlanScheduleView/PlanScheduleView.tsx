@@ -4,9 +4,6 @@ import { useEffect, useMemo, useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Hooks
-import { useMediaQuery } from "../../../hooks/index"
-
 // Components
 import { Button } from "../../atoms/index"
 import { ScheduleConfigureStep } from "./ScheduleConfigureStep"
@@ -62,8 +59,8 @@ export const PlanScheduleView = ({
 
   const [step, setStep] = useState(STEP_CONFIGURE)
   const [weekStartsOnDraft, setWeekStartsOnDraft] = useState(weekStartsOn)
-  const [loopPickerOpen, setLoopPickerOpen] = useState(false)
-  const isCompact = useMediaQuery("(max-width: 639px)")
+  // One sheet serves both modes: "Week starts on" (fixed) and "Loop starts on".
+  const [dayPickerOpen, setDayPickerOpen] = useState(false)
 
   // Esc steps back through the wizard, then exits from step 1 — same as the
   // questionnaire. Edits are already saved, so no confirmation is needed.
@@ -77,14 +74,14 @@ export const PlanScheduleView = ({
       if (saving !== null) return
       // The open day sheet owns Escape: its dismiss stack closes the sheet,
       // and stepping the wizard back at the same time would double-handle it.
-      if (loopPickerOpen) return
+      if (dayPickerOpen) return
       event.preventDefault()
       if (step > STEP_CONFIGURE) setStep((s) => Math.max(STEP_CONFIGURE, s - 1))
       else onBack?.()
     }
     window.addEventListener("keydown", onKeyDown)
     return () => window.removeEventListener("keydown", onKeyDown)
-  }, [loopPickerOpen, onBack, saving, step])
+  }, [dayPickerOpen, onBack, saving, step])
 
   // Step labels for tracker (like questionnaire).
   const stepLabels = useMemo(() => [
@@ -151,7 +148,6 @@ export const PlanScheduleView = ({
           <ScheduleConfigureStep
             mode={mode}
             locale={locale}
-            isCompact={isCompact}
             drafts={drafts}
             weekStartsOnDraft={weekStartsOnDraft}
             choices={choices}
@@ -159,9 +155,9 @@ export const PlanScheduleView = ({
             onPickFixedDay={pickFixedDay}
             onGoBack={goBack}
             onGoNext={goNext}
-            loopPickerOpen={loopPickerOpen}
-            onOpenLoopPicker={() => setLoopPickerOpen(true)}
-            onCloseLoopPicker={() => setLoopPickerOpen(false)}
+            dayPickerOpen={dayPickerOpen}
+            onOpenDayPicker={() => setDayPickerOpen(true)}
+            onCloseDayPicker={() => setDayPickerOpen(false)}
           />
         )}
 

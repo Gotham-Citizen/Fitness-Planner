@@ -11,8 +11,11 @@ export const SWIPE_EDGE_PX = 24
 export const SWIPE_START_PX = 6
 export const SWIPE_CANCEL_PX = 24
 export const SWIPE_SETTLE_MS = 220
-/* A removed row leaves at once, but the exercise is only dropped from the plan
-   when this undo window closes. */
+/* A removed row slides out right over this long, then leaves the list. Keep it
+   in sync with `edit-workout-row-out` in editWorkoutRows.css. */
+export const ROW_EXIT_MS = 220
+/* Once the row has left, the exercise is only dropped from the plan when this
+   undo window closes. */
 export const UNDO_MS = 5000
 
 /** The per-exercise settings the editor writes back. */
