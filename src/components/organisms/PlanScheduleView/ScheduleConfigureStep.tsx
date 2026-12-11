@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 
 // Components
 import { Button } from "../../atoms/index"
-import { DayPickerSheet, DayWheel, RoutineSelect } from "../../molecules/index"
+import { DayPickerSheet, RoutineSelect } from "../../molecules/index"
 import { buildScheduleChoices, WEEKDAYS } from "./scheduleModel"
 import type { useScheduleDrafts } from "./useScheduleDrafts"
 
@@ -14,7 +14,6 @@ import { orderedWeekdays, REST_DAY_VALUE, weekdayName } from "../../../lib/sched
 export type ScheduleConfigureStepProps = {
   mode: "fixed" | "rotation"
   locale: string
-  isCompact: boolean
   drafts: ReturnType<typeof useScheduleDrafts>
   weekStartsOnDraft: number
   choices: ReturnType<typeof buildScheduleChoices>
@@ -22,9 +21,10 @@ export type ScheduleConfigureStepProps = {
   onPickFixedDay: (day: number, value: string | null) => void
   onGoBack: () => void
   onGoNext: () => void
-  loopPickerOpen: boolean
-  onOpenLoopPicker: () => void
-  onCloseLoopPicker: () => void
+  /** The day sheet, shared by "Week starts on" and "Loop starts on". */
+  dayPickerOpen: boolean
+  onOpenDayPicker: () => void
+  onCloseDayPicker: () => void
 }
 
 /**
@@ -35,7 +35,6 @@ export type ScheduleConfigureStepProps = {
 export const ScheduleConfigureStep = ({
   mode,
   locale,
-  isCompact,
   drafts,
   weekStartsOnDraft,
   choices,
@@ -43,9 +42,9 @@ export const ScheduleConfigureStep = ({
   onPickFixedDay,
   onGoBack,
   onGoNext,
-  loopPickerOpen,
-  onOpenLoopPicker,
-  onCloseLoopPicker,
+  dayPickerOpen,
+  onOpenDayPicker,
+  onCloseDayPicker,
 }: ScheduleConfigureStepProps) => {
   const { t } = useTranslation()
   const {
@@ -66,35 +65,32 @@ export const ScheduleConfigureStep = ({
       {mode === "fixed" ? (
         <div className="account-card">
           <h3 className="account-section-title">{t("schedule.weekStartsOn")}</h3>
-          {isCompact ? (
-            <DayWheel
+          {/* Same control at every width: tap the row, pick in the sheet. */}
+          <button
+            type="button"
+            className="plan-schedule-picker"
+            onClick={onOpenDayPicker}
+            disabled={saving !== null}
+            aria-haspopup="dialog"
+          >
+            <span className="plan-schedule-picker-value">
+              {weekdayName(weekStartsOnDraft, locale)}
+              {weekStartDayNote(weekStartsOnDraft) && (
+                <span className="plan-schedule-day-note"> · {weekStartDayNote(weekStartsOnDraft)}</span>
+              )}
+            </span>
+            <span className="plan-schedule-picker-chevron" aria-hidden="true">›</span>
+          </button>
+          {dayPickerOpen && (
+            <DayPickerSheet
+              label={t("schedule.weekStartsOn")}
               days={WEEKDAYS}
               value={weekStartsOnDraft}
               onChange={onPickWeekStart}
-              label={t("schedule.weekStartsOn")}
+              onClose={onCloseDayPicker}
               locale={locale}
               noteForDay={weekStartDayNote}
-              disabled={saving !== null}
             />
-          ) : (
-            <div className="plan-schedule-days">
-              {orderedWeekdays(weekStartsOnDraft).map((day) => {
-                const note = weekStartDayNote(day)
-                return (
-                  <button
-                    key={day}
-                    type="button"
-                    className={`plan-schedule-day${weekStartsOnDraft === day ? " is-active" : ""}`}
-                    onClick={() => onPickWeekStart(day)}
-                    disabled={saving !== null}
-                    aria-pressed={weekStartsOnDraft === day}
-                  >
-                    {weekdayName(day, locale)}
-                    {note && <span className="plan-schedule-day-note"> · {note}</span>}
-                  </button>
-                )
-              })}
-            </div>
           )}
 
           <div className="plan-schedule-editor">
@@ -127,7 +123,7 @@ export const ScheduleConfigureStep = ({
           <button
             type="button"
             className="plan-schedule-picker"
-            onClick={onOpenLoopPicker}
+            onClick={onOpenDayPicker}
             disabled={saving !== null}
             aria-haspopup="dialog"
           >
@@ -174,13 +170,13 @@ export const ScheduleConfigureStep = ({
             </Button>
           </div>
 
-          {loopPickerOpen && (
+          {dayPickerOpen && (
             <DayPickerSheet
               label={t("schedule.loopStartsOn")}
               days={WEEKDAYS}
               value={startWeekday}
               onChange={pickStartWeekday}
-              onClose={onCloseLoopPicker}
+              onClose={onCloseDayPicker}
               locale={locale}
               noteForDay={loopDayNote}
             />

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import { GifFrame } from "../../atoms/index"
 
 // Utils
+import { flyFrameToList } from "../../../lib/listFly"
 import { markMorphSource } from "../../../lib/morph"
 import { exerciseName, localizedEquipment, mediaUrl } from "../../../lib/muscles"
 import { normalizeLang } from "../../../utils/locale"
@@ -69,6 +70,12 @@ export const MovementCard = ({ exercise, onSelect, onSave, quickAddActive, isAdd
           className={`movement-card-add${added ? " is-added" : ""}`}
           onClick={(e) => {
             e.stopPropagation()
+            // On an add, the card's frame flies to the list icon first; the
+            // icon reacts when it lands (see lib/listFly).
+            if (!added) {
+              const card = e.currentTarget.closest(".movement-card")
+              flyFrameToList(card?.querySelector<HTMLElement>(".movement-card-media") ?? null)
+            }
             // Toggle: the same movement tapped again leaves the list.
             onSave(exercise)
           }}

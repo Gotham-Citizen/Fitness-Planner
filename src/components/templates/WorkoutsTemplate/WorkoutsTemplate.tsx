@@ -4,7 +4,8 @@ import type { ReactNode } from "react"
 import { BackToTop, ScrollArea } from "../../atoms/index"
 
 /**
- * Workouts layout (template): banner + main content + recovery sidebar.
+ * Workouts layout (template): main content + recovery sidebar + pending-add
+ * banner.
  * Slots only — no data fetching.
  */
 export const WorkoutsTemplate = ({
@@ -22,8 +23,8 @@ export const WorkoutsTemplate = ({
     <div className={sidebar ? "app-body has-panel" : "app-body"}>
       <ScrollArea id="main-content">
         {pageTitle ? <h1 className="visually-hidden">{pageTitle}</h1> : null}
-        {banner}
         {main}
+        {banner}
       </ScrollArea>
       {sidebar}
       <BackToTop />

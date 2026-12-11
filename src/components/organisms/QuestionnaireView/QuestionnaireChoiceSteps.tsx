@@ -1,7 +1,12 @@
+// React
+import { useState } from "react"
+
 // Libraries
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
+// Components
+import { NumberWheelSheet } from "../../molecules/index"
 import type { LoopPreviewCell, QuestionnaireDraft } from "./questionnaireConfig"
 import { EXPERIENCE_OPTIONS, LOOP_MAX, LOOP_MIN, SCHEDULE_MODES } from "./questionnaireConfig"
 
@@ -68,6 +73,7 @@ export const QuestionnaireChoiceSteps = ({
   loopPreview,
 }: QuestionnaireChoiceStepsProps) => {
   const { t } = useTranslation()
+  const [daysSheetOpen, setDaysSheetOpen] = useState(false)
 
   const stepperField = (label: string, field: "workoutDays" | "restDays", value: number) => (
     <div className="auth-stepper-row">
@@ -184,18 +190,33 @@ export const QuestionnaireChoiceSteps = ({
         ))}
         {answers.scheduleMode === "fixed" ? (
           optionField(t("questionnaire.daysLabel"), (
-            <div className="auth-options auth-options-row auth-options-days">
-              {QUESTIONNAIRE_DAYS.map((days) => optionButton({
-                key: days,
-                selected: answers.daysPerWeek === days,
-                onClick: () => select("daysPerWeek", days),
-                children: (
-                  <span className="auth-option-inner auth-option-plain">
-                    <strong>{t("questionnaire.daysOption", { count: days })}</strong>
-                  </span>
-                ),
-              }))}
-            </div>
+            <>
+              <button
+                type="button"
+                className={`auth-option auth-option-picker${answers.daysPerWeek ? " is-selected" : ""}`}
+                onClick={() => setDaysSheetOpen(true)}
+                aria-haspopup="dialog"
+              >
+                <span className="auth-option-inner auth-option-plain auth-picker-value">
+                  <strong>
+                    {answers.daysPerWeek
+                      ? t("questionnaire.daysOption", { count: answers.daysPerWeek })
+                      : "—"}
+                  </strong>
+                </span>
+                <span className="auth-picker-chevron" aria-hidden="true">›</span>
+              </button>
+              {daysSheetOpen ? (
+                <NumberWheelSheet
+                  label={t("questionnaire.daysLabel")}
+                  values={QUESTIONNAIRE_DAYS}
+                  value={answers.daysPerWeek ?? QUESTIONNAIRE_DAYS[0]}
+                  formatValue={(days) => t("questionnaire.daysOption", { count: days })}
+                  onChange={(days) => select("daysPerWeek", days)}
+                  onClose={() => setDaysSheetOpen(false)}
+                />
+              ) : null}
+            </>
           ))
         ) : (
           <div className="auth-field">

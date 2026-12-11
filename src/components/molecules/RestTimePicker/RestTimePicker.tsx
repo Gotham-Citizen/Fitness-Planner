@@ -35,6 +35,10 @@ type RestTimePickerProps = {
   formatValue?: (secs: number) => ReactNode
   ariaLabel?: string
   presentation?: "popover" | "sheet"
+  /** Sheet mode: label of the first wheel row that turns rest off. */
+  offLabel?: string
+  /** Sheet mode: adds the "off" row when set. */
+  onSelectOff?: () => void
 }
 
 export const RestTimePicker = ({
@@ -48,11 +52,13 @@ export const RestTimePicker = ({
   formatValue = formatRestSecs,
   ariaLabel,
   presentation = "popover",
+  offLabel = "Off",
+  onSelectOff,
 }: RestTimePickerProps) => {
   const isSheet = presentation === "sheet"
 
   const {
-    values,
+    rows,
     index,
     setIndex,
     pos,
@@ -63,7 +69,18 @@ export const RestTimePicker = ({
     scrollToIndex,
     handleScroll,
     handleKeyDown,
-  } = useRestTimeWheel({ value, min, max, step, isSheet, anchorEl, onClose, onSelect })
+  } = useRestTimeWheel({
+    value,
+    min,
+    max,
+    step,
+    isSheet,
+    anchorEl,
+    onClose,
+    onSelect,
+    offRow: isSheet && onSelectOff != null,
+    onSelectOff,
+  })
 
   if (!isSheet && !pos) return null
 
@@ -99,23 +116,23 @@ export const RestTimePicker = ({
           aria-activedescendant={`rest-time-option-${index}`}
           onScroll={handleScroll}
         >
-          {values.map((secs, i) => (
+          {rows.map((row, i) => (
             <li
-              key={secs}
+              key={row ?? "off"}
               id={`rest-time-option-${i}`}
               role="option"
               aria-selected={i === index}
               className={`rest-time-picker__item${i === index ? " is-active" : ""}`}
               onClick={() => {
                 if (i === index) {
-                  commit(secs)
+                  commit(row)
                 } else {
                   setIndex(i)
                   scrollToIndex(i)
                 }
               }}
             >
-              {formatValue(secs)}
+              {row === null ? offLabel : formatValue(row)}
             </li>
           ))}
         </ul>

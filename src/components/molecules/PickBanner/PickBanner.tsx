@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import { Button } from "../../atoms/index"
+import { Button, WorkoutListIcon } from "../../atoms/index"
 
 import "./PickBanner.css"
 
@@ -8,8 +8,8 @@ import "./PickBanner.css"
 export type PickBannerProps = {
   /** Target list the movement is being added to. */
   listName: string
-  /** The movement just added, once one was picked. */
-  addedExerciseName?: string | null
+  /** Movements already in the list; shown on the icon badge. */
+  exerciseCount?: number
   onDone: () => void
   onCancel: () => void
 }
@@ -17,17 +17,18 @@ export type PickBannerProps = {
 /**
  * Pending-add banner shown while picking an exercise for a list (molecule).
  */
-export const PickBanner = ({ listName, addedExerciseName, onDone, onCancel }: PickBannerProps) => {
+export const PickBanner = ({ listName, exerciseCount = 0, onDone, onCancel }: PickBannerProps) => {
   const { t } = useTranslation()
   return (
     <div className="pick-banner" role="status">
       <span className="pick-banner-text">
-        {t("home.addingTo", { name: listName })}
-        {addedExerciseName ? (
-          <> {t("home.added", { name: addedExerciseName })}</>
-        ) : (
-          <> {t("home.addHint")}</>
-        )}
+        {/* Spoken only: the visible banner is just the icon and the name, so
+            this says what the pending add is for. */}
+        <span className="visually-hidden">{t("home.addingToLabel")}</span>
+        {/* The list mark doubles as the landing point of the frame that flies
+            out of a movement card (see lib/listFly). */}
+        <WorkoutListIcon exerciseCount={exerciseCount} />
+        <span className="pick-banner-name">{listName}</span>
       </span>
       <div className="pick-banner-actions">
         <Button onClick={onDone}>

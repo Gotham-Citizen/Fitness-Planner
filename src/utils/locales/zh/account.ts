@@ -38,6 +38,7 @@ export default {
     errPass: "密码至少需要 6 个字符。",
     errInvalidCredentials: "邮箱或密码不正确。",
     errEmailTaken: "该邮箱已注册，请直接登录。",
+    errRequest: "出了点问题，请重试。",
     errBodyweight: "请输入 20 到 400 之间的体重。",
     errMeme: "请选择表情包偏好后再继续。",
     memePreference: "表情包偏好",

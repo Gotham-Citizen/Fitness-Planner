@@ -112,7 +112,6 @@ export const useAppFlows = ({
     catalog.setSelectedExercise(null)
     catalog.setSearchQuery("")
     flow.listActions.setPendingAddList(null)
-    flow.listActions.setLastAdded(null)
     workout.lists.setEditingListId(null)
   }
 
@@ -166,14 +165,33 @@ export const useAppFlows = ({
     translate: t,
   })
 
-  // Leave guard covers the active session and the post-workout results flow
-  // (meme reactions → summary → streak).
+  // Leave guard covers the active session, the post-workout results flow
+  // (meme reactions → summary → streak) and the exercise picker.
   const hasActiveSession = ui.view === "session" && Boolean(sessionUi.activeSession?.id)
-  const leaveGuardActive = hasActiveSession || sessionUi.postFinishGuard
+  const addingExercises = Boolean(flow.listActions.pendingAddList)
+  const leaveGuardActive = hasActiveSession || sessionUi.postFinishGuard || addingExercises
+  // A back gesture follows the same rule as a tab leave: drop the pending add
+  // (which also closes the plan editor that opened it).
   const handleGuardBack = hasActiveSession
     ? flow.session.handleBackFromSession
-    : () => { clearMeme(); sessionUi.setPostFinishGuard(false); setView("journal") }
+    : addingExercises
+      ? () => { flow.listActions.handleCancelAddExercise() }
+      : () => { clearMeme(); sessionUi.setPostFinishGuard(false); setView("journal") }
   const { requestLeave, leavePromptOpen, stay, leave } = useLeaveGuard(leaveGuardActive, handleGuardBack)
+
+  // Confirming a leave during the pick flow also drops the pending add (which
+  // closes the plan editor that opened it), so neither the banner nor the
+  // editor covers the page the user picked.
+  const requestLeaveFromNav = (action: () => void) => {
+    if (!addingExercises) {
+      requestLeave(action)
+      return
+    }
+    requestLeave(() => {
+      flow.listActions.handleCancelAddExercise()
+      action()
+    })
+  }
 
   const showAuthGate = !authenticated && (ui.activeView === "auth" || PROTECTED_VIEWS.includes(ui.activeView))
   const handleBackFromAddFriend = () => {
@@ -184,10 +202,11 @@ export const useAppFlows = ({
   }
 
   const guards = useGuardedNavigation({
-    requestLeave,
+    requestLeave: requestLeaveFromNav,
     clearMeme,
     setPostFinishGuard: sessionUi.setPostFinishGuard,
     handleTabNavigate: nav.handleTabNavigate,
+    activeView: ui.activeView,
     handleNavigate: nav.handleNavigate,
     goHome,
     goLogin,

@@ -27,15 +27,19 @@ type LeavePromptProps = {
   onLeave: () => void
   reaction?: LeaveReaction | null
   postFinish?: boolean
+  /** The exercise picker is open; leaving it drops the pending add. */
+  addFlow?: boolean
 }
 
-export const LeavePrompt = ({ open, onStay, onLeave, reaction = null, postFinish = false }: LeavePromptProps) => {
+export const LeavePrompt = ({ open, onStay, onLeave, reaction = null, postFinish = false, addFlow = false }: LeavePromptProps) => {
   // Params
   const { t } = useTranslation()
   const caption = reaction ? String(t(reaction.captionKey, reaction.captionParams)) : ""
-  const copy = postFinish
-    ? { title: "session.finishLeaveTitle", message: "session.finishLeaveMessage", stay: "session.finishStay", leave: "session.finishLeave" }
-    : { title: "session.leavePromptTitle", message: "session.leavePromptMessage", stay: "session.stay", leave: "session.leave" }
+  const copy = addFlow
+    ? { title: "pick.leaveTitle", message: "pick.leaveMessage", stay: "pick.leaveStay", leave: "pick.leaveLeave" }
+    : postFinish
+      ? { title: "session.finishLeaveTitle", message: "session.finishLeaveMessage", stay: "session.finishStay", leave: "session.finishLeave" }
+      : { title: "session.leavePromptTitle", message: "session.leavePromptMessage", stay: "session.stay", leave: "session.leave" }
 
   // State / refs
   const dialogRef = useRef<HTMLDivElement | null>(null)
