@@ -242,7 +242,8 @@ export const useSignupForm = ({ email, password, onAuth, focusStepHeading }: Sig
       )
       onAuth(user, "signup", { answers: questionnaire, generatePlan: generatePlan !== "no" })
     } catch (err) {
-      setError(err?.status === 409 ? t("auth.errEmailTaken") : err.message)
+      // The API answers in English; keep signup failures in the UI language.
+      setError(err?.status === 409 ? t("auth.errEmailTaken") : t("auth.errRequest"))
       setSubmitFailed(true)
     } finally {
       setLoading(false)

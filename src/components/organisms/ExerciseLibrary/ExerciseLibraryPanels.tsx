@@ -33,7 +33,7 @@ export const ExerciseLibraryPanels = ({
 
   if (tab === "equipment") {
     return (
-      <div role="tabpanel" aria-label={t("library.panelEquipment")} className="equipment-tabpanel">
+      <div role="group" aria-label={t("library.panelEquipment")} className="equipment-tabpanel">
         <ExerciseBrowser exercises={sortedExercises} onSelectEquipment={onSelectEquipment} />
       </div>
     )
@@ -41,7 +41,7 @@ export const ExerciseLibraryPanels = ({
 
   if (tab === "recent") {
     return (
-      <div role="tabpanel" aria-label={t("library.panelRecent")} className="recent-tabpanel">
+      <div role="group" aria-label={t("library.panelRecent")} className="recent-tabpanel">
         <div className="recent-wrap">
           {recentLoading ? (
             <section className="loading">
@@ -113,7 +113,7 @@ export const ExerciseLibraryPanels = ({
   }
 
   return (
-    <div role="tabpanel" aria-label={t("library.panelParts")} className="parts-tabpanel">
+    <div role="group" aria-label={t("library.panelParts")} className="parts-tabpanel">
       <ul className="part-grid" ref={partGridRef}>
         {partCards.map((part: PartCard) => (
           <li key={part.name}>

@@ -95,7 +95,7 @@ export const useSwipeSwitchWheel = ({
       if (!burst) {
         // Same region rule as the finger: unless the caller claimed the whole
         // panel, only a burst over the tab strip belongs to the group.
-        if (claim !== "panel" && !target?.closest?.('[role="tablist"]')) return
+        if (claim !== "panel" && !target?.closest?.("[data-swipe-group]")) return
         // A burst started in a horizontal rail keeps its own pan.
         if (startsInHorizontalScroller(target)) return
         // Only a clearly sideways burst starts a step, but the travel is

@@ -28,7 +28,7 @@ type SwipeSwitchProps = {
 
 /**
  * Swipe left/right to change the active item of a small tab group rendered
- * inside the wrapper — a `.seg` tablist plus its slide panel.
+ * inside the wrapper — a `.seg` button group plus its slide panel.
  *
  * This is gesture detection only: the drag paints nothing. An in-page group is
  * a tab switch, so it has to end with exactly the animation a click on the tab
@@ -91,7 +91,7 @@ export const SwipeSwitch = ({
     // the caller asked for the whole panel (`claim="panel"`). The wrapper also
     // holds the panel, and claiming drags there used to swallow the page swipe
     // (Build's Programs list could not be swiped on to Workouts).
-    if (claim !== "panel" && !target?.closest?.('[role="tablist"]')) return
+    if (claim !== "panel" && !target?.closest?.("[data-swipe-group]")) return
     // The press is only recorded here, not claimed: the direction is still
     // unknown, and at the first/last item one direction has no step at all.
     // Claiming the press at pointerdown (stopPropagation) used to swallow that
