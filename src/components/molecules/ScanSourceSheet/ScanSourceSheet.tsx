@@ -37,11 +37,6 @@ export const ScanSourceSheet = ({ onCamera, onAlbum, onClose }: ScanSourceSheetP
           <span className="grow"><span className="tt">{t("friends.scanAlbum")}</span></span>
         </button>
       </div>
-      <div className="list menu-list scan-source-cancel">
-        <button type="button" className="item menu-item scan-source-item scan-source-cancel-item" onClick={onClose}>
-          <span className="grow"><span className="tt">{t("common.cancel")}</span></span>
-        </button>
-      </div>
     </BottomSheet>
   )
 }

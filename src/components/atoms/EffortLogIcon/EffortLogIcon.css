@@ -1,0 +1,10 @@
+/* EffortLogIcon — inline pictogram, sized from the surrounding text. */
+
+.effort-log-icon {
+  flex: none;
+  /* Rides slightly above the text size so the figure and gear stay readable
+     at pill size. */
+  width: 1.4em;
+  height: 1.4em;
+  color: inherit;
+}
