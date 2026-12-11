@@ -38,7 +38,10 @@
   color: var(--text-strong);
   font-size: 32px;
   font-weight: 700;
-  line-height: 1.15;
+  /* Fixed px line box per size step, so every line stays on the 4px grid and
+     holds accented capitals plus descenders: 32 → 44, 36 → 48, 40 → 52,
+     24 → 32 (short screens). */
+  line-height: 44px;
 }
 
 .meme-media-frame {
@@ -68,7 +71,7 @@
   color: var(--text-strong);
   font-size: 18px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: var(--line-height-normal);
 }
 
 .meme-card .meme-done {
@@ -80,7 +83,7 @@
   background: var(--accent);
   color: var(--on-accent);
   font: inherit;
-  font-size: var(--font-size-body);
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
   font-weight: 600;
   cursor: pointer;
 }
@@ -105,6 +108,7 @@
 
   .meme-title {
     font-size: 36px;
+    line-height: 48px;
   }
 }
 
@@ -115,6 +119,7 @@
 
   .meme-title {
     font-size: 40px;
+    line-height: 52px;
   }
 
   .meme-caption {
@@ -131,6 +136,7 @@
 
   .meme-title {
     font-size: 24px;
+    line-height: 32px;
   }
 
   .meme-media-frame {

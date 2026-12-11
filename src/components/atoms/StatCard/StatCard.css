@@ -36,7 +36,7 @@
   color: var(--text-strong);
   font-size: var(--stat-value-size, 18px);
   font-weight: 700;
-  line-height: 1.1;
+  line-height: var(--line-height-display);
 }
 
 .stat-card-label {

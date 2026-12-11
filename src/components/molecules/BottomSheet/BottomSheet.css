@@ -22,7 +22,7 @@
 .sheet-overlay-bg {
   position: absolute;
   inset: 0;
-  background-color: rgba(0, 0, 0, 0.45);
+  background-color: var(--scrim);
   pointer-events: none;
   will-change: opacity;
 }
@@ -65,7 +65,7 @@
   font-size: 17px;
   font-weight: 800;
   letter-spacing: -0.01em;
-  line-height: 1.25;
+  line-height: var(--line-height-sheet);
   text-align: left;
   margin: 0 0 var(--space-2);
 }
@@ -74,7 +74,7 @@
   color: var(--text-muted);
   font-size: var(--font-size-small);
   line-height: var(--line-height-normal);
-  margin: 0 0 var(--space-2p5);
+  margin: 0 0 var(--space-3);
 }
 
 .rir-sheet .muted { color: var(--text-muted); }
@@ -120,7 +120,7 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   font-weight: 800;
   color: var(--bc, var(--accent));
   border: 1.5px solid var(--bc, var(--accent));
@@ -128,7 +128,7 @@
 }
 
 .rir-sheet .effpick-n-sm {
-  font-size: var(--font-size-micro);
+  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
   white-space: nowrap;
 }
 
@@ -138,7 +138,7 @@
   color: var(--text-strong);
   font-size: var(--font-size-ui);
   font-weight: 600;
-  line-height: 1.35;
+  line-height: var(--line-height-ui);
 }
 
 .rir-sheet .menu-on { display: none; flex: none; color: var(--bc, var(--accent)); }
@@ -202,7 +202,7 @@
   background: transparent;
   border: 0;
   color: var(--text-strong);
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   font-weight: 700;
   text-align: center;
   padding: var(--space-1) var(--space-1);

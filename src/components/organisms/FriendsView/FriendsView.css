@@ -50,13 +50,13 @@
 
 .friends-history-title {
   color: var(--text-strong);
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   font-weight: 700;
 }
 
 .friends-history-sub {
   color: var(--text-muted);
-  font-size: var(--font-size-label);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
 }
 
 .friends-history-open {
@@ -74,7 +74,7 @@
 .friends-empty {
   margin: 0;
   color: var(--text-muted);
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
 }
 
 .friends-list {

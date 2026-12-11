@@ -1,11 +1,11 @@
 /* ---------- Personal Records ---------- */
-.journal-pr-card { margin-top: var(--space-4p5); }
+.journal-pr-card { margin-top: var(--space-5); }
 
 /* Light schemes: keep the elevated surface, like the history card. */
 [data-scheme='light'] .journal-pr-card { background: var(--bg-elev); }
 
 .journal-pr-expanded {
-  margin-top: var(--space-2p5);
+  margin-top: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
@@ -26,7 +26,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2p5) var(--space-3);
+  padding: var(--space-3) var(--space-3);
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--bg);
@@ -52,7 +52,7 @@
 .journal-pr-name {
   color: var(--text-strong);
   font-weight: 700;
-  font-size: var(--font-size-ui);
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -62,7 +62,7 @@
 .journal-pr-meta {
   color: var(--text-muted);
   font-size: var(--font-size-caption);
-  line-height: 1.4;
+  line-height: var(--line-height-caption);
 }
 
 .journal-pr-progress {
