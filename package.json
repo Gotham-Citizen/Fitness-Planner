@@ -4,8 +4,11 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/free-dev-ports.mjs 5173 8787",
     "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "predev:api": "node scripts/free-dev-ports.mjs 8787",
     "dev:api": "wrangler dev --config server/wrangler.jsonc --local --port 8787",
+    "predev:web": "node scripts/free-dev-ports.mjs 5173",
     "dev:web": "vite",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p tsconfig.server.json",

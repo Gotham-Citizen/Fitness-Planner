@@ -1,0 +1,73 @@
+/* Panel/FAB geometry tokens and their breakpoint map. */
+:root {
+  --library-drawer-w: min(86vw, 360px);
+
+  /* Dialog motion: mask fades to 0.45 opacity, card springs 0.8 → 1.
+     Spring: stiffness 260 / damping 20 / mass 1 (ζ ≈ 0.62, peak ≈ 1.083). */
+  --dialog-spring: linear(
+    0, 0.0683, 0.2273, 0.4213, 0.6119, 0.7765, 0.9045, 0.9942, 1.0493,
+    1.0766, 1.0834, 1.077, 1.0635, 1.0472, 1.0314, 1.0179, 1.0074, 1.0001,
+    0.9957, 0.9935, 0.993, 0.9936, 0.9948, 0.9962, 0.9975
+  );
+
+  /* FAB geometry — the only breakpoint map for both side panels.
+     The library FAB sits below the planner search area; the recovery FAB
+     sits just under the header. --panel-fab-reserve keeps search fields
+     clear of whichever panel FAB is visible. */
+  --panel-fab-width: 120px;
+  --panel-fab-gap: 27px;
+  --panel-fab-top: 90px;
+  --panel-fab-right: 17px;
+  --panel-fab-reserve: calc(var(--panel-fab-width) + var(--panel-fab-right) + var(--panel-fab-gap));
+  --panel-fab-recovery-top: 25px;
+  --panel-fab-recovery-right: 16px;
+}
+
+/* Tablet 640–767px */
+@media (min-width: 640px) {
+  :root {
+    --panel-fab-top: 92px;
+    --panel-fab-right: 31px;
+    --panel-fab-recovery-top: 25px;
+    --panel-fab-recovery-right: 20px;
+  }
+}
+
+/* iPad mini 768–899px */
+@media (min-width: 768px) and (max-width: 899px) {
+  :root {
+    --panel-fab-top: 92px;
+    --panel-fab-right: 16px;
+    --panel-fab-recovery-right: 24px;
+  }
+}
+
+/* Narrow desktop 900–1023px */
+@media (min-width: 900px) and (max-width: 1023px) {
+  :root {
+    --panel-fab-top: 83px;
+    --panel-fab-right: 30px;
+    --panel-fab-recovery-top: 15px;
+    --panel-fab-recovery-right: 120px;
+  }
+}
+
+/* Desktop 1024–1439px */
+@media (min-width: 1024px) {
+  :root {
+    --panel-fab-top: 84px;
+    --panel-fab-right: 31px;
+    --panel-fab-recovery-top: 13px;
+    --panel-fab-recovery-right: 280px;
+  }
+}
+
+/* Wide ≥1440px */
+@media (min-width: 1440px) {
+  :root {
+    --panel-fab-top: 85px;
+    --panel-fab-right: 32px;
+    --panel-fab-recovery-top: 16px;
+    --panel-fab-recovery-right: 360px;
+  }
+}
