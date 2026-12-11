@@ -33,6 +33,8 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # vite build never type-checks, so a strictness regression has to fail
+      # here rather than ship.
       - name: Typecheck
         run: npm run typecheck
 

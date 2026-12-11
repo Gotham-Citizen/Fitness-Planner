@@ -2,7 +2,7 @@
 
 # Fitness Planner
 
-A full-stack workout planner built around a 1,324-exercise library. Browse movements by body part → target muscle, watch animated demos, build named workout lists, log live sessions with a rest timer, and track recovery, bodyweight, and strength-balance analytics. English, Chinese, and Spanish UI.
+A full-stack workout planner built around a 1,325-exercise library. Browse movements by body part → target muscle, watch animated demos, build named workout lists, log live sessions with a rest timer, and track recovery, bodyweight, and strength-balance analytics. English, Chinese, and Spanish UI.
 [![Demo](https://fitness-planner.fit/media/demo.gif)](https://fitness-planner.fit/)
 
 ## ▶️ Live Demo
@@ -29,7 +29,7 @@ npm run db:gen           # generate server/sql/generated/seed.sql from the datas
 npm run db:schema:local  # create the local (Miniflare) D1 schema
 npm run db:data:local    # load the seed data
 npm run db:test:gen      # regenerate server/sql/generated/test-data.sql (dates relative to today)
-npm run db:test:local    # load the test data (six-month journey, 4 sessions this week)
+npm run db:test:local    # load the test data (six-month journey, 4 recent sessions)
 npm run dev              # Vite (web, :5173) + wrangler dev --local (API, :8787)
 ```
 
@@ -90,9 +90,9 @@ GitHub Pages is static-only, so the API stays on Cloudflare Workers:
 1. Deploy the Worker first (above) and note its URL, e.g. `https://fitness-planner.<your-subdomain>.workers.dev`.
 2. Push the repo to GitHub and add a repository **Variable** named `VITE_API_BASE` set to that Worker URL.
 3. In **Settings → Pages**, set Source to **"GitHub Actions"**.
-4. Push to `main`. The [deploy workflow](.github/workflows/deploy-pages.yml) builds with `VITE_BASE=/<repo-name>/` and `VITE_API_BASE`, then publishes `dist/`.
+4. Push to `main`. The [deploy workflow](.github/workflows/deploy-pages.yml) builds from the domain root (base `/`, as `vite.config.ts` defaults to) with `VITE_API_BASE`, then publishes `dist/`. `public/CNAME` pins the custom domain on every deploy; a project site at `https://<user>.github.io/<repo>/` would instead need `VITE_BASE=/<repo-name>/`.
 
-Cross-origin calls require an exact `CORS_ORIGIN` allowlist on the Worker (no wildcards — browsers send `Origin` without a path), `SESSION_SAME_SITE=None`, and `PUBLIC_API_ORIGIN` set to the Worker URL. Browser calls send credentials and replay the CSRF token from `/api/auth/csrf` in `X-CSRF-Token`. Cross-site cookies are emitted as `SameSite=None; Secure; Partitioned` (CHIPS) so browsers keep them across the GitHub Pages → Worker boundary. **Redeploy the Worker** after changing any of these vars — the Pages workflow only builds the frontend. If a login still returns `CSRF token missing or invalid`, check in DevTools that `fitplan_csrf` is stored and attached to the login request.
+Cross-origin calls require an exact `CORS_ORIGIN` allowlist on the Worker — comma-separated origins, no wildcards, browsers send `Origin` without a path (this repo lists both `https://gotham-citizen.github.io` and `https://fitness-planner.fit`) — plus `SESSION_SAME_SITE=None` and `PUBLIC_API_ORIGIN` set to the Worker URL. Browser calls send credentials and replay the CSRF token from `/api/auth/csrf` in `X-CSRF-Token`. Cross-site cookies are emitted as `SameSite=None; Secure; Partitioned` (CHIPS) so browsers keep them across the GitHub Pages → Worker boundary. **Redeploy the Worker** after changing any of these vars — the Pages workflow only builds the frontend. If a login still returns `CSRF token missing or invalid`, check in DevTools that `fitplan_csrf` is stored and attached to the login request.
 
 ### Build for Production
 
@@ -103,10 +103,10 @@ npm run preview
 
 ## Features
 
-- **1,324-exercise library** — browse body part → target muscle → movements, with looping GIF demos, thumbnails, equipment, target/primary/secondary muscles, and step-by-step instructions
+- **1,325-exercise library** — browse body part → target muscle → movements, with looping GIF demos, thumbnails, equipment, target/primary/secondary muscles, and step-by-step instructions
 - **Search that speaks 中文** — matches English, Chinese, or pinyin (`wo tui` finds 腿部 movements); the search box is IME-safe so pinyin composition never trips it
-- **Preset workouts** — 40+ curated, evidence-based routines (ACSM position-stand loading/sets/rest/frequency) plus generated coverage plans for under-served goal/equipment/focus combinations, grouped by goal (strength, muscle build, slim down, endurance), equipment (gym / dumbbells / bodyweight / bands), and focus body part; shown on Home as "Recommended for you", "Popular", and per-body-part groups, or browsable with goal/equipment/muscle filters
-- **Goals questionnaire** — asked once right after signup (skippable) and refillable from Account → Goals & plan; answers (goal, experience, training days, equipment, focus areas, session length) drive the Home recommendations and can auto-generate a weekly workout plan — one workout list per training day, with prescribed sets/reps shown while you train
+- **Preset workouts** — 147 plans: 41 curated, evidence-based routines (ACSM position-stand loading/sets/rest/frequency) plus 106 generated coverage plans for under-served goal/equipment/focus combinations, grouped by goal (strength, muscle build, slim down, endurance), equipment (gym / dumbbells / bodyweight / bands), and focus body part; browsable in the planner's **Programs** tab with goal/equipment/muscle filters and search
+- **Goals questionnaire** — asked once right after signup (skippable) and refillable from Account → Goals & plan; answers (goal, experience, training days, equipment, focus areas, session length) drive the Programs-tab recommendations and can auto-generate a weekly workout plan — one workout list per training day, with prescribed sets/reps shown while you train
 - **Weekly plan scheduling** — two modes in Account → Schedule: **Fixed** (pick a specific list for each weekday) or **Rotation** (ordered list of workouts + rest days that cycles automatically); the active day's list is surfaced on Home and in the session starter
 - **Equipment browser** — 23 photo cards (one PNG per equipment type in `public/equipment/`, "Other" pinned last) that drill down into that equipment's movements; sort by count, A→Z, or difficulty
 - **Custom exercises** — create, edit, and delete your own movements (name, category, target muscle, equipment); they merge into the library and are scoped to your account; upload custom GIFs (base64-encoded, capped at 1.4 MB raw to fit D1's 2 MB row limit) or paste a GIF URL; instructions can be written in English, Chinese, or Spanish
@@ -120,25 +120,27 @@ npm run preview
 - **Volume comparison fun** — total session volume (Σ reps × kg) mapped to whimsical objects (a toilet → 2× a school bus) shown in the summary and journal
 - **Per-list history** — revisit any past session's summary; delete single sessions or clear a list's history
 - **Training journal** — day-by-day session log with list filters, personal records (card + full page), plus bodyweight weigh-ins, a trend chart, and a target-weight goal
+- **Streak tracking** — a journal streak card and a full page after finishing show consecutive training weeks, total workout days, weekly check-ins and the next milestone
 - **Muscle balance** — trained-vs-untrained muscle map, and **structural balance**: your estimated 1RMs (Epley-style formulas) against bodyweight-relative strength standards, gender-aware
-- **Recovery tracking** — per-target-muscle recovery state computed from your recent sessions, shown on the Workouts page
+- **Recovery tracking** — per-target-muscle recovery, training-fatigue and retained-strength state computed from your recent sessions, shown on the Workouts page
 - **Recent muscles** — recently viewed/trained targets resurface in the library's Recent tab, with "not explored yet" markers
 - **Bodyweight tracking** — weigh-ins with trend chart, target weight goal, and unit toggle (kg/lbs); the latest weigh-in mirrors to your profile
 - **Friends** — look someone up by email or friend code, send and answer requests, remove friends, and add a training partner in person with an invite link or a QR code (`qrcode` to generate, `jsqr` to scan from the camera or a picked image); pending requests and new invitations land live on the header badge
 - **PK duels** — challenge a friend, propose and counter-propose the exercises, ready up, train, then compare; scores are computed **server-side** from your logged sets against rank benchmarks, so a client cannot report a result it did not earn ([`docs/pk-scoring.md`](docs/pk-scoring.md))
 - **Points shop** — earn points from training (20 for the first session of the day, 5 per personal record, 1 for opening the shop) and spend them on throwable items (egg 2, tomato 3, cabbage 5, rose 5); every change is an append-only row in `point_events`
 - **Throwing** — send 1–10 of a redeemed item at an accepted friend; the projectile flies across the app, bursts on impact, and waits in their inbox until they open it — only the card being redeemed goes busy
+- **Meme mode** — optional cat/dog reaction pages after workouts and rank-ups, chosen at signup or in Account → Preferences; with it off, missed days show a text-only reminder
 - **Realtime updates** — a Durable Object room plus short-lived websocket tickets push friend requests, PK invitations and progress, throws and balance changes to both sides without polling
-- **Trilingual, themed, responsive** — English / 中文 / Español UI (browser detection, overridable per account), with curated Spanish names for the exercise catalog and localized preset workouts; six themes (Azure, Ember, Forest, Violet, Rose, Night Iron) and a mobile tab-bar layout
+- **Trilingual, themed, responsive** — English / 中文 / Español UI (browser detection, overridable per account), with curated Spanish names for the exercise catalog and localized preset workouts; six themes (Azure, Ember, Forest, Violet, Rose, Sakura Fields) and a mobile tab-bar layout
 - **Zero tracking, locally bundled media** — no third-party trackers or external media CDN for the seed library; every GIF, thumbnail, and equipment photo is bundled locally (custom exercises may optionally reference a pasted GIF URL, decoded to a cover via `/api/gif-cover`)
 
 ## How It Works
 
-1. The exercise library loads a slim catalog from the API (`/api/exercises`) — 1,324 movements from the [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) with GIFs and thumbnails bundled locally in `public/`; full details load on demand from `/api/exercises/:id`.
+1. The exercise library loads a slim catalog from the API (`/api/exercises`) — 1,325 movements from the [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) with GIFs and thumbnails bundled locally in `public/`; full details load on demand from `/api/exercises/:id`.
 2. Guests browse freely (the endpoint uses optional auth); signing in unlocks custom exercises, workout lists, and logging.
 3. A live session is created from a list (`POST /api/workoutlists/:id/sessions`); every set is persisted individually as you log it, so the session survives reloads and can be edited mid-workout.
 4. Finishing (`PUT /api/sessions/:id/complete`) validates sets, stores the summary, and feeds the journal, history, recovery, balance, and rank features — all computed client-side from your session history.
-5. One Express app (`server/app.js`) runs both as a Cloudflare Worker (via `server/worker.js` + D1) and locally (via `wrangler dev --local` + Miniflare D1) — a single code path for both.
+5. One Express app (`server/app.ts`) runs both as a Cloudflare Worker (via `server/worker.ts` + D1) and locally (via `wrangler dev --local` + Miniflare D1) — a single code path for both.
 
 ### API reference
 
@@ -146,12 +148,12 @@ npm run preview
 | --- | --- | --- |
 | GET | `/api/health` | Liveness check |
 | GET | `/api/auth/csrf` | Issue the CSRF cookie/token (call before login or any write) |
-| POST | `/api/auth/signup` | Create account `{ email, password, name, gender..., language..., questionnaire... }` — language is `en`/`zh`/`es`; questionnaire answers can be saved during signup |
+| POST | `/api/auth/signup` | Create account `{ email, password, name, gender..., language..., memeMode..., questionnaire... }` — language is `en`/`zh`/`es`, memeMode is `off`/`cat`/`dog`/`both`; questionnaire answers can be saved during signup |
 | POST | `/api/auth/login` | Log in `{ email, password }`; session is set as an HttpOnly cookie |
 | POST | `/api/auth/logout` | Revoke the session server-side and clear cookies |
 | GET | `/api/auth/me` | Current user (includes `questionnaire` answers) |
-| PUT | `/api/auth/questionnaire` | Save goal questionnaire answers `{ answers: { goal, experience, daysPerWeek, equipment, focus..., sessionMinutes... } }` |
-| PUT | `/api/auth/profile` | Update `{ email..., name..., gender..., bodyweight..., bodyweightUnit..., unit..., effortScale..., timerSound..., timerPlaySound..., timerVibrate..., timerFlash..., showMuscleBubbles..., language..., schedule..., plan... }` |
+| PUT | `/api/auth/questionnaire` | Save goal questionnaire answers `{ answers: { goal, experience, scheduleMode, daysPerWeek, workoutDays, restDays, equipment, focus..., sessionMinutes... } }` |
+| PUT | `/api/auth/profile` | Update `{ email..., name..., gender..., bodyweight..., bodyweightUnit..., unit..., effortScale..., timerSound..., timerPlaySound..., timerVibrate..., timerFlash..., showMuscleBubbles..., memeMode..., theme..., language..., schedule..., plan... }` |
 | DELETE | `/api/auth/me` | Delete account |
 | GET | `/api/exercises` | Slim exercise list (guests get the seed library; authed users also get their custom ones) — load full detail via `/api/exercises/:id` |
 | POST | `/api/exercises` | Create a custom exercise `{ name, category, target, equipment..., gifUrl..., instructions..., instructionSteps..., instructionsLang... }` |
@@ -213,16 +215,17 @@ npm run preview
 
 - **React 19** — UI components and hooks
 - **Vite** — dev server, proxy, and build tooling
-- **i18next + react-i18next** — full i18n (`en`/`zh`/`es`) with browser detection and per-account language; translations live in `src/utils/locales/{en,zh,es}/translation.js`
+- **TypeScript** — the client and the server's API are `.ts`/`.tsx` under `strict` (including `noImplicitAny`), checked by `npm run typecheck` in CI; app, Vite config and `server/`+`shared/` each have their own tsconfig, and every module under `src/`, `shared/` and `server/` is TypeScript
+- **i18next + react-i18next** — full i18n (`en`/`zh`/`es`) with browser detection and per-account language; translations live in `src/utils/locales/{en,zh,es}/` (namespaced files merged by `translation.ts`)
 - **pinyin-pro** — pinyin romanization so Chinese search also matches typed pinyin
 - **qrcode + jsqr** — friend invite QR codes, and scanning them from the camera or a picked image
-- **Atomic component architecture** — `src/components/` is layered atoms → molecules → organisms → templates, each with a barrel `index.js`
-- **Plain CSS** — co-located component stylesheets plus global theme variables in `src/index.css`
+- **Atomic component architecture** — `src/components/` is layered atoms → molecules → organisms → templates, each with a barrel `index.ts`
+- **Plain CSS** — co-located component stylesheets plus global tokens/themes in `src/styles/` (loaded through the `src/index.css` cascade)
 - **ESLint flat config** — import sorting, React hooks, refresh, and simple-import-sort rules
 
 ### Backend / Infrastructure
 
-- **Express 5** — API routes, mounted on Cloudflare Workers (`nodejs_compat`) via `server/worker.js`
+- **Express 5** — API routes, mounted on Cloudflare Workers (`nodejs_compat`) via `server/worker.ts`
 - **Cloudflare D1** (SQLite) — exercises, custom exercises, users, workout lists, sessions, sets, weigh-ins, friendships, PK matches, throws and the points ledger (`server/sql/schema.sql`, migrations in `server/sql/migrations/`)
 - **jose** — JWT signing/verification (HS256) with the secret held server-side
 - **Web Crypto PBKDF2** — password hashing (100k iterations, SHA-256, per-user salt)
@@ -237,7 +240,7 @@ npm run preview
 
 ```
 ├── index.html                       # HTML shell
-├── vite.config.js                   # Vite config (/api dev proxy, VITE_BASE)
+├── vite.config.ts                   # Vite config (/api dev proxy, VITE_BASE)
 ├── eslint.config.js                 # ESLint flat config
 ├── .env.example                     # Template for the optional .env values
 ├── docs/
@@ -245,48 +248,60 @@ npm run preview
 ├── .github/workflows/
 │   └── deploy-pages.yml             # GitHub Actions: build + deploy to Pages
 ├── public/                          # Static media served as-is
-│   ├── images/                      # 1,324 exercise thumbnails
-│   ├── videos/                      # 1,324 exercise GIF demos
+│   ├── images/                      # 1,325 exercise thumbnails
+│   ├── videos/                      # 1,325 exercise GIF demos
 │   ├── equipment/                   # Equipment card photos (<slug>.png, 23 cards)
-│   ├── comparisons/                 # Volume-comparison pictures (<slug>.<ext>, 14 rungs)
+│   ├── comparisons/                 # Volume/calorie comparison pictures (<slug>.<ext>, 28 rungs)
 │   ├── icons.svg                    # Inline SVG sprite for UI icons
 │   └── favicon.svg
 ├── media/                           # README demo assets (demo.gif / demo.png / demo.mp4)
 ├── scripts/
 │   ├── download-assets.mjs          # Fetch dataset + media into public/ and server/data/
 │   ├── generate-seed.mjs            # Emit server/sql/generated/seed.sql (adds pinyin, zh + es names, difficulty)
-│   └── generate-test-data.mjs       # Emit server/sql/generated/test-data.sql (generated, gitignored)
+│   ├── generate-test-data.mjs       # Emit server/sql/generated/test-data.sql (generated, gitignored)
+│   └── create-permanent-test-data.mjs # Turn that fixture into a remote QA account (perm-* ids, no DELETEs)
 ├── shared/                          # Modules imported by BOTH client and server
-│   ├── normalize.js                 # Effort-scale / language / unit normalization
-│   ├── equipment.js                 # Equipment slugs/cards shared by client and server
-│   └── setRules.js                  # Set validity rules (weight-but-no-reps etc.)
+│   ├── normalize.ts                 # Effort-scale / language / unit normalization
+│   ├── equipment.ts                 # Equipment slugs/cards shared by client and server
+│   ├── setRules.ts                  # Set validity rules (weight-but-no-reps etc.)
+│   ├── calories.ts                  # Calorie estimate shared by summary and journal
+│   └── types.ts                     # Types shared across the client/server boundary
 ├── server/
-│   ├── app.js                       # Express app: CORS, auth, all API routes
-│   ├── worker.js                    # Cloudflare Workers entry point
-│   ├── db.js                        # D1 repository (users, exercises, lists, sessions, weigh-ins, friends, PK, throws, points)
-│   ├── realtime.js                  # RealtimeRoom Durable Object + websocket ticket upgrade
-│   ├── pkScoring.js                 # Server-side PK scoring against rank benchmarks
-│   ├── email.js                     # Resend client for the monthly report
-│   ├── reporting.js                 # Monthly report aggregation + monthly_report_log dedupe
-│   ├── auth.js                      # PBKDF2 hashing + JWT create/verify (jose)
-│   ├── authMiddleware.js            # requireAuth / optionalAuth guards
-│   ├── validate.js                  # Email / gender / number validation
+│   ├── app.ts                       # Express app: CORS, auth, all API routes
+│   ├── worker.ts                    # Cloudflare Workers entry point
+│   ├── db.ts                        # D1 repository (users, exercises, lists, sessions, weigh-ins, friends, PK, throws, points)
+│   ├── realtime.ts                  # RealtimeRoom Durable Object + websocket ticket upgrade
+│   ├── pkScoring.ts                 # Server-side PK scoring against rank benchmarks
+│   ├── email.ts                     # Resend client for the monthly report
+│   ├── reporting.ts                 # Monthly report aggregation + monthly_report_log dedupe
+│   ├── auth.ts                      # PBKDF2 hashing + JWT create/verify (jose)
+│   ├── authMiddleware.ts            # requireAuth / optionalAuth guards
+│   ├── cookies.ts                   # Cookie parsing/serialization + CSRF cookie policy
+│   ├── ssrf.ts                      # GIF-cover fetch allowlist + redirect revalidation
+│   ├── validate.ts                  # Email / gender / number validation
 │   ├── curated/                     # Tracked curated localized names (exercise-names-es.json)
 │   ├── sql/
 │   │   ├── schema.sql               # D1 schema (destructive reset — fresh databases only)
 │   │   ├── migrations/              # 0001_pk_throw.sql + 0002_points_shop.sql for existing databases
-│   │   └── generated/               # Generated seed.sql + test-data.sql (gitignored)
+│   │   └── generated/               # Generated seed.sql + test-data.sql + permanent-test-data.sql (gitignored)
 │   ├── wrangler.jsonc               # Worker config (assets, D1 binding, nodejs_compat)
 │   ├── .dev.vars                    # Local secrets (gitignored) — JWT_SECRET
 │   └── data/                        # Generated dataset + Chinese names (gitignored)
 └── src/
-    ├── main.jsx                     # React mount point
-    ├── index.css                    # Global styles + theme variables
-    ├── styles/                      # Shared stylesheets (wheel-sheet.css for the day/rest wheels)
+    ├── main.tsx                     # React mount point
+    ├── index.css                    # Global stylesheet: imports the styles/ cascade in order
+    ├── styles/                      # base, tokens, themes, typography, gestures, overlays, utilities (wheel-sheet.css)
     ├── app/                         # Thin page shells — one folder per view
-    │   ├── App.jsx                  # Root state machine: auth, lists, sessions, navigation
-    │   ├── HomePage/                # Landing dashboard + search entry + schedule surfacing
-    │   ├── PlannerPage/             # Library browser (hierarchy / search / equipment)
+    │   ├── App.tsx                  # Composition root: shell layout + loading gate
+    │   ├── AppView/                 # View key → renderer map (appViewProps + viewRenderers)
+    │   ├── AppOverlays.tsx          # Overlays (dialogs, toasts, throw effects) split out of App
+    │   ├── appViews.ts              # View metadata: depths, per-view flags and tab mapping
+    │   ├── useAppRuntime.ts         # State/data orchestration (auth, catalog, lists, sessions, social)
+    │   ├── useAppFlows.ts           # Session/social flows, leave guard and PK
+    │   ├── useAppRouting.ts         # View stack, swipe tabs and page transitions
+    │   ├── HomePage/                # Today card (schedule) + search entry + inactivity nudge
+    │   ├── PlannerPage/             # Exercises browser + Programs tab (hierarchy / search / equipment);
+    │   │                            #   PlannerMain / PlannerToolbar / PlannerModeTabs + plannerFilters
     │   ├── WorkoutsPage/            # Workout lists + recovery panel
     │   ├── SessionPage/             # Live workout logging
     │   ├── SummaryPage/             # Post-session summary (ranks, previous bests, volume comparison)
@@ -294,6 +309,7 @@ npm run preview
     │   ├── WorkoutHistoryPage/      # All-sessions history view
     │   ├── JournalPage/             # Day-by-day journal + bodyweight card
     │   ├── PersonalRecordsPage/     # Full personal-records page
+    │   ├── StreakPage/              # Streak detail (post-workout or from the journal)
     │   ├── BalancePage/             # Muscle balance + structural balance
     │   ├── PlanSchedulePage/        # Weekly plan schedule editor
     │   ├── AccountPage/             # Profile settings (questionnaire, schedule, timer alerts)
@@ -307,72 +323,95 @@ npm run preview
     │   └── PointsShopPage/          # Points balance, shop and throw inventory
     ├── components/
     │   ├── atoms/                   # Single-purpose UI (Button, TextInput, LineChart,
-    │   │                            #   EquipmentImage, ThemeToggle, SegmentedToggle, SegSelection, PagePush, Toast, …)
+    │   │                            #   EquipmentImage, MemeMedia, SegmentedToggle, SegSelection, PagePush, Toast, …)
     │   ├── molecules/               # Atom combos (SearchBar, RestTimer, ExerciseBrowser,
     │   │                            #   CustomExerciseForm, MuscleBodyMap, WeighInsModal, QrScanner,
     │   │                            #   FriendRow, ThrowItemButtons, …)
     │   ├── organisms/               # Full views (ExerciseLibrary, MovementDetail,
     │   │                            #   WorkoutSessionView, StructuralBalance, RecoveryPanel,
-    │   │                            #   FriendsView, PkMatchView, PointsShopView, ThrowHitOverlay, …)
+    │   │                            #   FriendsView, PkMatchView, PointsShopView, ThrowHitOverlay,
+    │   │                            #   ProgramsView, StreakView, MemeView, AllExercisesView,
+    │   │                            #   AccountView + Account*Card/AccountPickers/useAccountEditor,
+    │   │                            #   AuthView + SignupSteps/useSignupForm/authSignupConfig, …)
     │   └── templates/               # Page shells (AppShell, AuthTemplate, PlannerTemplate, …)
     ├── hooks/                       # Reusable hooks (drawer, drag reorder, scroll memory, friends,
     │                                #   PK, realtime rooms, throws, in-view count-up, …)
     ├── lib/                         # Domain logic (pure modules, unit-testable)
-    │   ├── api.js                   # API client (fetch + cookie session + CSRF token + same-origin or VITE_API_BASE)
-    │   ├── muscles.js               # Hierarchy builders, search (en/zh/pinyin), media URLs
-    │   ├── exerciseIds.js           # Preset exercise-name → catalog id mapping
-    │   ├── planGenerator.js         # Questionnaire answers -> weekly plan (one list per day)
+    │   ├── index.ts                 # Barrel: one import surface for client services and domain helpers
+    │   ├── api/                     # API client split by resource (client/auth/exercises/workouts/social)
+    │   ├── muscles.ts               # Hierarchy builders, search (en/zh/pinyin), media URLs
+    │   ├── search.ts                # Typo-tolerant matching for Latin-script exercise search
+    │   ├── exerciseIds.ts           # Preset exercise-name → catalog id mapping
+    │   ├── planGenerator.ts         # Questionnaire answers -> weekly plan (one list per day)
     │   ├── presets/                 # Preset workouts: curated + generated coverage plans:
-    │   │                            #   goals.js, bodyParts.js, localize.js, coverage.js,
-    │   │                            #   strength.js, build.js, slim.js, endurance.js, focus.js,
-    │   │                            #   index.js (resolution, grouping, localization, payloads)
-    │   ├── equipmentGroups.js       # Canonical equipment grouping (23 cards, "Other" bucket)
-    │   ├── throwItems.js            # Throw catalogue + per-throw limits (same rules as the server)
-    │   ├── morph.js                 # Shared-element morph helpers for page transitions
-    │   ├── effort.js                # RIR/RPE conversion + effort statistics
-    │   ├── ranks.js                 # Iron→Challenger rank tables (StrengthLevel-calibrated)
-    │   ├── onerm.js                 # Estimated 1RM formulas (Epley, Brzycki, etc.)
-    │   ├── personalRecords.js       # PR detection + history
-    │   ├── structuralBalance.js     # Strength standards vs bodyweight (gender-aware)
-    │   ├── structuralBalanceTemplates.js # Workout templates for structural balance
-    │   ├── recovery.js              # Per-muscle recovery computation
-    │   ├── bodyweight.js            # Bodyweight conversion + profile helpers
-    │   ├── bodyweightChart.js       # Weigh-in trend chart data
-    │   ├── summary.js               # Session summary aggregation + volume comparison
-    │   ├── journal.js               # Journal day keys + session grouping
-    │   ├── timerAlert.js            # Timer sounds (beep/chime/bell), vibrate, flash
-    │   ├── schedule.js              # Weekly plan schedule (fixed/rotation) normalization
-    │   ├── dates.js                 # Date helpers (week boundaries, formatting)
-    │   ├── timeWindow.js            # Recent-window helpers (recovery / stats)
-    │   ├── muscleMap.js             # Shared muscle → body-part map
-    │   ├── units.js                 # kg/lbs conversion
-    │   ├── storage.js               # localStorage helpers (theme, language, recent)
-    │   ├── recent.js                # Recently viewed/trained muscle tracking
-    │   ├── setValidation.js         # Client-side set rules (mirrors server)
-    │   ├── format.js                # Number/date formatting
-    │   └── validation.js            # Client-side form validation
+    │   │                            #   goals.ts, bodyParts.ts, localize.ts, coverage.ts,
+    │   │                            #   strength.ts, build.ts, slim.ts, endurance.ts, focus.ts,
+    │   │                            #   index.ts (resolution, grouping, localization, payloads)
+    │   ├── equipmentGroups.ts       # Canonical equipment grouping (23 cards, "Other" bucket)
+    │   ├── throwItems.ts            # Throw catalogue + per-throw limits (same rules as the server)
+    │   ├── memes.ts                 # Meme-mode catalog and reaction builders
+    │   ├── morph.ts                 # Shared-element morph helpers for page transitions
+    │   ├── effort.ts                # RIR/RPE conversion + effort statistics
+    │   ├── ranks.ts                 # Iron→Challenger rank tables (StrengthLevel-calibrated)
+    │   ├── onerm.ts                 # Estimated 1RM formulas (Epley, Brzycki, etc.)
+    │   ├── personalRecords.ts       # PR detection + history
+    │   ├── structuralBalance.ts     # Strength standards vs bodyweight (gender-aware)
+    │   ├── structuralBalanceTemplates.ts # Workout templates for structural balance
+    │   ├── recovery.ts              # Entry point for recovery, fatigue and retained strength
+    │   ├── recoveryCompute.ts       # Shared session → per-muscle tonnage/stimulus helpers
+    │   ├── recoveryMetrics.ts       # Decay constants, shade bands and human labels
+    │   ├── fatigue.ts               # Per-muscle training fatigue (36h half-life model)
+    │   ├── strength.ts              # Retained per-muscle strength + trained-ness
+    │   ├── bodyweight.ts            # Bodyweight conversion + profile helpers
+    │   ├── bodyweightChart.ts       # Weigh-in trend chart data
+    │   ├── summary.ts               # Session summary aggregation + volume comparison
+    │   ├── calories.ts              # Workout calorie estimate + food comparison ladder
+    │   ├── journal.ts               # Journal day keys + session grouping
+    │   ├── timerAlert.ts            # Timer sounds (beep/chime/bell), vibrate, flash
+    │   ├── schedule.ts              # Weekly plan schedule (fixed/rotation) normalization
+    │   ├── dates.ts                 # Date helpers (week boundaries, formatting)
+    │   ├── timeWindow.ts            # Recent-window helpers (recovery / stats)
+    │   ├── muscleMap.ts             # Shared muscle → body-part map
+    │   ├── body-paths.ts            # Body-path regions (front/back) behind the muscle body map
+    │   ├── units.ts                 # kg/lbs conversion
+    │   ├── storage.ts               # localStorage helpers (theme, language, recent)
+    │   ├── recent.ts                # Recently viewed/trained muscle tracking
+    │   ├── streakFacts.ts           # Fun facts tied to total workout days
+    │   └── setValidation.ts         # Client-side set rules (mirrors server)
+    ├── types/                       # Shared domain types
+    │   ├── user.ts                  # Signed-in profile shape
+    │   ├── social.ts                # Friend/lookup profile shapes
+    │   ├── points.ts                # Points balance + shop types
+    │   ├── throw.ts                 # Thrown-item types
+    │   ├── workout.ts               # Session, WorkoutList, weigh-in and summary types
+    │   ├── exercise.ts              # Exercise catalogue entry used across views
+    │   ├── pk.ts                    # PK match, proposal and scoring types
+    │   ├── i18next.d.ts             # Typed translation keys for react-i18next
+    │   ├── css-vars.d.ts            # Typed CSS custom properties (--swipe-p, …)
+    │   └── qrcode.d.ts              # Types for the `qrcode` package
     └── utils/
-        ├── i18n.js                  # i18next setup (en/zh/es) + language persistence
-        ├── locale.js                # App language → Intl locale mapping
-        ├── themes.js                # Theme tokens
-        ├── spring.js                # Spring/lerp helpers for the motion layer
-        ├── friendInvite.js          # Invite link + friend-code payload helpers
-        ├── throwBurst.js            # Impact burst for thrown items
-        ├── throwFlight.js           # Projectile flight path for thrown items
-        ├── format.js                # Number/date formatting
-        ├── validation.js            # Client-side form validation
+        ├── i18n.ts                  # i18next setup (en/zh/es) + language persistence
+        ├── locale.ts                # App language → Intl locale mapping
+        ├── themes.ts                # Theme tokens
+        ├── spring.ts                # Spring/lerp helpers for the motion layer
+        ├── swipeMotion.ts           # Swipe-surface painting + wheel-gesture helpers
+        ├── friendInvite.ts          # Invite link + friend-code payload helpers
+        ├── throwBurst.ts            # Impact burst for thrown items
+        ├── throwFlight.ts           # Projectile flight path for thrown items
+        ├── format.ts                # Number/date formatting
+        ├── validation.ts            # Client-side form validation
         └── locales/
-            ├── en/translation.js    # English UI strings + muscle/equipment dictionary
-            ├── zh/translation.js    # Chinese UI strings + muscle/equipment dictionary
-            └── es/translation.js    # Spanish UI strings + muscle/equipment dictionary
+            ├── en/                  # core, account, social, training, progress, library + translation.ts merge
+            ├── zh/                  # same namespace files, including the muscle/equipment dictionary
+            └── es/
 ```
 
 ### Architecture conventions
 
-**Routes (`src/app/`)** — thin one-view compositions of templates and organisms. The root state machine and all data orchestration live in `src/app/App.jsx`; routes do not fetch route-specific data or define new UI primitives. No raw `.primary-button` / `.ghost-button` / `.nav-button` / `.text-input` markup outside the shared atoms (enforced by ESLint). Each folder above maps to a view:
+**Routes (`src/app/`)** — thin one-view compositions of templates and organisms. `App.tsx` is the composition root; state/data orchestration lives in `useAppRuntime`, session/social/routing flows in `useAppFlows` and `useAppRouting`, overlays in `AppOverlays.tsx`, and the view → renderer map in `AppView/`; routes do not fetch route-specific data or define new UI primitives. No raw `.primary-button` / `.ghost-button` / `.nav-button` / `.text-input` markup outside the shared atoms (enforced by ESLint). Each folder above maps to a view:
 
 - `HomePage` — welcome + search entry and schedule surfacing.
-- `PlannerPage` — search / target / category / A–Z browser + library sidebar.
+- `PlannerPage` — search / target / category / A–Z browser + library sidebar, plus the Programs preset tab.
 - `WorkoutsPage` — workout lists + recovery sidebar.
 - `SessionPage` — active session logger (+ legacy library rail).
 - `SummaryPage` — `summary` and `history-summary` modes.
@@ -380,13 +419,17 @@ npm run preview
 - `WorkoutHistoryPage` — all-sessions history view.
 - `JournalPage` — journal calendar + bodyweight/effort cards.
 - `PersonalRecordsPage` — full personal-records page.
+- `StreakPage` — streak weeks/days detail, after a workout or from the journal.
 - `BalancePage` — `balance` and `structural-balance` modes.
 - `PlanSchedulePage` — weekly plan schedule editor.
 - `AccountPage` — account settings (questionnaire, schedule, timer alerts).
 - `TimerAlertsPage` — timer alert settings.
 - `AuthPage` — login / signup gate (with onboarding questionnaire).
+- `FriendsPage` / `AddFriendPage` — friends, requests, PK invitations, throw inbox and add-a-friend flow.
+- `PkPage` / `PkHistoryPage` / `PkResultPage` — match proposals and progress, history, server-scored result.
+- `PointsShopPage` — points balance, shop and throw inventory.
 
-**Templates (`src/components/templates/`)** — page shells / layout scaffolds with slots via props and children; they must not fetch route-specific data. Each layer exposes a barrel `index.js`.
+**Templates (`src/components/templates/`)** — page shells / layout scaffolds with slots via props and children; they must not fetch route-specific data. Each layer exposes a barrel `index.ts`.
 
 - `AppShell` — root shell: header, body, tab bar, overlays, error toast; owns `geometric.css`.
 - `PlannerTemplate` — banner + main + library sidebar.
@@ -400,8 +443,8 @@ Dependency direction is one-way: templates → organisms → molecules → atoms
 
 All spatial values live in `src/index.css` (`:root`); components consume them via co-located stylesheets and never write bare `px` spacing values.
 
-- **Scale** — 8pt base with 4px half-steps (`--space-0p5` … `--space-24`), plus semantic aliases `--gap-xs…xl` and `--padding-xs…lg`.
-- **Grid** — 4 / 8 / 12 columns at mobile / tablet / desktop, `--grid-gutter: 24px`; `.container` and `.grid` utilities cap at 1200px / 1440px with 16 / 32 / 48px side margins.
+- **Scale** — 8pt base with the 4px micro-step (`--space-1` … `--space-24`), plus semantic aliases `--gap-xs…xl` and `--padding-xs…lg`.
+- **Container** — `AppShell` applies `--container-padding-mobile/tablet/desktop` to the page frame, so side margins are 16px mobile, 32px tablet and 48px desktop; wide screens cap the reading column at `--container-max-wide` (1440px). Sections lay out with flex/grid and `--grid-gutter: 24px`.
 - **Responsive** — mobile-first `min-width` overrides with paired `-1px` upper bounds at 360/480/640/768/900/1024/1280/1440/1536px; components reused at several widths prefer container queries.
 - **Rhythm** — `clamp()` type with unitless line-heights, long prose capped at `65ch`, and internal component padding kept ≤ the gap between siblings.
 - **Stacking** — named `--z-*` tokens only (header 20, tab bar 30, FAB 40, modal 50, panel 60, toast 9999, …).
@@ -416,23 +459,24 @@ The UI follows your browser's language on first visit, remembers your choice (`l
 | 中文 | browser starts with `zh`, or profile setting | Chinese characters + typed pinyin (`pinyin-pro`) |
 | Español | browser starts with `es`, or profile setting | English text (Spanish catalog names are display-only) |
 
-Supported UI languages are declared once in `SUPPORTED_LANGUAGES` / `normalizeLanguage` in `src/utils/i18n.js`; the server accepts them at signup and in profile updates. To add a new language: add a translation file under `src/utils/locales/<lang>/translation.js` (including the `muscles.*` taxonomy dictionary used for body-part/equipment names), register it in `src/utils/i18n.js`, extend the language mapping in `src/utils/locale.js`, and accept the new value in the server's signup and profile update handlers. Pinyin matching is Chinese-only and can be skipped.
+Supported UI languages are declared once in `SUPPORTED_LANGUAGES` / `normalizeLanguage` in `src/utils/i18n.ts`; the server accepts them at signup and in profile updates. To add a new language: add a namespace set under `src/utils/locales/<lang>/` merged by `translation.ts` (including the `muscles.*` taxonomy dictionary used for body-part/equipment names), register it in `src/utils/i18n.ts`, extend the language mapping in `src/utils/locale.ts`, and accept the new value in the server's signup and profile update handlers. Pinyin matching is Chinese-only and can be skipped.
 
 ## Development Workflow
 
 ### Data Pipeline
 
-1. **`npm run fetch:data`** — Downloads `exercises.json` from the upstream dataset and all 1,324 GIFs + thumbnails into `public/videos/` and `public/images/` (mirroring the dataset's relative paths). Also saves the JSON to `server/data/exercises.json`.
+1. **`npm run fetch:data`** — Downloads `exercises.json` from the upstream dataset and all 1,325 GIFs + thumbnails into `public/videos/` and `public/images/` (mirroring the dataset's relative paths). Also saves the JSON to `server/data/exercises.json`.
 2. **`npm run db:gen`** — Reads the local JSON, merges curated Chinese names from `server/data/exercise-names-zh.json` and Spanish names from `server/curated/exercise-names-es.json`, computes pinyin + initials via `pinyin-pro`, assigns deterministic difficulty bands (1–3), and emits `server/sql/generated/seed.sql` with `INSERT` statements for the `exercises` table.
 3. **`npm run db:schema:local`** — Applies the D1 schema to the local Miniflare database (destructive).
 4. **`npm run db:data:local`** — Loads the seed data.
-5. **`npm run db:test:gen`** — Generates deterministic test fixtures (`server/sql/generated/test-data.sql`, gitignored) with a test user, 3 workout lists, 26 sessions over six months (22 weekly + 4 in the current week), 26 weigh-ins trending toward the 68 kg goal, and questionnaire/rotation-schedule data. The script **asserts** coverage before writing:
+5. **`npm run db:test:gen`** — Generates deterministic test fixtures (`server/sql/generated/test-data.sql`, gitignored) with a test user, 3 workout lists, 26 sessions over six months (22 across the timeline + 4 recent), 26 weigh-ins trending toward the 68 kg goal, and questionnaire/rotation-schedule data. The script **asserts** coverage before writing:
    - The 15 milestone sessions hit every comparison rung in order, ending at 2× a school bus (kg and lbs ladders in agreement)
    - Full rank ladder coverage (Iron → Challenger + Unranked) on female tables
    - Per-block effort design (unrated, legacy hard, easy bias, full spread with RPE)
    - Monotonic volume and per-exercise weight progression (new-best badges always fire)
-   - Recent sessions inside the current Sunday-start week and never in the future
+   - Recent sessions 6–9 local days old (so the inactivity nudge fires) and never in the future
 6. **`npm run db:test:local`** — Applies the test fixtures (idempotent: deletes and re-inserts test-prefixed rows).
+7. **`npm run db:permanent:gen`** — Rewrites that fixture as `server/sql/generated/permanent-test-data.sql` (ids re-prefixed `perm-`, source `DELETE`s dropped) and keeps one permanent QA account for a remote D1; apply it with `npm run db:permanent:remote` (login `permanent-test@example.com` / `123456`).
 
    Generated SQL is never committed: run `npm run db:gen` and `npm run db:test:gen` before loading it. `npm run db:schema:local/remote` is destructive — it drops every table and reapplies `server/sql/schema.sql`. Use it only for local Miniflare or a brand-new remote D1; never rerun it against a remote database that has users. Existing databases pick up new columns at runtime, and schema changes such as the `es` language value are applied by migration rather than a destructive reset.
 
@@ -445,7 +489,10 @@ Supported UI languages are declared once in `SUPPORTED_LANGUAGES` / `normalizeLa
 | `npm run dev:api` | wrangler dev --local only (`:8787`) |
 | `npm run build` | Production build to `dist/` |
 | `npm run preview` | Preview the built output |
+| `npm run typecheck` | `tsc --noEmit` for the app, the Vite config, and the server + shared projects (`typecheck:app` / `typecheck:server` narrow it) |
 | `npm run lint` | ESLint on the whole project |
+| `npm run db:test:gen` / `db:test:local` | Regenerate / apply the local six-month test fixture |
+| `npm run db:permanent:gen` / `db:permanent:remote` | Regenerate / apply the permanent QA account on a remote D1 |
 
 ### Test Account
 
@@ -454,7 +501,7 @@ After running `npm run db:test:local`, log in with:
 - **Email:** `123456@gmail.com`
 - **Password:** `123456`
 
-This account has questionnaire answers (goal: build, experience: intermediate, 3 days/week, gym, 60 min), a push/pull/legs rotation schedule, and 26 sessions across six months covering every rank tier and comparison rung.
+This account has questionnaire answers (goal: build, experience: intermediate, 3 days/week, gym, 60 min), a push/pull/legs rotation schedule, and 26 sessions across six months covering every rank tier and comparison rung. For a persistent copy on a remote D1, `npm run db:permanent:gen` + `npm run db:permanent:remote` create `permanent-test@example.com` / `123456` with the same data.
 
 ## Database Schema
 
@@ -462,7 +509,7 @@ Key tables (see `server/sql/schema.sql` for full DDL):
 
 | Table | Purpose |
 | --- | --- |
-| `users` | Identity + preferences (questionnaire, schedule, bodyweight, effort scale, timer alerts, language) |
+| `users` | Identity + preferences (questionnaire, schedule, bodyweight, effort scale, timer alerts, language) plus the per-user `friend_code` used by email and QR lookup |
 | `exercises` | Shared seed library (`user_id` NULL) + per-user custom exercises; includes zh/es display names, pinyin/initials for search, difficulty band, and optional pasted `gif_url` |
 | `exercise_media` | Base64-encoded custom GIFs (capped at 1.4 MB raw) |
 | `workout_lists` | Named lists per user; unique name per user (case-insensitive) |
@@ -470,7 +517,7 @@ Key tables (see `server/sql/schema.sql` for full DDL):
 | `workout_sessions` | Completed sessions (snapshot of list name + bodyweight at training time) |
 | `workout_session_sets` | Individual sets with reps, weight, unit, RIR, effort_scale |
 | `bodyweight_log` | Weigh-in history with unit and timestamp |
-| `friendships` | Friend links: `pending` requests (requester → addressee) and `accepted` pairs, plus the per-user `friend_code` used by email and QR lookup |
+| `friendships` | Friend links: `pending` requests (requester → addressee) and `accepted` pairs |
 | `monthly_report_log` | One row per user per report month, so a retried cron never emails the same month twice |
 | `pk_matches` | A PK between two friends: status, chosen exercises, stored result `{ winnerId, reason }`, timings |
 | `pk_participants` | Match membership, ready/finish state and each side's submitted session |
@@ -485,7 +532,7 @@ Indexes support common query patterns: exercises by category/target/user, workou
 
 ## Security Note
 
-Passwords never leave the server in plain form — they are hashed with Web Crypto PBKDF2 (100k iterations, SHA-256, 16-byte per-user salt) in `server/auth.js`. Session JWTs (signed with a server-side `JWT_SECRET`) are delivered in an `HttpOnly; Secure; SameSite` cookie — never in `localStorage`; writes replay a CSRF token, and logout bumps the user's token version so stolen cookies are revoked server-side. Set `CORS_ORIGIN` to exact origin(s) (`*` is never allowed), `PUBLIC_API_ORIGIN` for trusted media URLs, and `GIF_COVER_HOSTS` for allowed cover hosts. Same-origin deploys (Cloudflare Pages) use `SameSite=Lax`; cross-site frontends need `SESSION_SAME_SITE=None` plus an exact CORS allowlist and receive `Secure; Partitioned` cookies so third-party-cookie blocking does not drop the session. The Worker emits `nosniff` / `no-referrer` / frame-denial headers; the frontend ships a CSP, self-hosted fonts, and no production `console` output. `/api/gif-cover` fetches only allowlisted hosts with public DNS answers, revalidates every redirect, and is rate-limited. Seed media is bundled locally and there are no third-party trackers.
+Passwords never leave the server in plain form — they are hashed with Web Crypto PBKDF2 (100k iterations, SHA-256, 16-byte per-user salt) in `server/auth.ts`. Session JWTs (signed with a server-side `JWT_SECRET`) are delivered in an `HttpOnly; Secure; SameSite` cookie — never in `localStorage`; writes replay a CSRF token, and logout bumps the user's token version so stolen cookies are revoked server-side. Set `CORS_ORIGIN` to exact origin(s) (`*` is never allowed), `PUBLIC_API_ORIGIN` for trusted media URLs, and `GIF_COVER_HOSTS` for allowed cover hosts. Same-origin deploys (Cloudflare Pages) use `SameSite=Lax`; cross-site frontends need `SESSION_SAME_SITE=None` plus an exact CORS allowlist and receive `Secure; Partitioned` cookies so third-party-cookie blocking does not drop the session. The Worker emits `nosniff` / `no-referrer` / frame-denial headers; the frontend ships a CSP, self-hosted fonts, and no production `console` output. `/api/gif-cover` fetches only allowlisted hosts with public DNS answers, revalidates every redirect, and is rate-limited. Seed media is bundled locally and there are no third-party trackers.
 
 ## Extending the Project
 
@@ -498,7 +545,7 @@ Passwords never leave the server in plain form — they are hashed with Web Cryp
 
 ### Add a new preset workout
 
-Edit the data files in `src/lib/presets/` (`strength.js`, `build.js`, `slim.js`, `endurance.js`, `focus.js`, plus the `coverage.js` pools that fill remaining goal/equipment/focus gaps) following the existing schema, then rebuild. Names/descriptions are inline `{ en, zh, es }` (see `localize.js`); `goals.js` metadata maps goal/equipment/level to the appropriate preset file.
+Edit the data files in `src/lib/presets/` (`strength.ts`, `build.ts`, `slim.ts`, `endurance.ts`, `focus.ts`, plus the `coverage.ts` pools that fill remaining goal/equipment/focus gaps) following the existing schema, then rebuild. Names/descriptions are inline `{ en, zh, es }` (see `localize.ts`); `goals.ts` metadata maps goal/equipment/level to the appropriate preset file.
 
 ### Add comparison pictures
 
@@ -542,10 +589,10 @@ The calorie-burn fun fact uses the same convention:
 
 ### Add a new language
 
-1. Create `src/utils/locales/<lang>/translation.js` with all UI strings + the `muscles.*` taxonomy.
-2. Register it in `src/utils/i18n.js` (add to `resources`).
-3. Extend `src/utils/locale.js` (language → Intl locale map).
-4. Accept the new language code in the signup and profile update handlers in `server/app.js`.
+1. Create `src/utils/locales/<lang>/` with the namespaced string files (core, account, social, training, progress, library) and a `translation.ts` that merges them, including the `muscles.*` taxonomy.
+2. Register it in `src/utils/i18n.ts` (add to `resources`).
+3. Extend `src/utils/locale.ts` (language → Intl locale map).
+4. Accept the new language code in the signup and profile update handlers in `server/app.ts`.
 5. Run `npm run dev` to test.
 
 ## License
@@ -556,7 +603,7 @@ MIT
 
 This project uses data from:
 
-- **[hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)** — 1,324-exercise library (names, categories, muscles, equipment, instructions, GIFs, thumbnails)
+- **[hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset)** — 1,325-exercise library (names, categories, muscles, equipment, instructions, GIFs, thumbnails)
 
 UI/UX design inspired by:
 

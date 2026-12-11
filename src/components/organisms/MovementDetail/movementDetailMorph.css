@@ -1,0 +1,83 @@
+/* Card-to-page morph transitions. */
+/* ---------- Card → page morph (see src/lib/morph.js) ---------- */
+
+/* The tapped card's name and gif travel into the header over 0.72s: fast off
+   the mark, easing into place. */
+::view-transition-group(movement-title),
+::view-transition-group(movement-gif) {
+  animation-duration: 720ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The card's name is small list text; cross-fading it with the much larger
+   page title inside the same morph group paints a blurry second copy of the
+   name under the real title for the whole 0.72s. Keep only the incoming title
+   — it is the one whose geometry travels — in both directions. */
+::view-transition-old(movement-title) {
+  animation: none;
+  opacity: 0;
+}
+
+/* The card's media only rounds its top corners (it sits flush on the card
+   body), so its snapshot would show square bottom corners while it grows into
+   the page — and the shrinking detail would square off its corners the same
+   way. Clipping the morph's image pair rounds all four corners for the whole
+   transition, in both directions. Keep the radius in sync with
+   .movement-detail-gif. */
+::view-transition-group(movement-gif),
+::view-transition-image-pair(movement-gif) {
+  overflow: clip;
+  border-radius: 16px;
+}
+
+/* The list behind the card clears quickly; the new page settles in behind it. */
+::view-transition-old(root) { animation-duration: 140ms; }
+::view-transition-new(root) { animation-duration: 200ms; }
+
+/* Everything after the header waits for the morph, then rises 24px in, one
+   row every 60ms. Held back so the morph snapshot shows an empty page. */
+.movement-detail:not(.is-arriving) .movement-detail-instructions,
+.movement-detail:not(.is-arriving) .save-button {
+  opacity: 0;
+}
+
+.movement-detail.is-arriving .movement-detail-hero {
+  animation: movement-hero-lift 320ms ease-out both;
+}
+
+.movement-detail.is-arriving .movement-detail-instructions,
+.movement-detail.is-arriving .save-button {
+  animation: movement-detail-rise 320ms ease-out both;
+}
+
+.movement-detail.is-arriving .movement-detail-instructions { animation-delay: 60ms; }
+.movement-detail.is-arriving .save-button { animation-delay: 120ms; }
+
+@keyframes movement-hero-lift {
+  from { transform: translateY(24px); }
+  to   { transform: translateY(0); }
+}
+
+@keyframes movement-detail-rise {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .movement-detail.is-arriving .movement-detail-hero,
+  .movement-detail.is-arriving .movement-detail-instructions,
+  .movement-detail.is-arriving .save-button {
+    animation: none;
+  }
+}
+
+@media (max-width: 899px) {
+  .movement-detail-hero {
+    flex-direction: column;
+  }
+  .movement-detail-gif-wrap {
+    width: 100%;
+    max-width: none;
+    aspect-ratio: 1 / 1;
+  }
+}

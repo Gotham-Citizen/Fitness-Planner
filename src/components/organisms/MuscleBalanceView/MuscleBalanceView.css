@@ -1,29 +1,26 @@
 /* MuscleBalanceView styles — co-located. Imported by MuscleBalanceView.jsx; global cascade.
    Desktop layout: ONE scrollbar (the page). The body map is sticky, the list flows naturally. */
 
-.balance-view { display: flex; flex-direction: column; gap: var(--space-3p5); min-width: 0; }
+.balance-view { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 
-.balance-card { background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--space-3) var(--space-3p5); }
+.balance-card { background: var(--bg-hover); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--space-3) var(--space-4); }
 
 /* Segmented control styles now live in the shared global stylesheet. */
 
 /* Phones: five labels in one row are tight. The track keeps the page's content
    width — it lines up with the cards above and below, so it cannot drift off
-   centre — and the buttons take a tighter gutter and a smaller face so
-   "Recovering" (and its bold active state) stays on one line. */
+   centre. Equal slots cannot hold the longest label at 11px: "Recovering"
+   needs 61px, a slot is 56px at 320px, and the word has no break point, so it
+   splits as "Recoverin" / "g". The buttons therefore take their own width:
+   measured at 320px the five labels plus their 4px gutters come to 271px
+   inside the 288px track, so every label stays on one line. */
 @media (max-width: 639px) {
   .balance-view .seg button {
-    padding-inline: 2px;
-    /* Bold "Recovering" is the widest label: 11px needs ~61px, which is the
-       slot minus the padding at 375px. Narrower screens step down with vw. */
-    font-size: clamp(10px, 2.95vw, 11px);
-  }
-}
-
-/* The 10px floor plus the widest bold label needs the whole slot. */
-@media (max-width: 339px) {
-  .balance-view .seg button {
-    padding-inline: 0;
+    flex: 1 1 auto;
+    padding-inline: var(--space-1);
+    /* 11px is the smallest size the type scale allows, so it is a flat size
+       here, not a vw step. */
+    font-size: var(--font-size-overline);
   }
 }
 
@@ -43,7 +40,7 @@
 
 .balance-open-card { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 
-.balance-open-text h3 { margin: 0 0 var(--space-0p5); }
+.balance-open-text h3 { margin: 0 0 var(--space-1); }
 
 .balance-open-text .panel-subtitle { margin: 0; }
 
@@ -53,7 +50,7 @@
 
 .balance-lists { display: flex; flex-direction: column; min-width: 0; }
 
-.balance-lists h3 { margin: 0 0 var(--space-2); font-size: 14px; }
+.balance-lists h3 { margin: 0 0 var(--space-2); font-size: var(--font-size-ui); line-height: var(--line-height-ui); }
 
 /* Prevent click handlers on recovery-row from blocking touch scroll */
 .balance-lists .recovery-row { touch-action: manipulation; }
@@ -71,8 +68,9 @@
 
 .recovery-row-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: var(--r-md); }
 
-/* --- Desktop: map pinned on the left, list flows with the page (no inner scrollbars) --- */
-@media (min-width: 861px) {
+/* --- Desktop: map pinned on the left, list flows with the page (no inner scrollbars).
+   Switches at the same 900px step as the shell's side panels. --- */
+@media (min-width: 900px) {
   .balance-grid {
     grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
     height: auto;

@@ -1,6 +1,6 @@
 # Friend PK scoring rationale
 
-PK results are computed **only on the server** (`server/pkScoring.js`) when both
+PK results are computed **only on the server** (`server/pkScoring.ts`) when both
 participants have finished their own session. The client never submits a score.
 
 ## Why normalization is needed
@@ -9,13 +9,15 @@ Raw weight or raw volume cannot be compared across exercises: a hip thrust is a
 compound, high-load movement while a bicep curl is an isolation movement with
 much lower loads. Comparing them directly would always favour the lifter who
 happened to pick the heavier exercise. The app already ships per-exercise,
-per-gender benchmark tables in `src/lib/ranks.js` (`matchTableForExercise`);
+per-gender benchmark tables in `src/lib/ranks.ts` (`matchTableForExercise`);
 the PK formula reuses that same ranking reference so PK scores stay consistent
 with the rest of the app.
 
 `other` uses the female table, matching the existing `rankUpForSession`
 behaviour. The gender is snapshotted into `pk_participants.gender` when the
-match is created, so a later profile edit cannot change a finished score.
+match is created, so a later profile edit cannot change a finished score; if
+that snapshot is null (a match created before the lifter set a gender), scoring
+falls back to the account's current gender.
 
 ## Formula
 
@@ -28,8 +30,8 @@ For each logged set:
 
    Reps are capped at 12 because the linear Epley estimate becomes unreliable
    for high-rep endurance sets.
-3. Read the exercise/gender benchmark `b = thresholds[4]` (intermediate) and
-   the elite reference `e = thresholds[8]` from `matchTableForExercise`. The
+3. Read the mid-table (Emerald) benchmark `b = thresholds[4]` and the top
+   (Challenger) reference `e = thresholds[8]` from `matchTableForExercise`. The
    performance ratio is `e1RM / b`, clamped to `1.5` so one exceptional set
    cannot dominate the match. The implementation also caps `e1RM` at `e` as a
    hard upper bound; with the current tables the `1.5` ratio clamp is tighter,

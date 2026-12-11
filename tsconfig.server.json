@@ -1,19 +1,23 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022"],
+    // The Worker bundle also pulls in pure client helpers (e.g. server/pkScoring
+    // imports src/lib/ranks), and those modules assume DOM globals and
+    // import.meta.env. `skipLibCheck` keeps workers-types and DOM from clashing,
+    // so `cf` and `webSocket` still come from @cloudflare/workers-types.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    // Every module in server/ and shared/ is TypeScript, so no .js file is part
+    // of this project: `allowJs`/`checkJs` would only re-open an untyped door.
     "strict": true,
     "noEmit": true,
-    "allowJs": true,
-    "checkJs": false,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
-    "types": ["@cloudflare/workers-types", "node"]
+    "types": ["@cloudflare/workers-types", "node", "vite/client"]
   },
-  "include": ["server/**/*.ts", "shared/**/*.ts", "shared/**/*.js"],
+  "include": ["server/**/*.ts", "shared/**/*.ts"],
   "exclude": ["node_modules", "server/.wrangler", "server/sql"]
 }

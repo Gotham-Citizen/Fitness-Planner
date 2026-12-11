@@ -21,7 +21,11 @@
   /* The label sits in the middle of the strip, not against its right edge. */
   justify-content: center;
   overflow: hidden;
-  background: var(--danger);
+  /* The label is white, and the palettes' --danger is too light for it: the
+     default dark red #e5534b gives only 3.7:1. Mixing 15% black into the fill
+     keeps the strip red and takes the label past 4.5:1 in every palette
+     (4.9:1 on the darkest red, 7.1:1 on the light ones). */
+  background: color-mix(in srgb, var(--danger) 85%, #000);
   /* The strip is painted behind the content, and the browser otherwise lets the
      occluded layer bleed through the row's rounded corners. Rounding the strip
      to the row's own radius keeps the danger paint inside that curve. */
@@ -49,7 +53,7 @@
   border: 0;
   border-radius: 0;
   background: none;
-  color: #fff;
+  color: var(--on-danger);
   font-weight: 700;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   /* Grows from small to full as the action is uncovered. */
@@ -58,8 +62,11 @@
   opacity: min(1, calc(var(--swipe-p, 0) * 1.6));
 }
 
+/* Committing deepens the strip instead of tinting it toward the page: a mix
+   with --bg lightens the fill on the light palettes and drops the white label
+   under 4.5:1. */
 .swipe-row.is-committing .swipe-row-action {
-  background: color-mix(in srgb, var(--danger) 82%, var(--bg));
+  background: color-mix(in srgb, var(--danger) 78%, #000);
 }
 
 .swipe-row.is-open .swipe-row-action__button,
@@ -68,9 +75,13 @@
   transform: scale(1);
 }
 
-/* Latched open: the action reads as a real button the user is meant to tap. */
+/* Latched open: the action reads as a real button the user is meant to tap.
+   The press shrinks the label, the same cue the primary button uses, instead
+   of dimming it: 0.72 opacity mixed the white label toward the strip and
+   dropped it to about 3.3:1. Scale changes no colour, so the label keeps its
+   full 4.9:1 on the darkest palette while the press still shows. */
 .swipe-row.is-open .swipe-row-action__button:active {
-  opacity: 0.72;
+  transform: scale(0.9);
 }
 
 .swipe-row-content {

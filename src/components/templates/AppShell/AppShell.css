@@ -1,9 +1,66 @@
 /* AppShell styles — co-located (atomic Phase 4). Imported by AppShell.jsx; global cascade. */
 .app {
+  position: relative;
   height: 100svh;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+/* ---------- Sakura Fields aura backdrop ----------
+   Four blurred radial layers that blend against the page itself: the body
+   paints --bg (#faf8f2) and the shell stays transparent, so the multiply
+   layer composites with the real page background. The stack is absolutely
+   positioned and therefore adds no height of its own, and z-index: -1 keeps
+   it under every shell slot without re-stacking the header, body or tab bar.
+   Hidden for the other palettes so their pages pay nothing for it. */
+.aura {
+  display: none;
+}
+
+[data-theme='iron'] .aura {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aura-layer {
+  position: absolute;
+  inset: 0;
+  filter: blur(150px);
+  transform: translateZ(0);
+  will-change: transform;
+  pointer-events: none;
+}
+
+.aura-layer-1 {
+  background: radial-gradient(circle at 20% 30%, rgba(251, 113, 133, 0.7) 0%, transparent 50%);
+}
+
+.aura-layer-2 {
+  background: radial-gradient(circle at 80% 20%, rgba(249, 168, 212, 0.6) 0%, transparent 45%);
+  filter: blur(175px);
+}
+
+.aura-layer-3 {
+  background: radial-gradient(circle at 60% 80%, rgba(253, 164, 175, 0.5) 0%, transparent 55%);
+  filter: blur(200px);
+}
+
+.aura-layer-4 {
+  background: radial-gradient(circle at 30% 70%, rgba(244, 114, 182, 0.4) 0%, transparent 40%);
+  mix-blend-mode: multiply;
+  filter: blur(125px);
+}
+
+@media (min-width: 1024px) {
+  .aura-layer-1 { filter: blur(216px); }
+  .aura-layer-2 { filter: blur(252px); }
+  .aura-layer-3 { filter: blur(260px); }
+  .aura-layer-4 { filter: blur(180px); }
 }
 
 .app-body {
@@ -17,7 +74,12 @@
 .app-main {
   flex: 1;
   min-width: 0;
-  padding: var(--container-padding-tablet) var(--container-padding-mobile);
+  /* The page frame owns the side margins, so every page inherits the same
+     grid: 16px mobile, 32px tablet, 48px desktop (container tokens below).
+     Block padding stays at one step (32px); the bottom slot clears the fixed
+     tab bar and the iOS safe area. */
+  padding-block: var(--space-8);
+  padding-inline: var(--container-padding-mobile);
   padding-bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom));
   overflow-y: auto;
   /* No sideways scrolling for the page itself: a few stray pixels of inline
@@ -69,7 +131,7 @@
   color: var(--on-danger);
   padding: var(--space-3) var(--space-5);
   border-radius: var(--r-xs);
-  font-size: 14px;
+  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   font-weight: 600;
   display: flex;
   align-items: center;
@@ -88,13 +150,13 @@
   flex: none;
   width: var(--tap-min);
   height: var(--tap-min);
-  margin: calc(-1 * var(--space-2p5)) calc(-1 * var(--space-3p5)) calc(-1 * var(--space-2p5)) 0;
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-4)) calc(-1 * var(--space-3)) 0;
   border: none;
   border-radius: var(--r-xs);
   background: transparent;
   color: var(--on-danger);
   font-size: 22px;
-  line-height: 1;
+  line-height: var(--line-height-none);
   cursor: pointer;
 }
 
@@ -104,23 +166,34 @@
 }
 
 .error-toast-icon {
-  font-size: 16px;
+  font-size: var(--font-size-body); line-height: var(--line-height-body);
 }
 
 /* Mobile-first: stacked body, compact gutter and tab-bar clearance are the
    base case. Larger widths opt out progressively. */
+
+/* Tablet: side margin steps up to 32px. */
+@media (min-width: 640px) {
+  .app-main {
+    padding-inline: var(--container-padding-tablet);
+  }
+}
+
 @media (min-width: 900px) {
   .app-body {
     flex-direction: row;
   }
-  /* Internal ≤ external: main padding matches the card grid gutter. */
+  /* The page turn and the side panels need a little less room at the top;
+     the inline margin keeps following the container ladder, and the bottom
+     slot keeps its tab-bar clearance (block-start only, never `padding-block`). */
   .app-main {
-    padding: var(--space-6);
+    padding-block-start: var(--space-6);
   }
 }
 
 @media (min-width: 1024px) {
   .app-main {
+    padding-inline: var(--container-padding-desktop);
     padding-bottom: 0;
   }
   .error-toast {
@@ -132,12 +205,18 @@
    The centring lives on the inner wrapper, not on `.app-main` itself: the
    scroller has to span the whole window or its scrollbar sits at the edge of
    the centred column instead of the right edge of the screen. The max-width
-   subtracts the inline padding (2 × --space-6 at this breakpoint) so the
-   readable width stays exactly what it was. */
+   subtracts twice the desktop inline padding, so the readable width stays at
+   the container maximum. */
 @media (min-width: 1440px) {
   .app-main-inner {
     width: 100%;
-    max-width: calc(var(--container-max-wide) - 2 * var(--space-6));
+    max-width: calc(var(--container-max-wide) - 2 * var(--container-padding-desktop));
     margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error-toast {
+    animation: none;
   }
 }
