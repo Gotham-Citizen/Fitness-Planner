@@ -24,7 +24,6 @@ export type FriendRowProps = {
   busy?: boolean
   throwBusy?: boolean
   /** Throws already sent to each user, so the row can hit the daily cap. */
-  throwCounts?: Record<string, number>
   onAccept?: (id: string) => unknown
   onDecline?: (id: string) => unknown
   onCancel?: (id: string) => unknown
@@ -37,7 +36,6 @@ export const FriendRow = ({
   item,
   busy = false,
   throwBusy = false,
-  throwCounts = {},
   onAccept,
   onDecline,
   onCancel,
@@ -49,16 +47,16 @@ export const FriendRow = ({
   const avatarRef = useRef<HTMLSpanElement | null>(null)
   const user: SocialProfile = item?.user ?? { id: "" }
   const name = user.name || user.email || "?"
-  const throwLimitReached = (throwCounts[user.id] || 0) >= 10
   const actions = item?.status === "accepted"
     ? (
       <>
         <ThrowItemButtons
           className="friend-row-throws"
-          disabled={busy || throwBusy || throwLimitReached}
-          onThrow={(type, buttonEl) => onThrow?.({
+          disabled={busy || throwBusy}
+          onThrow={(type, count, buttonEl) => onThrow?.({
             toUser: user,
             type,
+            count,
             source: "friend",
             fromEl: buttonEl,
             toEl: avatarRef.current,
