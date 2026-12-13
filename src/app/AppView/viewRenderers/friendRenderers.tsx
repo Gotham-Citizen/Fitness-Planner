@@ -13,7 +13,6 @@ export const friendRenderers = {
       friendsLoading={p.friendsLoading}
       friendsBusy={p.friendsBusy}
       throwBusy={p.throwBusy}
-      throwCounts={p.throwCounts}
       handleAddFriend={p.handleAddFriend}
       handleAcceptFriend={p.handleAcceptFriend}
       handleCancelFriendRequest={p.handleCancelFriendRequest}

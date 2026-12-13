@@ -35,7 +35,6 @@ export const pkRenderers = {
       matchId={p.pkResultMatchId}
       user={p.user}
       busy={p.pkBusy}
-      throwCounts={p.throwCounts}
       showError={p.showError}
       translate={p.t}
       onThrow={p.handleThrowTo}

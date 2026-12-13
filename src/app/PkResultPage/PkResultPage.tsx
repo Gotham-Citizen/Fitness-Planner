@@ -18,7 +18,6 @@ export type PkResultPageProps = {
   matchId: string | null
   user: User | null
   busy: boolean
-  throwCounts?: Record<string, number>
   showError: ShowError
   translate: Translate
   onThrow: (request: ThrowRequest) => Promise<unknown>
@@ -31,7 +30,6 @@ export const PkResultPage = ({
   matchId,
   user,
   busy,
-  throwCounts = {},
   showError,
   translate,
   onThrow,
@@ -46,7 +44,6 @@ export const PkResultPage = ({
         match={match}
         user={user}
         busy={busy}
-        throwCounts={throwCounts}
         onThrow={onThrow}
         onBack={onBack}
       />

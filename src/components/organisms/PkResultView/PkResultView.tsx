@@ -35,8 +35,7 @@ type ResultSummaryProps = {
   opponentCellRef: RefObject<HTMLDivElement | null>
   opponentId?: string | null
   busy: boolean
-  throwLimitReached: boolean
-  onThrow: (type: ThrowType, buttonEl: HTMLElement | null) => void
+  onThrow: (type: ThrowType, count: number, buttonEl: HTMLElement | null) => void
 }
 
 const ResultSummary = ({
@@ -49,7 +48,6 @@ const ResultSummary = ({
   opponentCellRef,
   opponentId,
   busy,
-  throwLimitReached,
   onThrow,
 }: ResultSummaryProps) => {
   const { t } = useTranslation()
@@ -84,7 +82,7 @@ const ResultSummary = ({
       {opponentId ? (
         <div className="pk-result-throw">
           <p className="pk-result-throw-label">{t("pk.throwAt", { name: opponentName })}</p>
-          <ThrowItemButtons disabled={busy || throwLimitReached} onThrow={onThrow} />
+          <ThrowItemButtons disabled={busy} onThrow={onThrow} />
         </div>
       ) : null}
     </div>
@@ -97,7 +95,6 @@ export type PkResultViewProps = {
   match: PkMatch | null
   user: User | null
   busy?: boolean
-  throwCounts?: Record<string, number>
   onThrow?: (request: ThrowRequest) => Promise<unknown> | void
   onBack: () => void
 }
@@ -106,7 +103,6 @@ export const PkResultView = ({
   match,
   user,
   busy = false,
-  throwCounts = {},
   onThrow,
   onBack,
 }: PkResultViewProps) => {
@@ -124,12 +120,11 @@ export const PkResultView = ({
   const opponentScore = (opponent.id && result?.scores?.[opponent.id]) || 0
 
   const target = { id: opponent.id ?? "", name: opponentName }
-  const throwLimitReached = (throwCounts[target.id] || 0) >= 10
 
-  const handleThrow = (type: ThrowType, buttonEl: HTMLElement | null) => {
+  const handleThrow = (type: ThrowType, count: number, buttonEl: HTMLElement | null) => {
     const toEl = opponentCellRef.current?.querySelector<HTMLElement>(".pk-result-avatar") ?? null
     if (!match) return
-    onThrow?.({ toUser: target, type, source: "pk", matchId: match.id, fromEl: buttonEl, toEl })
+    onThrow?.({ toUser: target, type, count, source: "pk", matchId: match.id, fromEl: buttonEl, toEl })
   }
 
   const summary = (
@@ -143,7 +138,6 @@ export const PkResultView = ({
       opponentCellRef={opponentCellRef}
       opponentId={opponent.id}
       busy={busy}
-      throwLimitReached={throwLimitReached}
       onThrow={handleThrow}
     />
   )

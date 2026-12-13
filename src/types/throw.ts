@@ -6,6 +6,8 @@ export type { ThrowType } from "../lib/throwItems"
 export type ThrowRequest = {
   toUser: { id: string } | null | undefined
   type: ThrowType
+  /** How many items to send (1 to MAX_THROW_COUNT). Defaults to 1. */
+  count?: number
   source?: string
   matchId?: string | null
   fromEl?: HTMLElement | null
