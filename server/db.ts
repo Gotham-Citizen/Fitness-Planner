@@ -1877,7 +1877,7 @@ const db = {
     }
     const amount = Number(count)
     if (!Number.isInteger(amount) || amount < 1 || amount > 10) {
-      throw featureError('PK_BAD_REQUEST', 'count must be an integer from 1 to 10')
+      throw featureError('PK_BAD_REQUEST', 'count must be an integer from 1 to 20')
     }
     const target = await this.getUserById(toUserId)
     if (!target) throw featureError('PK_NOT_FOUND', 'Friend not found')
@@ -2912,7 +2912,7 @@ const db = {
          to_user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
          from_name TEXT,
          type TEXT NOT NULL CHECK (type IN ('egg', 'tomato', 'rose', 'cabbage')),
-         count INTEGER NOT NULL CHECK (count BETWEEN 1 AND 10),
+         count INTEGER NOT NULL CHECK (count BETWEEN 1 AND 20),
          source TEXT,
          match_id TEXT,
          created_at TEXT NOT NULL,

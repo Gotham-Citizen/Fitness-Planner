@@ -1,5 +1,5 @@
 // React
-import { useCallback, useMemo } from "react"
+import { useCallback } from "react"
 
 import type { MutableRefObject } from "react"
 
@@ -9,7 +9,9 @@ import type { usePoints } from "../hooks/usePoints"
 import type { useThrowInbox } from "../hooks/useThrowInbox"
 
 import { THROW_ERROR_KEYS } from "./appViews"
+import type { ThrowLock } from "./useSocialState"
 
+import { clampThrowCount, MAX_THROW_COUNT } from "../lib/index"
 // Utils
 import { flyThrow, stickToAvatar } from "../utils/index"
 
@@ -35,9 +37,7 @@ export type SocialFlowArgs = {
   setFriendInviteCode: Setter<string | null>
   shop: ReturnType<typeof usePoints>
   sendThrow: ReturnType<typeof useThrowInbox>["send"]
-  throwCounts: Record<string, number>
-  setThrowCounts: Setter<Record<string, number>>
-  throwInFlightRef: MutableRefObject<boolean>
+  throwBatchRef: MutableRefObject<ThrowLock>
   setThrowBusy: Setter<boolean>
   showToast: ShowToast
   showError: ShowError
@@ -64,9 +64,7 @@ export const useSocialFlow = ({
   setFriendInviteCode,
   shop,
   sendThrow,
-  throwCounts,
-  setThrowCounts,
-  throwInFlightRef,
+  throwBatchRef,
   setThrowBusy,
   showToast,
   showError,
@@ -105,36 +103,42 @@ export const useSocialFlow = ({
     || pkMatches.some((match) => match.status === "inviting" && match.creatorId !== user?.id)
   )
 
-  const throwCountsByFriend = useMemo(() => {
-    if (!user?.id) return {}
-    const prefix = `${user.id}:`
-    return Object.fromEntries(Object.entries(throwCounts)
-      .filter(([key]) => key.startsWith(prefix))
-      .map(([key, count]) => [key.slice(prefix.length), count]))
-  }, [throwCounts, user?.id])
-
   // One tap sends one item. The sender watches a local projectile fly from the
   // tapped button to the real avatar; the full-screen overlay is receiver-only.
   const handleThrowTo = async ({
     toUser,
     type,
+    count = 1,
     source = "friend",
     matchId = null,
     fromEl,
     toEl,
   }: ThrowRequest) => {
-    if (throwInFlightRef.current) return
+    const batch = throwBatchRef.current
+    // Locked: MAX_THROW_COUNT throws are already claimed in this batch.
+    if (batch.used >= MAX_THROW_COUNT) return
     if (!toUser?.id) {
       showError(translate("throw.noTarget"))
       return
     }
     // Only redeemed stock can be thrown; the toast names the missing item.
-    if (!shop.canThrow(type)) {
+    const amount = clampThrowCount(count)
+    if (!shop.canThrow(type, amount)) {
       showToast(translate(`shop.insufficient.${type}`))
       return
     }
-    throwInFlightRef.current = true
-    setThrowBusy(true)
+    // A tap claims a throw at once, so a slow server cannot let a burst past MAX.
+    // One rule: busy = used >= MAX. Nothing is claimed once no reply and no
+    // flight is still out, so the batch starts over there; a throw that failed
+    // gives its claim back, so it never counts.
+    const sync = () => {
+      if (batch.awaiting === 0 && batch.animating === 0) batch.used = 0
+      setThrowBusy(batch.used >= MAX_THROW_COUNT)
+    }
+    batch.used += amount
+    batch.awaiting += 1
+    if (toEl) batch.animating += 1
+    sync()
     try {
       if (toEl) {
         flyThrow({
@@ -142,16 +146,16 @@ export const useSocialFlow = ({
           toEl,
           type,
           onHit: (avatar) => stickToAvatar({ avatarEl: avatar, type }),
+          onDone: () => {
+            batch.animating -= 1
+            sync()
+          },
         })
       }
-      await sendThrow({ toUser, type, source, matchId })
-      shop.spend(type)
-      const countKey = `${user?.id || "guest"}:${toUser.id}`
-      setThrowCounts((prev) => ({
-        ...prev,
-        [countKey]: Math.min(10, (prev[countKey] || 0) + 1),
-      }))
+      await sendThrow({ toUser, type, count: amount, source, matchId })
+      shop.spend(type, amount)
     } catch (err) {
+      batch.used -= amount
       console.error(err)
       if (err?.code === "INSUFFICIENT_ITEMS") {
         showToast(translate(`shop.insufficient.${type}`))
@@ -160,8 +164,8 @@ export const useSocialFlow = ({
         showError(translate((THROW_ERROR_KEYS as Record<string, string>)[err?.code] || "throw.sendError"))
       }
     } finally {
-      throwInFlightRef.current = false
-      setThrowBusy(false)
+      batch.awaiting -= 1
+      sync()
     }
   }
 
@@ -174,7 +178,6 @@ export const useSocialFlow = ({
     handleRemoveFriend,
     friendProfile,
     hasSocialAlert,
-    throwCountsByFriend,
     handleThrowTo,
   }
 }
