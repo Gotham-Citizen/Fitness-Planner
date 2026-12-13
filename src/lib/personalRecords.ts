@@ -129,7 +129,7 @@ export const computePersonalRecords = (
   }
 
   const list = [...byExercise.values()].map((r) => {
-    const meta = metaById.get(r.exerciseId) || null
+    const meta = metaById.get(normalizeId(r.exerciseId) ?? r.exerciseId) || null
     const name = pickName(meta) || `Exercise #${r.exerciseId}`
     return { ...r, name, meta }
   })
