@@ -62,7 +62,6 @@ npx wrangler d1 create fitness-db
 npm run db:schema:remote
 npm run db:data:remote
 
-
 npx wrangler secret put JWT_SECRET --config server/wrangler.jsonc
 # 月报（每月 1 日 01:00 UTC）—— 两个都是 Worker 密钥：
 npx wrangler secret put RESEND_API_KEY --config server/wrangler.jsonc
@@ -122,7 +121,7 @@ npm run preview
 - **好友** —— 按邮箱或好友码查找、收发与同意好友请求、删除好友；面对面时用邀请链接或二维码添加训练伙伴（`qrcode` 生成、`jsqr` 从摄像头或相册图片识别）；待处理请求与新邀请会实时出现在头部徽标上
 - **PK 对战** —— 向好友发起对战，双方提议与反提议动作、准备，然后各自训练并对比；分数由**服务端**根据你记录的训练组对照段位基准计算，客户端无法上报没练出来的成绩（详见 [`docs/pk-scoring.md`](docs/pk-scoring.md)）
 - **积分商店** —— 训练赚积分（当天首次训练 20 分、每项个人记录 5 分、打开商店 1 分），用来兑换投掷道具（鸡蛋 2、番茄 3、卷心菜 5、玫瑰 5）；每一笔变化都是 `point_events` 中一条只追加的记录
-- **投掷** —— 向已是好友的人扔出 1–10 个已兑换的道具；道具横跨界面飞出、命中爆开，并停在对方的收件箱里等待开启 —— 兑换进行中只有被点的那张卡片处于忙碌状态
+- **投掷** —— 向已是好友的人扔出 1–20 个已兑换的道具；道具横跨界面飞出、命中爆开，并停在对方的收件箱里等待开启 —— 兑换进行中只有被点的那张卡片处于忙碌状态
 - **梗模式** —— 训练结束与升段后可选的猫/狗反应页，可在注册时或 账号 → 偏好 中选择；关闭后缺席日只显示文字提醒
 - **实时更新** —— 一个 Durable Object 房间配合短时 websocket ticket，把好友请求、PK 邀请与进度、投掷和积分变化推送给双方，无需轮询
 - **三语、主题、响应式** —— 中文 / English / Español 界面（浏览器检测，登录后跟随账号设置），动作库内置人工整理的西语名称、预设计划文案也已本地化；六套主题（Azure、Ember、Forest、Violet、Rose、Sakura Fields）与移动端底部标签栏布局
@@ -220,6 +219,7 @@ npm run preview
 ### 后端 / 基础设施
 
 - **Express 5** —— API 路由，通过 `server/worker.ts` 运行在 Cloudflare Workers（`nodejs_compat`）上
+- **Cloudflare D1**（SQLite）—— 动作、自定义动作、用户、训练列表、训练记录、组数、体重打卡、好友关系、PK 对战、投掷与积分流水（`server/sql/schema.sql`）
 - **jose** —— JWT 签发/校验（HS256），密钥仅保存在服务端
 - **Web Crypto PBKDF2** —— 密码哈希（10 万次迭代，SHA-256，每用户独立盐值）
 - **imagescript** —— 将粘贴的 GIF 链接解码为缓存的 PNG 封面（`/api/gif-cover`）
@@ -470,7 +470,7 @@ npm run preview
 6. **`npm run db:test:local`** —— 应用测试数据（幂等：先删再插 `test-` 前缀行）。
 7. **`npm run db:permanent:gen`** —— 把该测试数据改写为 `server/sql/generated/permanent-test-data.sql`（id 统一改为 `perm-` 前缀，去掉源文件中的 `DELETE`），保留一个用于远程 D1 的常驻 QA 账号；用 `npm run db:permanent:remote` 应用（登录 `permanent-test@example.com` / `123456`）。
 
-   生成的 SQL 不提交到仓库：加载前先运行 `npm run db:gen` 和 `npm run db:test:gen`。`npm run db:schema:local/remote` 是破坏性操作 —— 它会删除所有表并重新应用 `server/sql/schema.sql`。仅对本地 Miniflare 或全新的远程 D1 使用；切勿对已有用户的远程数据库重复执行。现有数据库会在运行时补充新列，而 `es` 语言值等表结构变更通过迁移应用，而不是破坏性重置。
+   生成的 SQL 不提交到仓库：加载前先运行 `npm run db:gen` 和 `npm run db:test:gen`。`npm run db:schema:local/remote` 是破坏性操作 —— 它会删除所有表并重新应用 `server/sql/schema.sql`。仅对本地 Miniflare 或全新的远程 D1 使用；切勿对已有用户的远程数据库重复执行。现有数据库会在运行时补充新列，因此无需单独的迁移文件，升级时也不会重置表结构。
 
 ### 本地开发命令
 

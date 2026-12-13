@@ -45,3 +45,6 @@ server/sql/generated/
 
 # Local Apple HIG design-review reference (not shipped)
 .design-rules/
+
+# Local copies of the remote database
+backups/
