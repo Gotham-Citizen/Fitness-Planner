@@ -29,7 +29,10 @@
     "deploy": "npm run build && wrangler deploy --config server/wrangler.jsonc"
   },
   "overrides": {
-    "ws": "^8.23.1"
+    "@isaacs/nonrecursive-glob-match": "^1.1.14",
+    "fflate": "^0.8.4",
+    "minimatch": "^11.0.31",
+    "ws": "^8.23.4"
   },
   "dependencies": {
     "express": "^5.2.1",
