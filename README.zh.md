@@ -62,9 +62,6 @@ npx wrangler d1 create fitness-db
 npm run db:schema:remote
 npm run db:data:remote
 
-# 本次改动之前建好的数据库用迁移即可，不必重置表结构：
-npm run db:migrate:remote   # 0001_pk_throw.sql
-npx wrangler d1 execute fitness-db --config server/wrangler.jsonc \
 
 npx wrangler secret put JWT_SECRET --config server/wrangler.jsonc
 # 月报（每月 1 日 01:00 UTC）—— 两个都是 Worker 密钥：
@@ -278,7 +275,6 @@ npm run preview
 │   ├── curated/                     # 已跟踪的人工本地化动作名（exercise-names-es.json）
 │   ├── sql/
 │   │   ├── schema.sql               # D1 表结构（破坏性重置 —— 仅用于全新数据库）
-│   │   ├── migrations/              # 0001_pk_throw.sql + 0002_points_shop.sql（用于已有数据库）
 │   │   └── generated/               # 生成的 seed.sql + test-data.sql + permanent-test-data.sql（已 gitignore）
 │   ├── wrangler.jsonc               # Worker 配置（静态资源、D1 绑定、nodejs_compat）
 │   ├── .dev.vars                    # 本地密钥（gitignored）—— JWT_SECRET

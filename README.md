@@ -62,9 +62,6 @@ npx wrangler d1 create fitness-db
 npm run db:schema:remote
 npm run db:data:remote
 
-# Existing databases created before this change need the migrations instead of a schema reset:
-npm run db:migrate:remote   # 0001_pk_throw.sql
-npx wrangler d1 execute fitness-db --config server/wrangler.jsonc \
 
 npx wrangler secret put JWT_SECRET --config server/wrangler.jsonc
 # Monthly reports (1st of each month, 01:00 UTC) — both are Worker secrets:
@@ -280,7 +277,6 @@ npm run preview
 │   ├── curated/                     # Tracked curated localized names (exercise-names-es.json)
 │   ├── sql/
 │   │   ├── schema.sql               # D1 schema (destructive reset — fresh databases only)
-│   │   ├── migrations/              # 0001_pk_throw.sql + 0002_points_shop.sql for existing databases
 │   │   └── generated/               # Generated seed.sql + test-data.sql + permanent-test-data.sql (gitignored)
 │   ├── wrangler.jsonc               # Worker config (assets, D1 binding, nodejs_compat)
 │   ├── .dev.vars                    # Local secrets (gitignored) — JWT_SECRET
