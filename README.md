@@ -62,7 +62,6 @@ npx wrangler d1 create fitness-db
 npm run db:schema:remote
 npm run db:data:remote
 
-
 npx wrangler secret put JWT_SECRET --config server/wrangler.jsonc
 # Monthly reports (1st of each month, 01:00 UTC) — both are Worker secrets:
 npx wrangler secret put RESEND_API_KEY --config server/wrangler.jsonc
@@ -124,7 +123,7 @@ npm run preview
 - **Friends** — look someone up by email or friend code, send and answer requests, remove friends, and add a training partner in person with an invite link or a QR code (`qrcode` to generate, `jsqr` to scan from the camera or a picked image); pending requests and new invitations land live on the header badge
 - **PK duels** — challenge a friend, propose and counter-propose the exercises, ready up, train, then compare; scores are computed **server-side** from your logged sets against rank benchmarks, so a client cannot report a result it did not earn ([`docs/pk-scoring.md`](docs/pk-scoring.md))
 - **Points shop** — earn points from training (20 for the first session of the day, 5 per personal record, 1 for opening the shop) and spend them on throwable items (egg 2, tomato 3, cabbage 5, rose 5); every change is an append-only row in `point_events`
-- **Throwing** — send 1–10 of a redeemed item at an accepted friend; the projectile flies across the app, bursts on impact, and waits in their inbox until they open it — only the card being redeemed goes busy
+- **Throwing** — send 1–20 of a redeemed item at an accepted friend; the projectile flies across the app, bursts on impact, and waits in their inbox until they open it — only the card being redeemed goes busy
 - **Meme mode** — optional cat/dog reaction pages after workouts and rank-ups, chosen at signup or in Account → Preferences; with it off, missed days show a text-only reminder
 - **Realtime updates** — a Durable Object room plus short-lived websocket tickets push friend requests, PK invitations and progress, throws and balance changes to both sides without polling
 - **Trilingual, themed, responsive** — English / 中文 / Español UI (browser detection, overridable per account), with curated Spanish names for the exercise catalog and localized preset workouts; six themes (Azure, Ember, Forest, Violet, Rose, Sakura Fields) and a mobile tab-bar layout
@@ -222,6 +221,7 @@ npm run preview
 ### Backend / Infrastructure
 
 - **Express 5** — API routes, mounted on Cloudflare Workers (`nodejs_compat`) via `server/worker.ts`
+- **Cloudflare D1** (SQLite) — exercises, custom exercises, users, workout lists, sessions, sets, weigh-ins, friendships, PK matches, throws and the points ledger (`server/sql/schema.sql`)
 - **jose** — JWT signing/verification (HS256) with the secret held server-side
 - **Web Crypto PBKDF2** — password hashing (100k iterations, SHA-256, per-user salt)
 - **imagescript** — decodes pasted GIF URLs into cached PNG covers (`/api/gif-cover`)
@@ -472,7 +472,7 @@ Supported UI languages are declared once in `SUPPORTED_LANGUAGES` / `normalizeLa
 6. **`npm run db:test:local`** — Applies the test fixtures (idempotent: deletes and re-inserts test-prefixed rows).
 7. **`npm run db:permanent:gen`** — Rewrites that fixture as `server/sql/generated/permanent-test-data.sql` (ids re-prefixed `perm-`, source `DELETE`s dropped) and keeps one permanent QA account for a remote D1; apply it with `npm run db:permanent:remote` (login `permanent-test@example.com` / `123456`).
 
-   Generated SQL is never committed: run `npm run db:gen` and `npm run db:test:gen` before loading it. `npm run db:schema:local/remote` is destructive — it drops every table and reapplies `server/sql/schema.sql`. Use it only for local Miniflare or a brand-new remote D1; never rerun it against a remote database that has users. Existing databases pick up new columns at runtime, and schema changes such as the `es` language value are applied by migration rather than a destructive reset.
+   Generated SQL is never committed: run `npm run db:gen` and `npm run db:test:gen` before loading it. `npm run db:schema:local/remote` is destructive — it drops every table and reapplies `server/sql/schema.sql`. Use it only for local Miniflare or a brand-new remote D1; never rerun it against a remote database that has users. Existing databases pick up new columns at runtime, so no separate migration files are needed and the schema is not reset for upgrades.
 
 ### Local Dev Commands
 
