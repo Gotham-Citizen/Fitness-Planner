@@ -34,8 +34,8 @@ For each logged set:
    (Challenger) reference `e = thresholds[8]` from `matchTableForExercise`. The
    performance ratio is `e1RM / b`, clamped to `1.5` so one exceptional set
    cannot dominate the match. The implementation also caps `e1RM` at `e` as a
-   hard upper bound; with the current tables the `1.5` ratio clamp is tighter,
-   so both limits normally resolve to the same value.
+   hard upper bound; for every current table the `1.5` ratio clamp is tighter,
+   so the result is the same as the formula below.
 4. Set points:
 
    `points = 40 × clamp(estimated1RM / b, 0, 1.5) + 2 × clamp(volumeKg / b, 0, 20)`

@@ -58,10 +58,9 @@ export const ThrowHitOverlay = ({ batch, onDone }: ThrowHitOverlayProps) => {
   const fromName = batch?.fromName || "?"
 
   // Values
-  const total = useMemo(
-    () => items.reduce((sum, item) => sum + clampThrowCount(item.count), 0),
-    [items],
-  )
+  // The inbox hands over at most MAX_THROW_COUNT items per show, so the hits
+  // and the title always agree.
+  const shown = items.reduce((sum, item) => sum + clampThrowCount(item.count), 0)
 
   const specs = useMemo<HitSpec[]>(() => {
     const counts = items.map((item) => clampThrowCount(item.count))
@@ -77,16 +76,16 @@ export const ThrowHitOverlay = ({ batch, onDone }: ThrowHitOverlayProps) => {
           ...buildBurstSpec({
             item: item.type,
             index,
-            count: total,
+            count: shown,
             width: dims.width,
             height: dims.height,
           }),
           type: item.type,
-          delay: index * stepMs(total),
+          delay: index * stepMs(shown),
         }
       },
     ))
-  }, [items, total, dims])
+  }, [items, shown, dims])
 
   const summary = useMemo(() => {
     const counts = new Map<string, number>()
