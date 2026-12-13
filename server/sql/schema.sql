@@ -267,7 +267,7 @@ CREATE TABLE IF NOT EXISTS throws (
   to_user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   from_name TEXT,
   type TEXT NOT NULL CHECK (type IN ('egg', 'tomato', 'rose', 'cabbage')),
-  count INTEGER NOT NULL CHECK (count BETWEEN 1 AND 10),
+  count INTEGER NOT NULL CHECK (count BETWEEN 1 AND 20),
   source TEXT,
   match_id TEXT,
   created_at TEXT NOT NULL,

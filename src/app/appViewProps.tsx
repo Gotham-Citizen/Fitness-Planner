@@ -113,7 +113,7 @@ export const buildAppViewProps = ({
   const friendsLoading = friends.loading
   const friendsBusy = friends.busy
   const friendsSearching = friends.searching
-  const { friendProfile, handleAddFriend, handleSearchFriend, clearFriendProfile, handleAcceptFriend, handleCancelFriendRequest, handleRemoveFriend, throwCountsByFriend, handleThrowTo } = socialFlow
+  const { friendProfile, handleAddFriend, handleSearchFriend, clearFriendProfile, handleAcceptFriend, handleCancelFriendRequest, handleRemoveFriend, handleThrowTo } = socialFlow
   const { pkMatchId, pkResultMatchId, pkPick, throwBusy } = socialState
 
   const banner = pendingAddList ? (
@@ -194,7 +194,6 @@ export const buildAppViewProps = ({
     pointsRedeeming: shop.redeeming,
     handleRedeemShopItem: shop.redeem,
     throwBusy,
-    throwCounts: throwCountsByFriend,
     handleStartPk: pkFlow.handleStartPk,
     handleCancelPk: pkFlow.handleCancelPk,
     handleOpenPk: pkFlow.handleOpenPk,

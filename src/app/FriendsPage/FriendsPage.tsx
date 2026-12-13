@@ -14,7 +14,6 @@ export type FriendsPageProps = Pick<
   | "friendsLoading"
   | "friendsBusy"
   | "throwBusy"
-  | "throwCounts"
   | "handleAddFriend"
   | "handleAcceptFriend"
   | "handleCancelFriendRequest"
@@ -45,7 +44,6 @@ export const FriendsPage = (props: FriendsPageProps) => {
         loading={props.friendsLoading}
         busy={props.friendsBusy}
         throwBusy={props.throwBusy}
-        throwCounts={props.throwCounts}
         onAccept={props.handleAcceptFriend}
         onDecline={props.handleCancelFriendRequest}
         onCancel={props.handleCancelFriendRequest}

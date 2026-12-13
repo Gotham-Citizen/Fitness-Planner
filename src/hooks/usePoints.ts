@@ -82,19 +82,19 @@ export const usePoints = ({ authenticated, userId, showToast, translate }: Point
     }
   }, [redeeming, userId])
 
-  const canThrow = useCallback((type: string) => {
+  const canThrow = useCallback((type: string, count = 1) => {
     if (!cache || cache.userId !== userId) {
       // Before the first load the server is still authoritative.
       return true
     }
-    return (Number(cache.items?.[type]) || 0) > 0
+    return (Number(cache.items?.[type]) || 0) >= count
   }, [cache, userId])
 
-  const spend = useCallback((type: string) => {
+  const spend = useCallback((type: string, count = 1) => {
     setCache((current) => {
       if (!current) return current
       const owned = Number(current.items?.[type]) || 0
-      return { ...current, items: { ...current.items, [type]: Math.max(0, owned - 1) } }
+      return { ...current, items: { ...current.items, [type]: Math.max(0, owned - count) } }
     })
   }, [])
 
