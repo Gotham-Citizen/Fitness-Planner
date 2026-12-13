@@ -22,7 +22,7 @@ export const THROW_ITEMS: Record<ThrowType, ThrowItem> = {
 }
 
 export const THROW_TYPES = Object.keys(THROW_ITEMS) as ThrowType[]
-export const MAX_THROW_COUNT = 10
+export const MAX_THROW_COUNT = 20
 
 export const clampThrowCount = (value: unknown): number => {
   const parsed = Math.floor(Number(value))

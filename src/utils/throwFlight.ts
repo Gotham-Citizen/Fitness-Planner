@@ -186,11 +186,13 @@ export type FlyThrowArgs = {
   toEl: HTMLElement | null | undefined
   type?: string
   onHit?: (target?: HTMLElement | null) => void
+  onDone?: () => void
 }
 
-export const flyThrow = ({ fromEl, toEl, type = "egg", onHit }: FlyThrowArgs): void => {
+export const flyThrow = ({ fromEl, toEl, type = "egg", onHit, onDone }: FlyThrowArgs): void => {
   if (!toEl || typeof window === "undefined" || reduceMotion()) {
     onHit?.(toEl)
+    onDone?.()
     return
   }
   const catalogue = THROW_ITEMS as Record<string, { emoji?: string }>
@@ -199,6 +201,7 @@ export const flyThrow = ({ fromEl, toEl, type = "egg", onHit }: FlyThrowArgs): v
   const toRect = toEl.getBoundingClientRect()
   if (!fromRect) {
     onHit?.(toEl)
+    onDone?.()
     return
   }
   const start = { x: fromRect.left + fromRect.width / 2, y: fromRect.top + fromRect.height / 2 }
@@ -224,6 +227,7 @@ export const flyThrow = ({ fromEl, toEl, type = "egg", onHit }: FlyThrowArgs): v
   const finish = () => {
     projectile.remove()
     onHit?.(toEl)
+    onDone?.()
   }
   const animation = projectile.animate?.(frames, {
     duration: 700, easing: "cubic-bezier(.3,.1,.6,1)", fill: "forwards",

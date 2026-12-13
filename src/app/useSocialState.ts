@@ -3,6 +3,13 @@ import { useRef, useState } from "react"
 import type { AppView } from "../hooks/types"
 
 /**
+ * The lock for one burst of throws: `used` claims, `awaiting` replies and
+ * `animating` flights still out. A tap claims at once, so a slow server cannot
+ * let a burst past the limit.
+ */
+export type ThrowLock = { used: number; awaiting: number; animating: number }
+
+/**
  * PK and throw state. Both belong to the social flow but are read by the
  * session hooks (a PK session feeds the summary), so the state is declared
  * before those hooks and the handlers are wired after them.
@@ -16,10 +23,7 @@ export const useSocialState = () => {
   // PK exercise picking: { matchId } while the planner is used as a picker.
   const [pkPick, setPkPick] = useState<{ matchId: string } | null>(null)
   const [throwBusy, setThrowBusy] = useState(false)
-  // Session-local per-friend counts. Server-side daily quota is disabled for QA,
-  // but the four throw buttons still disable after ten successful throws.
-  const [throwCounts, setThrowCounts] = useState<Record<string, number>>({})
-  const throwInFlightRef = useRef<boolean>(false)
+  const throwBatchRef = useRef<ThrowLock>({ used: 0, awaiting: 0, animating: 0 })
 
   return {
     pkMatchId,
@@ -34,8 +38,6 @@ export const useSocialState = () => {
     setPkPick,
     throwBusy,
     setThrowBusy,
-    throwCounts,
-    setThrowCounts,
-    throwInFlightRef,
+    throwBatchRef,
   }
 }
