@@ -2,6 +2,7 @@
 // sessions; the client never sends scores. Shared rank tables live in src/lib
 // (pure data helpers, no React) so benchmarks stay in sync with the UI.
 
+import { lookupExercise, buildExerciseMeta } from '../src/lib/exerciseIds.js'
 import { matchTableForExercise, weightToKg } from '../src/lib/ranks.js'
 
 // Loosely typed rows: D1 returns snake_case columns, some legacy paths read the
@@ -112,8 +113,7 @@ const scoreSide = ({ gender, session, exercisesById }: ScoreSideInput): PkScoreS
   for (const set of session?.sets || []) {
     const exerciseId = set.exercise_id ?? set.exerciseId
     if (!exerciseId) continue
-    // Keys stay String()-built, so a numeric id still misses here — as before.
-    const exercise: PkExercise = exercisesById.get(exerciseId) ?? {}
+    const exercise: PkExercise = lookupExercise(exercisesById, exerciseId) ?? {}
     const table = matchTableForExercise(exercise, gender)
     const benchmarkKg = table.thresholds[4]
     const eliteCapKg = table.thresholds[8]
@@ -170,9 +170,7 @@ const scoreSide = ({ gender, session, exercisesById }: ScoreSideInput): PkScoreS
 }
 
 export const scorePkMatch = ({ participants = [], sessions = {}, exercises = [] }: PkMatchScoreInput = {}): PkMatchScore => {
-  const exercisesById = new Map<string | number, PkExercise>(
-    exercises.map((exercise) => [String(exercise.id), exercise] as [string | number, PkExercise]),
-  )
+  const exercisesById = buildExerciseMeta<PkExercise>(exercises)
   const breakdown: Record<string, PkScoreBreakdown> = {}
   const scores: Record<string, number> = {}
   const normalizedVolumes: Record<string, number> = {}
