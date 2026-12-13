@@ -7,8 +7,10 @@ import { useRealtimeRoom } from "./useRealtimeRoom"
 
 // Utils
 import {
+  clampThrowCount,
   fetchThrowInbox,
   markThrowPlayed,
+  MAX_THROW_COUNT,
   sendThrow,
 } from "../lib/index"
 
@@ -49,11 +51,29 @@ const asThrows = (value: unknown): ApiThrow[] =>
 
 const senderKey = (item: ApiThrow | ThrowItem) => item.fromUserId || item.fromName || "?"
 
-const firstBatchIds = (items: ThrowItem[]): string[] => {
+/**
+ * The rows one show plays. A sender can throw more than MAX_THROW_COUNT items
+ * while the receiver is away, so a batch takes only the rows that fit; the
+ * other rows stay unplayed and show in the next round.
+ */
+const playableItems = (items: ThrowItem[]): ThrowItem[] => {
+  const list: ThrowItem[] = []
+  let room = MAX_THROW_COUNT
+  for (const item of items) {
+    if (item.count > room) continue
+    room -= item.count
+    list.push(item)
+  }
+  return list
+}
+
+const firstBatch = (items: ThrowItem[]): ThrowItem[] => {
   if (items.length === 0) return []
   const key = senderKey(items[0])
-  return items.filter((item) => senderKey(item) === key).map((item) => item.id)
+  return playableItems(items.filter((item) => senderKey(item) === key))
 }
+
+const firstBatchIds = (items: ThrowItem[]): string[] => firstBatch(items).map((item) => item.id)
 
 const toThrow = (item: ApiThrow, targetName?: string | null): ThrowItem => ({
   id: item?.id as string,
@@ -61,7 +81,7 @@ const toThrow = (item: ApiThrow, targetName?: string | null): ThrowItem => ({
   type: item?.type as string,
   // Historic records may hold more than one item; the receiver overlay still
   // supports them even though the client now only ever sends one.
-  count: Math.min(10, Math.max(1, Math.floor(Number(item?.count) || 1))),
+  count: Math.min(20, Math.max(1, Math.floor(Number(item?.count) || 1))),
   fromName: item?.fromName || "?",
   targetName: targetName || item?.toName || "?",
   createdAt: item?.createdAt || null,
@@ -190,7 +210,9 @@ export const useThrowInbox = ({
       groups.get(key)!.items.push(item)
     })
     const first = groups.values().next().value
-    return first ? { ...first, itemIds: first.items.map((item) => item.id) } : null
+    if (!first) return null
+    const items = playableItems(first.items)
+    return { ...first, items, itemIds: items.map((item) => item.id) }
   }, [incoming])
 
   // A late throw from the current sender queues up instead of restarting the
@@ -210,10 +232,11 @@ export const useThrowInbox = ({
     type,
     source = "friend",
     matchId = null,
-  }: { toUser: { id: string }; type: string; source?: string; matchId?: string | null }) => sendThrow({
+    count = 1,
+  }: { toUser: { id: string }; type: string; count?: number; source?: string; matchId?: string | null }) => sendThrow({
     toUserId: toUser?.id,
     type,
-    count: 1,
+    count: clampThrowCount(count),
     source,
     matchId,
   }), [])

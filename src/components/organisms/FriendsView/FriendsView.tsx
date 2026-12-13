@@ -18,7 +18,6 @@ export type FriendsViewProps = {
   loading: boolean
   busy: boolean
   throwBusy?: boolean
-  throwCounts?: Record<string, number>
   onAccept?: (id: string) => unknown
   onDecline?: (id: string) => unknown
   onCancel?: (id: string) => unknown
@@ -70,7 +69,6 @@ type ListSectionProps = {
   emptyLabel: string
   busy: boolean
   throwBusy?: boolean
-  throwCounts?: Record<string, number>
   renderActions: (item: FriendshipEntry) => RowActions
 }
 
@@ -80,7 +78,6 @@ const ListSection = ({
   emptyLabel,
   busy,
   throwBusy = false,
-  throwCounts = {},
   renderActions,
 }: ListSectionProps) => (
   <Card className="friends-card">
@@ -95,7 +92,6 @@ const ListSection = ({
             item={item}
             busy={busy}
             throwBusy={throwBusy}
-            throwCounts={throwCounts}
             {...renderActions(item)}
           />
         ))}
@@ -169,7 +165,6 @@ export const FriendsView = ({
   loading,
   busy,
   throwBusy = false,
-  throwCounts = {},
   onAccept,
   onDecline,
   onCancel,
@@ -264,7 +259,6 @@ export const FriendsView = ({
             emptyLabel={t("friends.empty")}
             busy={busy}
             throwBusy={throwBusy}
-            throwCounts={throwCounts}
             renderActions={() => ({
               onRemove: ignoreFailure(onRemove),
               onPk: ignoreFailure(onPk),
