@@ -3,12 +3,12 @@
 # Fitness Planner
 
 一个围绕 1,325 个动作库搭建的全栈健身训练规划器。按 身体部位 → 目标肌肉 浏览动作、观看动画演示、创建自己的训练列表、配合休息计时器记录训练组数，并追踪恢复状态、体重与力量均衡分析。支持中文、英文与西班牙语界面，动作库也内置西语名称。
-[![Demo](https://fitness-planner.fit/media/demo.gif)](https://fitness-planner.fit/)
+[![Demo](media/demo.gif)](https://fitness-planner.fit/)
 
 ## ▶️ 在线体验
 
 <a href="https://fitness-planner.fit/">
-  <img src="https://fitness-planner.fit/media/demo.png" alt="Fitness Planner 截图" width="600">
+  <img src="media/demo.png" alt="Fitness Planner 截图" width="600">
 </a>
 
 点击链接立即体验！部署在前端页面的请求会打到运行于 [Cloudflare Worker](https://fitness-planner.fit/api/health) 上的 API（数据库为 Cloudflare D1）。游客可以直接浏览动作库；注册登录后即可创建训练列表、记录训练并追踪进度。
