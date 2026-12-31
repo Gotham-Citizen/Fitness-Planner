@@ -1,10 +1,13 @@
 // React
 import { useEffect, useRef } from "react"
 
-// Utils
 import { FLY_MS, rnd, THROW_ITEMS } from "./throwEffects"
 
-import type { ThrowType } from "../../../types/throw"
+// Utils
+import { applyCssStyle } from "../../../utils/index"
+import { prefersReducedMotion } from "../../../utils/motion"
+
+import type { ThrowType } from "../../../types/index"
 
 // Constants
 const PROJECTILE_SIZE = 64
@@ -38,13 +41,11 @@ export const ThrowProjectiles = ({ specs, width, height }: ThrowProjectilesProps
   const nodesRef = useRef<(HTMLSpanElement | null)[]>([])
 
   useEffect(() => {
-    if (typeof window === "undefined") return undefined
-    const reduceMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
+    const reduceMotion = prefersReducedMotion()
     const animations: Animation[] = []
 
     specs.forEach((spec, index) => {
-      const node = nodesRef.current[index]
-      if (!node) return
+      const node = nodesRef.current[index] as HTMLSpanElement
       if (reduceMotion) {
         node.style.opacity = "0"
         return
@@ -91,9 +92,11 @@ export const ThrowProjectiles = ({ specs, width, height }: ThrowProjectilesProps
       {specs.map((spec, index) => (
         <span
           key={`projectile-${index}`}
-          ref={(node: HTMLSpanElement | null) => { nodesRef.current[index] = node }}
+          ref={(node: HTMLSpanElement | null) => {
+            nodesRef.current[index] = node
+            applyCssStyle(node, { fontSize: `${PROJECTILE_SIZE}px` })
+          }}
           className="throw-projectile"
-          style={{ fontSize: `${PROJECTILE_SIZE}px` }}
         >
           {(THROW_ITEMS[spec.type as ThrowType] || THROW_ITEMS.egg).emoji}
         </span>

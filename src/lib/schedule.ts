@@ -6,7 +6,7 @@
 //   rotation: { mode:'rotation', weekStartsOn, rotation: [entry...],
 //               rotationStartedAt: 'YYYY-MM-DD' }
 // Entries: { type:'workout', listId } | { type:'rest' }.
-import { appLocale } from "../utils/locale"
+import { appLocale } from "../utils/index"
 
 // 2023-01-01 is a Sunday — offset by weekday for stable Intl labels.
 const SUNDAY_ANCHOR = new Date(2023, 0, 1)
@@ -48,7 +48,7 @@ export const weekdayFromISODate = (iso?: string | null): number | null => {
   const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ""))
   if (!parts) return null
   const d = new Date(Number(parts[1]), Number(parts[2]) - 1, Number(parts[3]))
-  return Number.isNaN(d.getTime()) ? null : d.getDay()
+  return d.getDay()
 }
 
 // Local YYYY-MM-DD of the next occurrence of `weekday`, on or after today.

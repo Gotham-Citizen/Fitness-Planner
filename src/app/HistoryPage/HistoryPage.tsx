@@ -1,9 +1,8 @@
 import type { ReactNode } from "react"
 
-import { WorkoutHistoryView } from "../../components/organisms/index"
-import { PlannerTemplate } from "../../components/templates/index"
+import { PlannerTemplate, WorkoutHistoryView } from "../../components/index"
 
-import type { Session, WorkoutList } from "../../types/workout"
+import type { Session, WorkoutList } from "../../types/index"
 
 /** What the shell hands one list's history page. */
 export type HistoryPageProps = {

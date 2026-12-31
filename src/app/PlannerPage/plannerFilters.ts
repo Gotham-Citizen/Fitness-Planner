@@ -1,11 +1,10 @@
 // Utils
 import type { PlannerTargetFilter } from "./plannerTypes"
 
-import { canonicalEquipment, CUSTOM_EQUIPMENT_KEY, isCustomExercise } from "../../lib/equipmentGroups"
-import { alphaCompare, localizedTarget, searchExercises } from "../../lib/muscles"
+import { alphaCompare, canonicalEquipment, CUSTOM_EQUIPMENT_KEY, isCustomExercise, localizedTarget, searchExercises } from "../../lib/index"
 
 // Types
-import type { Exercise } from "../../types/exercise"
+import type { Exercise } from "../../types/index"
 
 // Sub-muscle chip filter persists across movement-detail round-trips
 // (the planner unmounts, which would otherwise reset it). Stored as

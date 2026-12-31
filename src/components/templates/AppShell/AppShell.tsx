@@ -1,4 +1,5 @@
-// Types
+// Libraries
+import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
 // Styles
@@ -31,8 +32,10 @@ export const AppShell = ({
   onDismissError,
   dismissErrorLabel = "Dismiss error",
 }: AppShellProps) => {
+  const { t } = useTranslation()
   return (
     <div className="app">
+      <a className="skip-link" href="#main-content">{t("common.skipToContent")}</a>
       {/* Aura backdrop: only the Sakura Fields palette shows it (styles gate
           on the theme), and it paints behind every shell slot. */}
       <div className="aura" aria-hidden="true">

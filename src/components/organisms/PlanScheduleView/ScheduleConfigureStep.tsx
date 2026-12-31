@@ -1,14 +1,14 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button } from "../../atoms/index"
-import { DayPickerSheet, RoutineSelect } from "../../molecules/index"
 import { buildScheduleChoices, WEEKDAYS } from "./scheduleModel"
 import type { useScheduleDrafts } from "./useScheduleDrafts"
+// Components
+import { Button } from "../../atoms"
+import { DayPickerSheet, RoutineSelect } from "../../molecules"
 
 // Utils
-import { orderedWeekdays, REST_DAY_VALUE, weekdayName } from "../../../lib/schedule"
+import { orderedWeekdays, REST_DAY_VALUE, weekdayName } from "../../../lib/index"
 
 /** What step 1 of the schedule wizard receives. */
 export type ScheduleConfigureStepProps = {

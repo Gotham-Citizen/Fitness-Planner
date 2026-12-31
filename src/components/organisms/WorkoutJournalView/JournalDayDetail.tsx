@@ -2,12 +2,12 @@
 import { useTranslation } from "react-i18next"
 
 import { formatLong, formatTime } from "./journalModel"
+import { Button } from "../../atoms"
 
 // Utils
-import { sessionEffortBadge } from "../../../lib/effort"
-import { summarizeSession } from "../../../lib/summary"
+import { sessionEffortBadge, summarizeSession } from "../../../lib/index"
 
-import type { Session, WorkoutList } from "../../../types/workout"
+import type { Session, WorkoutList } from "../../../types/index"
 
 // Sessions recorded on the selected day, or the pick-a-date / rest-day note.
 /** The sessions of the selected day, or the pick-a-date / rest-day note. */
@@ -17,6 +17,7 @@ export type JournalDayDetailProps = {
   listById: Map<string, WorkoutList>
   locale: string
   onOpenSession?: (session: Session) => void
+  onToday?: () => void
 }
 
 export const JournalDayDetail = ({
@@ -25,6 +26,7 @@ export const JournalDayDetail = ({
   listById,
   locale,
   onOpenSession,
+  onToday,
 }: JournalDayDetailProps) => {
   const { t } = useTranslation()
 
@@ -34,13 +36,26 @@ export const JournalDayDetail = ({
         <div className="journal-cal-card">
           <p className="workout-list-empty">{t("journal.pickDate")}</p>
         </div>
-      ) : daySessions.length === 0 ? (
-        <div className="journal-cal-card">
-          <p className="workout-list-empty">{t("journal.noWorkouts", { date: formatLong(selectedDateKey, locale) })}</p>
-        </div>
       ) : (
         <>
-          <h3 className="journal-day-title">{formatLong(selectedDateKey, locale)}</h3>
+          <div className="journal-day-head">
+            <h3 className="journal-day-title">{formatLong(selectedDateKey, locale)}</h3>
+            {onToday && (
+              <Button
+                variant="primary"
+                size="detail-small"
+                className="journal-today-button"
+                onClick={onToday}
+              >
+                {t("journal.backToToday")}
+              </Button>
+            )}
+          </div>
+          {daySessions.length === 0 ? (
+            <div className="journal-cal-card">
+              <p className="workout-list-empty">{t("journal.noWorkouts", { date: formatLong(selectedDateKey, locale) })}</p>
+            </div>
+          ) : (
           <ul className="journal-day-list">
             {daySessions.map((s: Session) => {
               const list: WorkoutList = listById.get(s.listId)
@@ -68,6 +83,7 @@ export const JournalDayDetail = ({
               )
             })}
           </ul>
+          )}
         </>
       )}
     </div>

@@ -10,7 +10,7 @@
 .auth-field-label {
   color: var(--text-muted);
   font-size: var(--font-size-label); line-height: var(--line-height-label);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .auth-options {
@@ -49,7 +49,7 @@
 .auth-field-hint {
   margin: var(--space-2) 0 0;
   color: var(--text-muted);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
 }
 
 /* Rotation loop: compact +/- steppers and a 7-day W/R preview. */
@@ -78,7 +78,7 @@
   height: 28px;
   padding: 0;
   border-radius: 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--bg-elev);
   color: var(--text);
   font-size: var(--font-size-body);
@@ -99,7 +99,7 @@
 .auth-stepper-value {
   min-width: 24px;
   text-align: center;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   color: var(--text-strong);
 }
 .auth-loop-preview {
@@ -113,8 +113,8 @@
   padding: var(--space-2) var(--space-2);
   border-radius: 8px;
   text-align: center;
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
-  font-weight: 700;
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-bold);
   background: var(--accent-soft);
   border: 1px solid var(--accent);
   color: var(--accent);
@@ -136,16 +136,24 @@
   text-align: left;
   gap: var(--space-3);
   background: var(--bg-hover);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
   padding: var(--space-3) var(--space-4);
   color: var(--text);
   cursor: pointer;
   font: inherit;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease;
 }
 
 .auth-option:hover {
   border-color: var(--accent);
+  /* A second accent ring doubles the 1px border, so the hover edge is clear
+     without moving the card. */
+  box-shadow: 0 0 0 1px var(--accent);
   color: var(--text-strong);
 }
 
@@ -164,19 +172,19 @@
 
 .auth-option-inner strong {
   display: block;
-  font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
+  font-size: var(--font-size-ui-lg); line-height: var(--line-height-4-3);
   color: inherit;
 }
 
 .auth-option-inner small {
   display: block;
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
   color: var(--text-muted);
   margin-top: var(--space-1);
 }
 
 .auth-option-icon {
-  font-size: 22px;
+  font-size: var(--font-size-display-md);
 }
 
 /* Compact single-line cards (days / session length). */
@@ -203,6 +211,6 @@
 .auth-picker-chevron {
   flex: none;
   color: var(--text-muted);
-  font-size: 18px;
+  font-size: var(--font-size-display-xs);
   line-height: var(--line-height-none);
 }

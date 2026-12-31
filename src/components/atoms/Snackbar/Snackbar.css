@@ -16,7 +16,7 @@
   background: var(--bg-elev);
   color: var(--text-strong);
   font-size: var(--font-size-ui);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-ui);
   box-shadow: var(--card-shadow);
   transform: translateX(-50%);
@@ -37,7 +37,7 @@
   background: none;
   color: var(--accent);
   font: inherit;
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
 }
 

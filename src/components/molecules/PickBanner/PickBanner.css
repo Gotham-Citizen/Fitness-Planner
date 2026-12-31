@@ -26,8 +26,8 @@
   gap: var(--space-3);
   min-width: 0;
   color: var(--text-strong);
-  font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
-  font-weight: 700;
+  font-size: var(--font-size-ui-lg); line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-bold);
 }
 
 .pick-banner-name {

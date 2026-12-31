@@ -1,13 +1,14 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button, HoldToDeleteButton } from "../../atoms/index"
-import { RestTimer } from "../../molecules/index"
 import type { SessionExerciseSetsProps } from "./sessionTypes"
+// Components
+import { Button } from "../../atoms"
+import { RestTimer } from "../../molecules"
 
 // Utils
-import { effortColor, effortDisplayValue, effortFeelKey, isRirEligible, rirOf } from "../../../lib/effort"
+import { effortColor, effortDisplayValue, effortFeelKey, isRirEligible, rirOf } from "../../../lib/index"
+import { applyCssStyle } from "../../../utils/index"
 
 /**
  * Private sibling of WorkoutSessionView — not part of the organisms barrel.
@@ -157,7 +158,7 @@ export const SessionExerciseSets = ({
                       <button
                         type="button"
                         className={`rir-pill${rir == null ? " is-unrated" : ""}`}
-                        style={tint ? { "--rir-tint": tint } : undefined}
+                        ref={(el) => applyCssStyle(el, tint ? { "--rir-tint": tint } : undefined)}
                         aria-label={feel ? t("session.ratedHint", { scale: setScaleLabel, v: displayVal, feel }) : t("session.unratedAria", { n: i + 1, scale: setScaleLabel })}
                         onClick={() => onOpenRir(s.id)}
                       >
@@ -168,16 +169,16 @@ export const SessionExerciseSets = ({
                     </div>
                   )}
                 </div>
-                <HoldToDeleteButton
+                <Button
                   variant="icon"
-                  tone="danger"
+                  tone="danger-text"
                   className="set-delete"
-                  onConfirm={() => onDeleteSet(exercise.id, s.id)}
-                  ariaLabel={t("session.removeSet", { n: i + 1 })}
+                  onClick={() => onDeleteSet(exercise.id, s.id)}
+                  aria-label={t("session.removeSet", { n: i + 1 })}
                   title={t("session.removeSet", { n: i + 1 })}
                 >
                   &times;
-                </HoldToDeleteButton>
+                </Button>
               </div>
               {invalidIds.has(s.id) && (
                 <div className="set-invalid-hint" role="alert">{t("session.needsReps")}</div>

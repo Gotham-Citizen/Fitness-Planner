@@ -11,8 +11,7 @@ import {
   updateWorkoutExerciseSettings,
 } from "../lib/index"
 
-import type { Exercise } from "../types/exercise"
-import type { WorkoutList } from "../types/workout"
+import type { Exercise, WorkoutList, WorkoutListExercise } from "../types/index"
 
 /** A list as the add-exercise flow needs it: only the id and name matter. */
 type ListRef = { id: string; name?: string | null }
@@ -70,6 +69,15 @@ export const useListExercises = ({
   // Ids with an add/remove request in flight: a second tap while the first
   // round-trip is pending is ignored, so a movement can never be added twice.
   const savingIdsRef = useRef(new Set<string>())
+  // Per-exercise settings edits: latest token, in-flight count and the values
+  // to restore if the latest save fails. Concurrent taps keep the newest value
+  // and never let an older reply overwrite it.
+  const settingsTokenRef = useRef(0)
+  const settingsStateRef = useRef<Record<string, {
+    latest: number
+    pending: number
+    baseline: Record<string, unknown>
+  }>>({})
 
   // Values
   const pendingAddExerciseIds = useMemo(() => {
@@ -120,12 +128,73 @@ export const useListExercises = ({
     exerciseId: Id,
     settings: WorkoutExerciseSettings,
   ) => {
+    const patchExercise = (change: (ex: WorkoutListExercise) => WorkoutListExercise) => {
+      setWorkoutLists((prev) => prev.map((list) => (
+        list.id !== listId
+          ? list
+          : {
+              ...list,
+              exercises: list.exercises.map((ex) => (
+                String(ex.id) === String(exerciseId) ? change(ex) : ex
+              )),
+            }
+      )))
+    }
+    const key = `${listId}:${exerciseId}`
+    const entry = settingsStateRef.current[key] ?? { latest: 0, pending: 0, baseline: {} }
+    settingsStateRef.current[key] = entry
+    const token = ++settingsTokenRef.current
+    entry.latest = token
+    entry.pending += 1
+
+    // Apply at once so the RIR/RPE toggle flips on the same frame as the tap,
+    // instead of waiting for the round trip and list refresh. Capture the
+    // pre-edit values from the live state on the first in-flight edit.
+    setWorkoutLists((prev) => prev.map((list) => {
+      if (list.id !== listId) return list
+      return {
+        ...list,
+        exercises: list.exercises.map((ex) => {
+          if (String(ex.id) !== String(exerciseId)) return ex
+          const live = ex as unknown as Record<string, unknown>
+          for (const field of Object.keys(settings)) {
+            if (!(field in entry.baseline)) entry.baseline[field] = live[field]
+          }
+          return { ...ex, ...settings }
+        }),
+      }
+    }))
+
     try {
       const updated = await updateWorkoutExerciseSettings(listId, exerciseId, settings)
-      if (updated) replaceList(updated)
+      entry.pending = Math.max(0, entry.pending - 1)
+      if (updated) {
+        const saved = updated.exercises.find((ex) => String(ex.id) === String(exerciseId))
+        if (entry.pending > 0 && saved) {
+          // A newer tap is still pending: advance the rollback baseline to the
+          // server-confirmed values without overwriting the newer optimistic UI.
+          const live = saved as unknown as Record<string, unknown>
+          for (const field of Object.keys(entry.baseline)) {
+            if (field in live) entry.baseline[field] = live[field]
+          }
+        } else {
+          delete settingsStateRef.current[key]
+          // Merge only this exercise's server reply so other optimistic edits
+          // on sibling exercises are not clobbered.
+          if (entry.latest === token && saved) patchExercise(() => saved)
+        }
+      } else {
+        delete settingsStateRef.current[key]
+      }
       return updated
     } catch (err) {
       console.error(err)
+      entry.pending = Math.max(0, entry.pending - 1)
+      if (entry.latest === token && entry.pending === 0) {
+        const base = entry.baseline
+        delete settingsStateRef.current[key]
+        patchExercise((ex) => ({ ...ex, ...base }))
+      }
       showError(translate("errors.updateRest"))
       return null
     }

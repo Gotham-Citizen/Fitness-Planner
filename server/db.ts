@@ -1,22 +1,20 @@
-import { env as workerEnv } from 'cloudflare:workers'
+import { CUSTOM_EQUIPMENT_KEY, equipmentGroupRawValues, knownNonOtherEquipmentRawValues } from '../shared/equipment'
+import { normalizeDisplayName, normalizeEffortScale, normalizeGender, normalizeMemeMode, normalizeTheme } from '../shared/normalize'
+import { hasReps, hasWeight } from '../shared/setRules'
+import type { EffortScale, Gender, MemeMode, ThemeId, WeightUnit } from '../shared/types'
+import { scorePkMatch } from './pkScoring'
+import type { PkMatchScoreInput } from './pkScoring'
+import { getDatabase } from './pg'
+import type { Database } from './pg'
+import { isPositiveNumber } from './validate'
 
-import { CUSTOM_EQUIPMENT_KEY, equipmentGroupRawValues, knownNonOtherEquipmentRawValues } from '../shared/equipment.js'
-import { normalizeDisplayName, normalizeEffortScale, normalizeGender, normalizeMemeMode, normalizeTheme } from '../shared/normalize.js'
-import { hasReps, hasWeight } from '../shared/setRules.js'
-import type { EffortScale, Gender, MemeMode, ThemeId, WeightUnit } from '../shared/types.js'
-import exerciseNamesEs from './curated/exercise-names-es.json'
-import { scorePkMatch } from './pkScoring.js'
-import type { PkMatchScoreInput } from './pkScoring.js'
-import { isPositiveNumber } from './validate.js'
-
-/** The Worker bindings this module reads. */
-interface WorkerEnv {
-  DB: D1Database
+// The database is PostgreSQL; server/pg.ts exposes it with the
+// `env.DB.prepare(...)` call shape used by the repository queries below.
+const env = {
+  get DB(): Database {
+    return getDatabase()
+  },
 }
-
-// workers-types leaves `env` untyped per project; the D1 binding is the only
-// one this repository file needs.
-const env = workerEnv as unknown as WorkerEnv
 
 // The weekly demo reset preserves this QA account and all of its rows.
 const PERMANENT_TEST_EMAIL = 'permanent-test@example.com'
@@ -37,10 +35,10 @@ function friendError(code: string, message: string): CodedError {
   return err
 }
 
-// --- D1 row shapes ---------------------------------------------------------
-// D1 returns plain objects with snake_case columns; each interface lists the
-// columns the queries below read. Writes are bound with explicit values, so a
-// row type is only ever claimed where the SELECT actually provides it.
+// --- Database row shapes ---------------------------------------------------
+// Queries return plain objects with snake_case columns; each interface lists
+// the columns the queries below read. Writes are bound with explicit values,
+// so a row type is only ever claimed where the SELECT actually provides it.
 
 /** `users`, the widest profile row (`SELECT *`). */
 interface UserRow {
@@ -249,16 +247,6 @@ interface ExerciseMediaRow {
   created_at: string
 }
 
-/** `pragma table_info(...)` and `sqlite_master` probes. */
-interface SchemaColumnRow {
-  name: string
-}
-
-interface SchemaTableRow {
-  name?: string
-  sql?: string | null
-}
-
 // --- Stored blobs ----------------------------------------------------------
 
 /** One slot of a rotation: a workout list or a rest day. */
@@ -290,7 +278,7 @@ export interface QuestionnaireAnswers {
 /** A JSON blob whose exact shape the client owns (schedule `plan` column). */
 type StoredPlan = Record<string, unknown>
 
-/** A set as the API returns it: the D1 row plus both effort-scale spellings. */
+/** A set as the API returns it: the database row plus both effort-scale spellings. */
 export type SessionSet = Omit<SessionSetRow, 'effort_scale'> & {
   effort_scale: EffortScale
   effortScale: EffortScale
@@ -444,6 +432,54 @@ const toPkProposal = (row: PkProposalRow) => ({
   respondedAt: row.responded_at ?? null,
 })
 
+// Shapes one match from rows already loaded. `getPkMatch` and `listPkMatches`
+// share it, so both return the same fields.
+const toPkMatchDetail = (
+  userId: string,
+  match: PkMatchRow,
+  participants: PkParticipantRow[],
+  proposals: ReturnType<typeof toPkProposal>[],
+): PkMatchDetail | null => {
+  const self = participants.find((p) => p.user_id === userId)
+  const other = participants.find((p) => p.user_id !== userId)
+  if (!self || !other) return null
+  const exercises: PkMatchExercise[] = proposals
+    .filter((p) => p.status === 'approved')
+    .map((p) => ({
+      id: p.id,
+      exerciseId: p.exerciseId,
+      name: p.name,
+      category: p.category,
+      equipment: p.equipment,
+      proposedBy: p.proposedBy,
+    }))
+  const result = parseJson<PkMatchResult | null>(match.result, null)
+  return {
+    id: match.id,
+    creatorId: match.creator_id,
+    status: match.status,
+    createdAt: match.created_at,
+    startedAt: match.started_at ?? null,
+    finishedAt: match.finished_at ?? null,
+    winnerId: result?.winnerId ?? null,
+    opponent: {
+      id: other.user_id,
+      name: other.user_name || other.user_email,
+      email: other.user_email,
+      gender: normalizeGender(other.gender ?? other.user_gender) ?? null,
+    },
+    self: {
+      status: self.status,
+      readyAt: self.ready_at ?? null,
+      finishedAt: self.finished_at ?? null,
+      sessionId: self.session_id ?? null,
+    },
+    exercises,
+    proposals,
+    result,
+  }
+}
+
 const toThrow = (row: ThrowRow) => ({
   id: row.id,
   fromUserId: row.from_user_id,
@@ -473,7 +509,7 @@ const promotePkWaitingMatch = async (
   if (participants.length !== 2) return null
   if (!participants.every((p) => p.ready_at)) return null
   const startedAt = new Date(
-    Math.max(...participants.map((p) => Date.parse(p.ready_at ?? '') || 0)),
+    Math.max(...participants.map((p) => Date.parse(p.ready_at as string) || 0)),
   ).toISOString()
   const statements = [
     env.DB.prepare("UPDATE pk_matches SET status = 'active', started_at = ? WHERE id = ? AND status = 'waiting'")
@@ -501,7 +537,7 @@ const expirePkWaitingMatch = async (
   if (match.status !== 'waiting') return null
   const ready = participants.filter((p) => p.ready_at)
   if (ready.length === 0 || ready.length === participants.length) return null
-  const since = Math.min(...ready.map((p) => Date.parse(p.ready_at ?? '') || 0))
+  const since = Math.min(...ready.map((p) => Date.parse(p.ready_at as string) || 0))
   if (!since || Date.now() - since < PK_READY_TIMEOUT_MS) return null
   const finishedAt = new Date().toISOString()
   const result = JSON.stringify({ winnerId: null, reason: 'start-timeout' })
@@ -799,7 +835,7 @@ type UserProfile = ReturnType<typeof toUser>
 
 // Sets are stored with canonical RIR + the scale they were logged with, so old
 // RIR sets keep displaying as RIR after the user flips to RPE. Expose both
-// snake_case (raw D1 row shape) and camelCase for frontend convenience.
+// snake_case (raw database row shape) and camelCase for frontend convenience.
 function toSet(row: SessionSetRow): SessionSet {
   const scale = normalizeEffortScale(row.effort_scale)
   const setScale: EffortScale = scale === 'off' ? 'rir' : scale
@@ -833,8 +869,8 @@ const SELECT_LIST_EXERCISES = `SELECT e.id, e.name, e.name_zh AS name_zh, e.name
   WHERE wle.list_id = ?
   ORDER BY wle.position ASC, wle.added_at ASC`
 
-// The catalog list never needs instruction bodies; selecting them from D1 just
-// to drop them in toExerciseSummary wastes several MB per request.
+// The catalog list never needs instruction bodies; selecting them from
+// PostgreSQL just to drop them in toExerciseSummary wastes several MB per request.
 const SELECT_EXERCISE_SUMMARY = `SELECT id, name, name_zh, name_es, name_pinyin, name_initials,
     category, target, equipment, muscle_group, secondary_muscles, image, gif_url, difficulty, user_id
   FROM exercises`
@@ -842,7 +878,7 @@ const SELECT_EXERCISE_SUMMARY = `SELECT id, name, name_zh, name_es, name_pinyin,
 const SELECT_LIST_BY_ID = 'SELECT * FROM workout_lists WHERE id = ? AND user_id = ? AND deleted_at IS NULL'
 
 const SELECT_LIST_BY_NAME_NOCASE =
-  'SELECT * FROM workout_lists WHERE user_id = ? AND name = ? COLLATE NOCASE AND deleted_at IS NULL'
+  'SELECT * FROM workout_lists WHERE user_id = ? AND LOWER(name) = LOWER(?) AND deleted_at IS NULL'
 
 const OWNED_SESSION_SQL =
   'SELECT s.* FROM workout_sessions s JOIN workout_lists l ON l.id = s.list_id WHERE s.id = ? AND l.user_id = ?'
@@ -857,6 +893,29 @@ async function getSessionSets(sessionId: string): Promise<SessionSet[]> {
     .bind(sessionId)
     .all<SessionSetRow>()
   return (sets || []).map(toSet)
+}
+
+/** Sets for many sessions in one query, keyed by session id. The per-session
+ * helper below costs two round trips per session, which made long histories
+ * slow; this keeps it at one query per chunk. */
+const SETS_QUERY_CHUNK = 50
+
+async function getSessionSetsForSessions(sessionIds: string[]): Promise<Map<string, SessionSet[]>> {
+  const bySession = new Map<string, SessionSet[]>()
+  for (let i = 0; i < sessionIds.length; i += SETS_QUERY_CHUNK) {
+    const chunk = sessionIds.slice(i, i + SETS_QUERY_CHUNK)
+    const placeholders = chunk.map(() => '?').join(', ')
+    const { results } = await env.DB
+      .prepare(`SELECT * FROM workout_session_sets WHERE session_id IN (${placeholders}) ORDER BY exercise_id, set_number`)
+      .bind(...chunk)
+      .all<SessionSetRow>()
+    for (const row of results || []) {
+      const sets = bySession.get(row.session_id)
+      if (sets) sets.push(toSet(row))
+      else bySession.set(row.session_id, [toSet(row)])
+    }
+  }
+  return bySession
 }
 
 function toSessionDetail(session: WorkoutSessionRow, sets: SessionSet[]): SessionDetail {
@@ -885,14 +944,10 @@ async function syncCanonicalBodyweight(userId: string): Promise<void> {
   }
 }
 
-function conflictError(existing: WorkoutListRow | null | undefined): CodedError {
-  const err = new Error(
-    existing ? `A workout named "${existing.name}" already exists` : 'Workout name already exists',
-  ) as CodedError
+function conflictError(existing: WorkoutListRow): CodedError {
+  const err = new Error(`A workout named "${existing.name}" already exists`) as CodedError
   err.code = 'WORKOUT_NAME_CONFLICT'
-  err.existing = existing
-    ? { id: existing.id, name: existing.name }
-    : undefined
+  err.existing = { id: existing.id, name: existing.name }
   return err
 }
 
@@ -1032,30 +1087,29 @@ export interface ReportUser {
 }
 
 const db = {
-  // Lazily created tables/columns are probed once per isolate. The flags live
-  // on this object so they survive between requests.
-  _pointsSchemaReady: false,
-  _usersTableIntegrityReady: false,
-  _usersTableIntegrityPromise: null as Promise<void> | null,
-  _effortScaleOffReady: false,
-  _effortScaleOffColumn: false,
-  _friendsSchemaReady: false,
-  _reportLogReady: false,
-  _pkListColumnReady: false,
-  _pkSchemaReady: false,
-  _planColumnReady: false,
-  _tokenVersionColumnReady: false,
-  _nameEsColumnReady: false,
+  // Set once the PK-list update has run in this isolate.
+  _pkListsMarked: false,
 
-  async getExercises(userId: string | null) {
-    await this.ensureNameEsColumn()
-    const publicRows = `${SELECT_EXERCISE_SUMMARY} WHERE user_id IS NULL`
-    const { results } = userId
-      ? await env.DB
-        .prepare(`${publicRows} OR user_id = ? ORDER BY name ASC`)
-        .bind(userId)
-        .all<ExerciseSummaryRow>()
-      : await env.DB.prepare(`${publicRows} ORDER BY name ASC`).all<ExerciseSummaryRow>()
+  // Scope lets the client fetch the cacheable public catalog once and load
+  // only its own custom exercises after auth resolves, instead of refetching
+  // all 1,325 public rows on every login.
+  async getExercises(
+    userId: string | null,
+    scope: { publicOnly?: boolean; customOnly?: boolean } = {},
+  ) {
+    if (scope.customOnly && !userId) return []
+    const whereSql = scope.publicOnly
+      ? 'user_id IS NULL'
+      : scope.customOnly
+        ? 'user_id = ?'
+        : userId
+          ? '(user_id IS NULL OR user_id = ?)'
+          : 'user_id IS NULL'
+    const statement = env.DB
+      .prepare(`${SELECT_EXERCISE_SUMMARY} WHERE ${whereSql} ORDER BY name ASC`)
+    const { results } = userId && !scope.publicOnly
+      ? await statement.bind(userId).all<ExerciseSummaryRow>()
+      : await statement.all<ExerciseSummaryRow>()
     return results.map(toExerciseSummary)
   },
 
@@ -1063,7 +1117,6 @@ const db = {
   // The unpaginated getExercises() stays in place: search, sidebar counts,
   // Programs and PK still need the whole compact catalog in one response.
   async listExercisesPage(userId: string | null, params: ExercisePageParams = {}) {
-    await this.ensureNameEsColumn()
     const limit = Math.min(500, Math.max(1, Number(params.limit) || 48))
     const offset = Math.max(0, Number(params.offset) || 0)
     const where: string[] = []
@@ -1126,7 +1179,7 @@ const db = {
         ? "COALESCE(NULLIF(name_pinyin, ''), NULLIF(name_zh, ''), name)"
         : 'name'
     // Match the client's alphaCompare(): names starting with a digit last.
-    const alphaOrder = `CASE WHEN ${nameExpr} GLOB '[0-9]*' THEN 1 ELSE 0 END, ${nameExpr} COLLATE NOCASE ASC`
+    const alphaOrder = `CASE WHEN ${nameExpr} ~ '^[0-9]' THEN 1 ELSE 0 END, LOWER(${nameExpr}) ASC`
     const orderBy = params.sort === 'difficulty'
       ? `COALESCE(difficulty, 1) ASC, ${alphaOrder}, id ASC`
       : params.sort === 'alpha'
@@ -1134,7 +1187,7 @@ const db = {
         // `id` breaks name ties so adjacent pages never overlap or skip rows.
         : 'name ASC, id ASC'
 
-    const whereSql = where.length ? ` WHERE ${where.join(' AND ')}` : ''
+    const whereSql = ` WHERE ${where.join(' AND ')}`
     const { results } = await env.DB
       .prepare(`${SELECT_EXERCISE_SUMMARY}${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
       .bind(...bind, limit, offset)
@@ -1154,7 +1207,6 @@ const db = {
   },
 
   async getExercise(id: string, userId: string | null) {
-    await this.ensureNameEsColumn()
     const row = await env.DB.prepare('SELECT * FROM exercises WHERE id = ?').bind(id).first<ExerciseRow>()
     if (!row) return null
     // Custom exercises are private to their owner; library rows (user_id NULL) are public.
@@ -1269,11 +1321,11 @@ const db = {
         .bind(mediaId, userId)
         .run()
     } catch {
-      // Table may not exist — never block the delete.
+      // A media cleanup error never blocks the delete.
     }
   },
 
-  // --- Exercise media (uploaded custom-exercise GIFs, base64 in D1) ---
+  // --- Exercise media (uploaded custom-exercise GIFs, stored base64 in PostgreSQL) ---
 
   async createMedia(userId: string, contentType: string, dataBase64: string) {
     const id = `media-${crypto.randomUUID()}`
@@ -1291,7 +1343,6 @@ const db = {
       .prepare('SELECT * FROM exercise_media WHERE id = ?')
       .bind(id)
       .first<ExerciseMediaRow>()
-      ?? null
   },
 
   async deleteMedia(id: string, userId: string) {
@@ -1321,11 +1372,7 @@ const db = {
     const cleanName = normalizeDisplayName(name)
     const cleanLanguage = normalizeLanguage(language)
     const cleanMemeMode: MemeMode = normalizeMemeMode(memeMode)
-    // Older D1 files predate these columns; add them before the insert.
-    await this.ensureMemeModeColumn()
-    await this.ensureFriendsSchema()
-    // Assign at creation time: the schema backfill runs once per isolate, so
-    // accounts created after the first request would otherwise have no code.
+    // Assign at creation time so every account can share QR invites.
     const friendCode = this.newFriendCode()
     // Expected to be pre-normalized by the signup route; store as JSON like
     // the retake endpoint does. Null = signup without survey answers.
@@ -1338,18 +1385,11 @@ const db = {
   },
 
   async getUserById(id: string) {
-    await this.ensureFriendsSchema()
-    try {
-      await this.ensureEffortScaleOff()
-    } catch (err) {
-      console.error('ensureEffortScaleOff failed', err)
-    }
     const row = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>()
     return row ? toUser(row) : null
   },
 
   async getUserByEmail(email: string): Promise<(UserProfile & { passwordHash: string | null }) | null> {
-    await this.ensureFriendsSchema()
     const row = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first<UserRow>()
     return row ? { ...toUser(row), passwordHash: row.password_hash } : null
   },
@@ -1360,18 +1400,36 @@ const db = {
     return `fp-${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`
   },
 
+  // Accounts made before QR invites existed (and seeded test rows) have no
+  // friend_code. Assign one on first read so the invite card always has a code.
+  async ensureFriendCode(userId: string): Promise<string | null> {
+    const row = await env.DB
+      .prepare('SELECT friend_code FROM users WHERE id = ?')
+      .bind(userId)
+      .first<{ friend_code: string | null }>()
+    if (!row) return null
+    if (row.friend_code) return row.friend_code
+    const code = this.newFriendCode()
+    await env.DB
+      .prepare('UPDATE users SET friend_code = ? WHERE id = ? AND friend_code IS NULL')
+      .bind(code, userId)
+      .run()
+    const after = await env.DB
+      .prepare('SELECT friend_code FROM users WHERE id = ?')
+      .bind(userId)
+      .first<{ friend_code: string | null }>()
+    return after?.friend_code ?? code
+  },
+
   async getUserByFriendCode(code: unknown) {
-    await this.ensureFriendsSchema()
     const clean = typeof code === 'string' ? code.trim().toLowerCase() : ''
     if (!clean) return null
     const row = await env.DB.prepare('SELECT * FROM users WHERE lower(friend_code) = ?').bind(clean).first<UserRow>()
     return row ? toUser(row) : null
   },
 
-  // One row per pair. The other user's public profile is joined in JS so this
-  // works on databases whose FK enforcement is off (same pattern as sessions).
+  // One row per pair. The other user's public profile is joined in JS.
   async listFriendships(userId: string): Promise<FriendsSnapshot> {
-    await this.ensureFriendsSchema()
     const { results } = await env.DB
       .prepare('SELECT * FROM friendships WHERE requester_id = ? OR addressee_id = ? ORDER BY updated_at DESC LIMIT 200')
       .bind(userId, userId)
@@ -1409,7 +1467,6 @@ const db = {
   },
 
   async createFriendRequest(userId: string, targetId: string) {
-    await this.ensureFriendsSchema()
     if (!targetId || targetId === userId) throw friendError('FRIEND_SELF', 'You cannot add yourself')
     const target = await this.getUserById(targetId)
     if (!target) throw friendError('FRIEND_NOT_FOUND', 'User not found')
@@ -1427,7 +1484,6 @@ const db = {
   },
 
   async respondFriendRequest(userId: string, requestId: string, accept: boolean) {
-    await this.ensureFriendsSchema()
     const row = await env.DB.prepare('SELECT * FROM friendships WHERE id = ?').bind(requestId).first<FriendshipRow>()
     if (!row || row.status !== 'pending' || row.addressee_id !== userId) return null
     if (accept) {
@@ -1440,7 +1496,6 @@ const db = {
   },
 
   async cancelFriendRequest(userId: string, requestId: string) {
-    await this.ensureFriendsSchema()
     const row = await env.DB.prepare('SELECT * FROM friendships WHERE id = ?').bind(requestId).first<FriendshipRow>()
     if (!row || row.status !== 'pending' || row.requester_id !== userId) return null
     await env.DB.prepare('DELETE FROM friendships WHERE id = ?').bind(requestId).run()
@@ -1448,7 +1503,6 @@ const db = {
   },
 
   async removeFriend(userId: string, friendId: string) {
-    await this.ensureFriendsSchema()
     const result = await env.DB
       .prepare("DELETE FROM friendships WHERE id = ? AND status = 'accepted' AND (requester_id = ? OR addressee_id = ?)")
       .bind(friendId, userId, userId)
@@ -1460,7 +1514,6 @@ const db = {
   // --- PK matches ---
 
   async getPkMatch(userId: string, matchId: string): Promise<PkMatchDetail | null> {
-    await this.ensurePkSchema()
     const match = await env.DB.prepare('SELECT * FROM pk_matches WHERE id = ?').bind(matchId).first<PkMatchRow>()
     if (!match) return null
     const { results: participants } = await env.DB.prepare(SELECT_PK_PARTICIPANTS).bind(matchId).all<PkParticipantRow>()
@@ -1476,58 +1529,22 @@ const db = {
       match.finished_at = expired.finishedAt
       match.result = expired.result
     }
-    const self = participants.find((p) => p.user_id === userId)
-    const other = participants.find((p) => p.user_id !== userId)
-    if (!self || !other) return null
     const { results: proposalRows } = await env.DB
       .prepare(
         `SELECT pp.*, e.name, e.category, e.equipment
            FROM pk_exercise_proposals pp JOIN exercises e ON e.id = pp.exercise_id
           WHERE pp.match_id = ?
-          ORDER BY pp.created_at ASC, pp.rowid ASC`,
+          ORDER BY pp.created_at ASC, pp.id ASC`,
       )
       .bind(matchId)
       .all<PkProposalRow>()
-    const proposals = (proposalRows || []).map(toPkProposal)
-    const exercises: PkMatchExercise[] = proposals
-      .filter((p) => p.status === 'approved')
-      .map((p) => ({
-        id: p.id,
-        exerciseId: p.exerciseId,
-        name: p.name,
-        category: p.category,
-        equipment: p.equipment,
-        proposedBy: p.proposedBy,
-      }))
-    const result = parseJson<PkMatchResult | null>(match.result, null)
-    return {
-      id: match.id,
-      creatorId: match.creator_id,
-      status: match.status,
-      createdAt: match.created_at,
-      startedAt: match.started_at ?? null,
-      finishedAt: match.finished_at ?? null,
-      winnerId: result?.winnerId ?? null,
-      opponent: {
-        id: other.user_id,
-        name: other.user_name || other.user_email,
-        email: other.user_email,
-        gender: normalizeGender(other.gender ?? other.user_gender) ?? null,
-      },
-      self: {
-        status: self.status,
-        readyAt: self.ready_at ?? null,
-        finishedAt: self.finished_at ?? null,
-        sessionId: self.session_id ?? null,
-      },
-      exercises,
-      proposals,
-      result,
-    }
+    return toPkMatchDetail(userId, match, participants || [], (proposalRows || []).map(toPkProposal))
   },
 
+  // The match list used to call getPkMatch once per row, which cost three
+  // queries per match. Three statements now load every row at once; only a
+  // waiting match adds its repair statement.
   async listPkMatches(userId: string): Promise<PkMatchDetail[]> {
-    await this.ensurePkSchema()
     const { results } = await env.DB
       .prepare(
         `SELECT m.id FROM pk_matches m
@@ -1538,12 +1555,71 @@ const db = {
       )
       .bind(userId)
       .all<{ id: string }>()
-    const matches = await Promise.all((results || []).map((row) => this.getPkMatch(userId, row.id)))
-    return matches.filter((match): match is PkMatchDetail => match !== null)
+    const ids = (results || []).map((row) => row.id)
+    if (ids.length === 0) return []
+    const marks = ids.map(() => '?').join(', ')
+    const [matchQuery, participantQuery, proposalQuery] = await Promise.all([
+      env.DB.prepare(`SELECT * FROM pk_matches WHERE id IN (${marks})`).bind(...ids).all<PkMatchRow>(),
+      env.DB
+        .prepare(
+          `SELECT p.*, u.name AS user_name, u.email AS user_email, u.gender AS user_gender
+             FROM pk_participants p JOIN users u ON u.id = p.user_id
+            WHERE p.match_id IN (${marks})`,
+        )
+        .bind(...ids)
+        .all<PkParticipantRow>(),
+      env.DB
+        .prepare(
+          `SELECT pp.*, e.name, e.category, e.equipment
+             FROM pk_exercise_proposals pp JOIN exercises e ON e.id = pp.exercise_id
+            WHERE pp.match_id IN (${marks})
+            ORDER BY pp.created_at ASC, pp.id ASC`,
+        )
+        .bind(...ids)
+        .all<PkProposalRow>(),
+    ])
+    const matchById = new Map((matchQuery.results || []).map((row) => [row.id, row]))
+    const participantsByMatch = new Map<string, PkParticipantRow[]>()
+    for (const row of participantQuery.results || []) {
+      const list = participantsByMatch.get(row.match_id) || []
+      list.push(row)
+      participantsByMatch.set(row.match_id, list)
+    }
+    const proposalsByMatch = new Map<string, PkProposalRow[]>()
+    for (const row of proposalQuery.results || []) {
+      const list = proposalsByMatch.get(row.match_id) || []
+      list.push(row)
+      proposalsByMatch.set(row.match_id, list)
+    }
+    const matches: PkMatchDetail[] = []
+    for (const id of ids) {
+      const match = matchById.get(id)
+      if (!match) continue
+      const participants = participantsByMatch.get(id) || []
+      const promoted = await promotePkWaitingMatch(match, participants)
+      if (promoted) {
+        match.status = 'active'
+        match.started_at = promoted.startedAt
+        for (const participant of participants) participant.status = 'active'
+      }
+      const expired = await expirePkWaitingMatch(match, participants)
+      if (expired) {
+        match.status = 'cancelled'
+        match.finished_at = expired.finishedAt
+        match.result = expired.result
+      }
+      const detail = toPkMatchDetail(
+        userId,
+        match,
+        participants,
+        (proposalsByMatch.get(id) || []).map(toPkProposal),
+      )
+      if (detail) matches.push(detail)
+    }
+    return matches
   },
 
   async isAcceptedFriend(userId: string, otherId: string) {
-    await this.ensureFriendsSchema()
     const row = await env.DB
       .prepare(
         `SELECT id FROM friendships WHERE status = 'accepted'
@@ -1555,7 +1631,6 @@ const db = {
   },
 
   async createPkMatch(userId: string, friendId: string) {
-    await this.ensurePkSchema()
     if (!friendId || friendId === userId) {
       throw featureError('PK_BAD_REQUEST', 'Choose a friend to challenge')
     }
@@ -1563,6 +1638,22 @@ const db = {
     if (!friend) throw featureError('PK_NOT_FOUND', 'Friend not found')
     if (!(await this.isAcceptedFriend(userId, friendId))) {
       throw featureError('PK_FORBIDDEN', 'You can only challenge accepted friends')
+    }
+    // One open PK per pair. A declined invitation is deleted, not stored, so
+    // this only blocks a second request while the first is still unanswered.
+    const openMatch = await env.DB
+      .prepare(
+        `SELECT m.id FROM pk_matches m
+           JOIN pk_participants p ON p.match_id = m.id
+           JOIN pk_participants q ON q.match_id = m.id
+          WHERE m.status IN ('inviting', 'planning', 'waiting', 'active')
+            AND p.user_id = ? AND q.user_id = ?
+          LIMIT 1`,
+      )
+      .bind(userId, friendId)
+      .first()
+    if (openMatch) {
+      throw featureError('PK_CONFLICT', 'You already have a PK with this friend')
     }
     const creator = await this.getUserById(userId)
     const id = `pk-${crypto.randomUUID()}`
@@ -1577,11 +1668,29 @@ const db = {
         'INSERT INTO pk_participants (match_id, user_id, role, status, gender) VALUES (?, ?, ?, ?, ?)',
       ).bind(id, friendId, 'opponent', 'invited', normalizeGender(friend.gender)),
     ])
+    // Two requests can pass the probe above at the same time. The older row
+    // (by created_at, then id) wins; the later one removes itself and reports
+    // the same conflict, so one pair never keeps two open PKs.
+    const older = await env.DB
+      .prepare(
+        `SELECT m.id FROM pk_matches m
+           JOIN pk_participants p ON p.match_id = m.id
+           JOIN pk_participants q ON q.match_id = m.id
+          WHERE m.status IN ('inviting', 'planning', 'waiting', 'active')
+            AND p.user_id = ? AND q.user_id = ? AND m.id <> ?
+            AND (m.created_at < ? OR (m.created_at = ? AND m.id < ?))
+          LIMIT 1`,
+      )
+      .bind(userId, friendId, id, now, now, id)
+      .first()
+    if (older) {
+      await this.deletePkMatch(id)
+      throw featureError('PK_CONFLICT', 'You already have a PK with this friend')
+    }
     return this.getPkMatch(userId, id)
   },
 
   async respondPkMatch(userId: string, matchId: string, accept: boolean): Promise<PkMatchAction> {
-    await this.ensurePkSchema()
     const { match, other } = await getPkContext(userId, matchId)
     if (match.creator_id === userId) {
       throw featureError('PK_FORBIDDEN', 'Only the invited friend can respond')
@@ -1604,7 +1713,6 @@ const db = {
 
   // Only the creator may withdraw an invitation, and only before it is answered.
   async cancelPkMatch(userId: string, matchId: string): Promise<PkMatchAction> {
-    await this.ensurePkSchema()
     const { match, other } = await getPkContext(userId, matchId)
     // Ready phase: either participant may back out. The row keeps a terminal
     // status so the other side learns why its session never started, instead
@@ -1633,7 +1741,6 @@ const db = {
   // sessions it produced stay in the journal, like a deleted workout list's
   // sessions; only the PK record is dropped.
   async deletePkMatchForUser(userId: string, matchId: string) {
-    await this.ensurePkSchema()
     const match = await env.DB
       .prepare('SELECT id, status FROM pk_matches WHERE id = ?')
       .bind(matchId)
@@ -1659,7 +1766,6 @@ const db = {
   },
 
   async proposePkExercise(userId: string, matchId: string, exerciseId: unknown) {
-    await this.ensurePkSchema()
     const { match } = await getPkContext(userId, matchId)
     if (match.status !== 'planning') {
       // Once either side is ready its session is already created from the
@@ -1675,8 +1781,8 @@ const db = {
       .first()
     if (!exercise) throw featureError('PK_NOT_FOUND', 'Exercise not found')
     const pending = await env.DB
-      .prepare("SELECT id FROM pk_exercise_proposals WHERE match_id = ? AND exercise_id = ? AND proposed_by = ? AND status = 'pending'")
-      .bind(matchId, exerciseId, userId)
+      .prepare("SELECT id FROM pk_exercise_proposals WHERE match_id = ? AND exercise_id = ? AND status IN ('pending', 'approved')")
+      .bind(matchId, exerciseId)
       .first()
     if (pending) throw featureError('PK_CONFLICT', 'That exercise is already proposed')
     await env.DB
@@ -1690,7 +1796,6 @@ const db = {
   },
 
   async respondPkExercise(userId: string, matchId: string, proposalId: string, approve: boolean) {
-    await this.ensurePkSchema()
     const { match } = await getPkContext(userId, matchId)
     if (match.status !== 'planning') {
       throw featureError('PK_INVALID_STATE', 'Proposals can only be answered while planning')
@@ -1736,7 +1841,6 @@ const db = {
   },
 
   async readyPkMatch(userId: string, matchId: string): Promise<PkReadyResult> {
-    await this.ensurePkSchema()
     const { match, self, other } = await getPkContext(userId, matchId)
     // `active` is included so a joining/reconnecting client can re-fetch its
     // own session from the same authoritative start instead of creating one.
@@ -1759,7 +1863,7 @@ const db = {
       throw featureError('PK_INVALID_STATE', 'This match has already started')
     }
     const { results: approvedRows } = await env.DB
-      .prepare("SELECT exercise_id FROM pk_exercise_proposals WHERE match_id = ? AND status = 'approved' ORDER BY created_at ASC, rowid ASC")
+      .prepare("SELECT exercise_id FROM pk_exercise_proposals WHERE match_id = ? AND status = 'approved' ORDER BY created_at ASC, id ASC")
       .bind(matchId)
       .all<{ exercise_id: string }>()
     const exerciseIds = (approvedRows || []).map((row) => row.exercise_id)
@@ -1812,7 +1916,6 @@ const db = {
   },
 
   async finishPkMatch(userId: string, matchId: string, sessionId: string) {
-    await this.ensurePkSchema()
     const { match, self } = await getPkContext(userId, matchId)
     if (!['active', 'finished'].includes(match.status)) {
       throw featureError('PK_INVALID_STATE', 'This match is not active')
@@ -1867,7 +1970,6 @@ const db = {
   // --- Throw effects ---
 
   async createThrow(userId: string, { toUserId, type, count, source, matchId }: CreateThrowInput = {}) {
-    await this.ensurePkSchema()
     if (!toUserId || toUserId === userId) {
       throw featureError('PK_BAD_REQUEST', 'Choose a friend to throw at')
     }
@@ -1898,7 +2000,6 @@ const db = {
     // button disabling; the count range validation above stays authoritative.
     // Every throw spends one redeemed item: nothing leaves the inventory until
     // the points shop has stocked it.
-    await this.ensurePointsSchema()
     const spent = await env.DB
       .prepare('UPDATE user_throw_items SET count = count - ? WHERE user_id = ? AND type = ? AND count >= ?')
       .bind(amount, userId, cleanType, amount)
@@ -1931,7 +2032,6 @@ const db = {
   },
 
   async listThrowInbox(userId: string) {
-    await this.ensurePkSchema()
     const { results } = await env.DB
       .prepare('SELECT * FROM throws WHERE to_user_id = ? AND played_at IS NULL ORDER BY created_at ASC LIMIT 200')
       .bind(userId)
@@ -1940,7 +2040,6 @@ const db = {
   },
 
   async markThrowPlayed(userId: string, throwId: string) {
-    await this.ensurePkSchema()
     const result = await env.DB
       .prepare('UPDATE throws SET played_at = ? WHERE id = ? AND to_user_id = ? AND played_at IS NULL')
       .bind(new Date().toISOString(), throwId, userId)
@@ -1950,45 +2049,11 @@ const db = {
 
   // --- Points & shop ---
 
-  // Point tables postdate the original schema; fresh databases carry them via
-  // schema.sql, existing ones get them lazily here (same pattern as the PK
-  // tables). Never drops or rewrites data.
-  async ensurePointsSchema() {
-    if (this._pointsSchemaReady) return
-    const statements = [
-      `CREATE TABLE IF NOT EXISTS point_accounts (
-         user_id TEXT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
-         balance INTEGER NOT NULL DEFAULT 0,
-         last_visit_on TEXT,
-         last_session_on TEXT,
-         updated_at TEXT NOT NULL
-       )`,
-      `CREATE TABLE IF NOT EXISTS point_events (
-         id TEXT PRIMARY KEY,
-         user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         amount INTEGER NOT NULL,
-         reason TEXT NOT NULL,
-         detail TEXT,
-         created_at TEXT NOT NULL
-       )`,
-      'CREATE INDEX IF NOT EXISTS idx_point_events_user ON point_events (user_id, created_at)',
-      `CREATE TABLE IF NOT EXISTS user_throw_items (
-         user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         type TEXT NOT NULL,
-         count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0),
-         PRIMARY KEY (user_id, type)
-       )`,
-    ]
-    for (const sql of statements) await env.DB.prepare(sql).run()
-    this._pointsSchemaReady = true
-  },
-
   async getPointAccount(userId: string): Promise<PointAccountRow> {
-    await this.ensurePointsSchema()
     let row = await env.DB.prepare('SELECT * FROM point_accounts WHERE user_id = ?').bind(userId).first<PointAccountRow>()
     if (!row) {
       await env.DB
-        .prepare('INSERT OR IGNORE INTO point_accounts (user_id, balance, updated_at) VALUES (?, 0, ?)')
+        .prepare('INSERT INTO point_accounts (user_id, balance, updated_at) VALUES (?, 0, ?) ON CONFLICT (user_id) DO NOTHING')
         .bind(userId, new Date().toISOString())
         .run()
       row = await env.DB.prepare('SELECT * FROM point_accounts WHERE user_id = ?').bind(userId).first<PointAccountRow>()
@@ -1998,7 +2063,6 @@ const db = {
   },
 
   async listThrowItems(userId: string): Promise<Record<ThrowType, number>> {
-    await this.ensurePointsSchema()
     const { results } = await env.DB
       .prepare('SELECT type, count FROM user_throw_items WHERE user_id = ?')
       .bind(userId)
@@ -2054,7 +2118,7 @@ const db = {
       env.DB
         .prepare(
           `INSERT INTO user_throw_items (user_id, type, count) VALUES (?, ?, 1)
-             ON CONFLICT(user_id, type) DO UPDATE SET count = count + 1`,
+             ON CONFLICT(user_id, type) DO UPDATE SET count = user_throw_items.count + 1`,
         )
         .bind(userId, cleanType),
       env.DB
@@ -2150,7 +2214,6 @@ const db = {
   // --- Realtime tickets (websocket access tokens) ---
 
   async canAccessRealtimeRoom(userId: string, room: string) {
-    await this.ensurePkSchema()
     if (!REALTIME_ROOM_RE.test(room)) return false
     if (room.startsWith('throw:')) {
       const target = room.slice('throw:'.length)
@@ -2168,7 +2231,6 @@ const db = {
   },
 
   async createRealtimeTicket(userId: string, room: string): Promise<RealtimeTicket> {
-    await this.ensurePkSchema()
     if (!REALTIME_ROOM_RE.test(room)) {
       throw featureError('PK_BAD_REQUEST', 'Invalid room')
     }
@@ -2190,8 +2252,8 @@ const db = {
   },
 
   // Single-use: the UPDATE claims the ticket atomically, so concurrent socket
-  // upgrades cannot reuse it. Called by the Worker websocket upgrade handler.
-  async consumeRealtimeTicket(ticket: string, room: string, database: D1Database = env.DB) {
+  // upgrades cannot reuse it. Called by the websocket upgrade handler.
+  async consumeRealtimeTicket(ticket: string, room: string, database: Database = env.DB) {
     if (!ticket || !REALTIME_ROOM_RE.test(room)) return false
     const now = new Date().toISOString()
     const result = await database
@@ -2204,7 +2266,6 @@ const db = {
   // --- Monthly report ledger ---
 
   async hasMonthlyReport(userId: string, yearMonth: string) {
-    await this.ensureReportLogTable()
     const row = await env.DB
       .prepare('SELECT user_id FROM monthly_report_log WHERE user_id = ? AND year_month = ?')
       .bind(userId, yearMonth)
@@ -2213,15 +2274,13 @@ const db = {
   },
 
   async markMonthlyReportSent(userId: string, yearMonth: string): Promise<void> {
-    await this.ensureReportLogTable()
     await env.DB
-      .prepare('INSERT OR IGNORE INTO monthly_report_log (user_id, year_month, sent_at) VALUES (?, ?, ?)')
+      .prepare('INSERT INTO monthly_report_log (user_id, year_month, sent_at) VALUES (?, ?, ?) ON CONFLICT (user_id, year_month) DO NOTHING')
       .bind(userId, yearMonth, new Date().toISOString())
       .run()
   },
 
   async listReportUsers(): Promise<ReportUser[]> {
-    await this.ensureThemeColumn()
     // `theme` drives the email palette; unknown/missing values read as 'dark'.
     const { results } = await env.DB
       .prepare('SELECT id, email, name, language, theme FROM users ORDER BY created_at ASC')
@@ -2232,16 +2291,11 @@ const db = {
   // Session revocation: every JWT carries the version it was issued with.
   // Bumping the user's version invalidates all previously issued tokens.
   async getUserTokenVersion(userId: string) {
-    // Every authenticated request passes through here, so this is the earliest
-    // reliable point to repair a users table damaged by the old migration.
-    await this.ensureUsersTableIntegrity()
-    await this.ensureTokenVersionColumn()
     const row = await env.DB.prepare('SELECT token_version FROM users WHERE id = ?').bind(userId).first<Pick<UserRow, 'token_version'>>()
     return row ? Number(row.token_version ?? 0) : null
   },
 
   async revokeUserTokens(userId: string) {
-    await this.ensureTokenVersionColumn()
     const result = await env.DB
       .prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?')
       .bind(userId)
@@ -2252,8 +2306,6 @@ const db = {
   // --- Workout lists ---
 
   async getWorkoutList(userId: string, id: string): Promise<WorkoutListDetail | null> {
-    await this.ensureListExercisePosition()
-    await this.ensureNameEsColumn()
     const list = await env.DB.prepare(SELECT_LIST_BY_ID).bind(id, userId).first<WorkoutListRow>()
     if (!list) return null
     const { results: rows } = await env.DB.prepare(SELECT_LIST_EXERCISES).bind(id).all<ListExerciseRow>()
@@ -2267,7 +2319,7 @@ const db = {
   },
 
   async listWorkoutLists(userId: string): Promise<WorkoutListDetail[]> {
-    await this.ensurePkListColumn()
+    await this.markPkLists()
     const { results: lists } = await env.DB
       .prepare('SELECT * FROM workout_lists WHERE user_id = ? AND deleted_at IS NULL AND is_pk = 0 ORDER BY created_at DESC')
       .bind(userId)
@@ -2321,7 +2373,7 @@ const db = {
     exercises: ListSeedEntry[] | null = null,
     isPk = false,
   ): Promise<WorkoutListDetail | null> {
-    await this.ensurePkListColumn()
+    await this.markPkLists()
     const trimmed = typeof name === 'string' ? name.trim() : ''
     const existing = await this.findWorkoutListByNameInsensitive(userId, trimmed)
     if (existing) throw conflictError(existing)
@@ -2334,7 +2386,7 @@ const db = {
     ]
     if (Array.isArray(exercises) && exercises.length > 0) {
       // Preset/plan creation: seed the whole list in one batch. Rows keep
-      // their array order (added_at ties broken by rowid).
+      // their array order via the explicit 1-based position below.
       const addedAtBase = Date.parse(createdAt)
       for (const [index, entry] of exercises.entries()) {
         if (!entry || typeof entry.exerciseId !== 'string' || !entry.exerciseId) continue
@@ -2342,9 +2394,10 @@ const db = {
         statements.push(
           env.DB
             .prepare(
-              `INSERT OR IGNORE INTO workout_list_exercises
+              `INSERT INTO workout_list_exercises
                 (list_id, exercise_id, added_at, rest_secs, rest_enabled, prescribed_sets, prescribed_reps, position)
-                VALUES (?, ?, ?, COALESCE(?, 60), 1, ?, ?, ?)`,
+                VALUES (?, ?, ?, COALESCE(?, 60), 1, ?, ?, ?)
+                ON CONFLICT (list_id, exercise_id) DO NOTHING`,
             )
             .bind(
               id,
@@ -2364,8 +2417,9 @@ const db = {
       statements.push(
         env.DB
           .prepare(
-            `INSERT OR IGNORE INTO workout_list_exercises (list_id, exercise_id, added_at, position)
-              VALUES (?, ?, ?, ?)`,
+            `INSERT INTO workout_list_exercises (list_id, exercise_id, added_at, position)
+              VALUES (?, ?, ?, ?)
+              ON CONFLICT (list_id, exercise_id) DO NOTHING`,
           )
           .bind(id, exerciseId, createdAt, 1),
       )
@@ -2426,10 +2480,11 @@ const db = {
     const rx = this.normalizePrescription(prescription)
     await env.DB
       .prepare(
-        `INSERT OR IGNORE INTO workout_list_exercises
+        `INSERT INTO workout_list_exercises
           (list_id, exercise_id, added_at, rest_secs, rest_enabled, prescribed_sets, prescribed_reps, position)
           VALUES (?, ?, ?, COALESCE(?, 60), 1, ?, ?,
-            (SELECT COALESCE(MAX(position), 0) + 1 FROM workout_list_exercises WHERE list_id = ?))`,
+            (SELECT COALESCE(MAX(position), 0) + 1 FROM workout_list_exercises WHERE list_id = ?))
+          ON CONFLICT (list_id, exercise_id) DO NOTHING`,
       )
       .bind(
         listId,
@@ -2599,262 +2654,10 @@ const db = {
     return this.getOwnedSession(userId, sessionId)
   },
 
-  // Lazy migration: `schedule` postdates the original users schema. Older
-  // local D1 files get the column on first profile write; fresh databases
-  // Adds the manual `position` ordering column to workout_list_exercises and
-  // backfills it once. Existing databases predate the column and are not reset,
-  // so the ALTER runs lazily on the first list read (same idempotent pattern
-  // as ensureScheduleColumn). The backfill only fires while the ALTER actually
-  // succeeded — i.e. on the very first migration — so a steady-state read does
-  // no extra writes beyond the failing ALTER itself.
-  //
-  // Backfill keeps the legacy insertion order: rank each row within its own
-  // list by (added_at, rowid), which is exactly how SELECT_LIST_EXERCISES used
-  // to sort. rowid breaks the millisecond ties that preset/plan seeding creates
-  // (added_at = createdAt + index), so generated plans keep their authored
-  // sequence. Ranks are 1-based; `addExerciseToList` and `reorderListExercises`
-  // also write 1-based positions, so 0 only ever means "not migrated".
-  async ensureListExercisePosition() {
-    let created = false
-    try {
-      await env.DB
-        .prepare('ALTER TABLE workout_list_exercises ADD COLUMN position INTEGER NOT NULL DEFAULT 0')
-        .run()
-      created = true
-    } catch {
-      // Column already exists — nothing to migrate.
-    }
-    if (!created) return
-    await env.DB
-      .prepare(
-        `UPDATE workout_list_exercises SET position = (
-           SELECT COUNT(*) FROM workout_list_exercises prev
-             WHERE prev.list_id = workout_list_exercises.list_id
-               AND (prev.added_at < workout_list_exercises.added_at
-                 OR (prev.added_at = workout_list_exercises.added_at AND prev.rowid <= workout_list_exercises.rowid))
-         )`,
-      )
-      .run()
-      .catch(() => {})
-  },
-
-  // create it via schema.sql. Never fails the request if the ALTER races.
-  async ensureScheduleColumn() {
-    await env.DB
-      .prepare('ALTER TABLE users ADD COLUMN schedule TEXT')
-      .run()
-      .catch(() => {})
-  },
-
-  // General (non-bodyweight) weight unit preference. Keeps bodyweight_unit
-  // independent for bodyweight/target/weigh-ins.
-  async ensureUnitColumn() {
-    await env.DB
-      .prepare("ALTER TABLE users ADD COLUMN unit TEXT NOT NULL DEFAULT 'kg'")
-      .run()
-      .catch(() => {})
-  },
-
-  async ensureShowMuscleBubblesColumn() {
-    await env.DB
-      .prepare('ALTER TABLE users ADD COLUMN show_muscle_bubbles INTEGER NOT NULL DEFAULT 1')
-      .run()
-      .catch(() => {})
-  },
-
-  // Meme-mode preference postdates the original users schema. Existing local
-  // D1 files get the column on the first write (reads default to 'off').
-  async ensureMemeModeColumn() {
-    await env.DB
-      .prepare("ALTER TABLE users ADD COLUMN meme_mode TEXT NOT NULL DEFAULT 'off'")
-      .run()
-      .catch(() => {})
-  },
-
-  // Chosen UI theme, stored so the monthly report email can be rendered in the
-  // same palette. Older D1 files get the column on first write; reads fall back
-  // to 'dark'.
-  async ensureThemeColumn() {
-    await env.DB
-      .prepare("ALTER TABLE users ADD COLUMN theme TEXT NOT NULL DEFAULT 'dark'")
-      .run()
-      .catch(() => {})
-  },
-
-  // Older local D1 files were damaged by the previous effort-scale migration:
-  // it renamed `users` to `users_old_effort_scale`, and SQLite 3.25+ rewrote
-  // every child-table foreign key to the temporary name. Dropping the old
-  // table left those references dangling, so the next INSERT failed with
-  // "no such table: main.users_old_effort_scale".
-  //
-  // Renaming `users` away and back again makes SQLite rewrite those dangling
-  // references to `users`; the data itself never moves. Runs once per isolate
-  // and is also reachable from getUserTokenVersion(), so the repair happens
-  // before any authenticated write.
-  async ensureUsersTableIntegrity(): Promise<void> {
-    if (this._usersTableIntegrityReady) return
-    if (this._usersTableIntegrityPromise) return this._usersTableIntegrityPromise
-    const repair = (async () => {
-      const broken = await env.DB
-        .prepare("SELECT count(*) AS n FROM sqlite_master WHERE sql LIKE '%users_old_effort_scale%'")
-        .first<{ n: number }>()
-        .catch(() => null)
-      if (Number(broken?.n || 0) === 0) {
-        this._usersTableIntegrityReady = true
-        return
-      }
-      const users = await env.DB
-        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users'")
-        .first<SchemaTableRow>()
-        .catch(() => null)
-      const leftover = await env.DB
-        .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='users_old_effort_scale'")
-        .first<SchemaTableRow>()
-        .catch(() => null)
-      if (leftover?.name && !users?.name) {
-        await env.DB.prepare('ALTER TABLE users_old_effort_scale RENAME TO users').run()
-      } else if (leftover?.name) {
-        // Both tables exist. Dropping the leftover could cascade-delete child
-        // rows, and renaming either table would rewrite the child references
-        // again, so leave the pair untouched: children point at a real table
-        // either way, and the app uses `users`.
-        console.warn('[db] users_old_effort_scale left in place (users also exists)')
-      } else {
-        // The round-trip is what fixes the child-table references.
-        await env.DB.prepare('ALTER TABLE users RENAME TO users_old_effort_scale').run()
-        await env.DB.prepare('ALTER TABLE users_old_effort_scale RENAME TO users').run()
-      }
-      await env.DB
-        .prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_friend_code ON users (friend_code)')
-        .run()
-        .catch(() => {})
-      console.warn('[db] repaired dangling users_old_effort_scale foreign keys')
-      this._usersTableIntegrityReady = true
-    })().catch((err: unknown) => {
-      // A failed repair must not take down authentication; the next isolate
-      // retries because the ready flag is only set on success.
-      console.error('ensureUsersTableIntegrity failed', err)
-    }).finally(() => {
-      this._usersTableIntegrityPromise = null
-    })
-    this._usersTableIntegrityPromise = repair
-    return repair
-  },
-
-  // effort_scale gained 'off' as a user preference. Old SQLite/D1 files have a
-  // CHECK constraint that only allows ('rir','rpe').
-  //
-  // The obvious fix — rebuild `users` and drop the old table — is not safe:
-  // D1 always enforces foreign keys (PRAGMA foreign_keys cannot be turned
-  // off), and every child table references users ON DELETE CASCADE. Dropping
-  // the parent would silently delete workouts, sessions, lists, tickets, and
-  // friendships. Instead, keep the old constraint and record "off" in an
-  // extra column. New databases have 'off' in the CHECK and never need it.
-  async ensureEffortScaleOff() {
-    if (this._effortScaleOffReady) return
-    await this.ensureUsersTableIntegrity()
-    const row = await env.DB
-      .prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='users'")
-      .first<SchemaTableRow>()
-      .catch(() => null)
-    const sql = String(row?.sql || '')
-    const allowsOff = /effort_scale\s+IN\s*\([^)]*['"]off['"]/i.test(sql)
-    if (!sql || allowsOff) {
-      this._effortScaleOffReady = true
-      return
-    }
-    if (!/effort_scale/i.test(sql)) {
-      this._effortScaleOffReady = true
-      return
-    }
-
-    // A previous (destructive) migration attempt may have left a copy behind.
-    // Nothing references `users_rebuilt`, so dropping it is always safe.
-    await env.DB.prepare('DROP TABLE IF EXISTS users_rebuilt').run().catch(() => {})
-
-    const info = await env.DB.prepare('PRAGMA table_info(users)').all<SchemaColumnRow>().catch(() => null)
-    const hasFlag = (info?.results ?? []).some((c) => c.name === 'effort_scale_off')
-    if (!hasFlag) {
-      try {
-        await env.DB
-          .prepare('ALTER TABLE users ADD COLUMN effort_scale_off INTEGER NOT NULL DEFAULT 0')
-          .run()
-      } catch (err) {
-        // Another isolate may have added it between the check and the ALTER.
-        if (!/duplicate column/i.test(errorText(err))) throw err
-      }
-    }
-
-    this._effortScaleOffColumn = true
-    this._effortScaleOffReady = true
-  },
-
-  // friend_code / friendships / monthly_report_log postdate the original
-  // schema. Existing local D1 files get them lazily on the first user read;
-  // fresh databases already carry them via schema.sql. Codes are backfilled
-  // once per isolate so old accounts can share QR invites too.
-  async ensureFriendsSchema() {
-    if (this._friendsSchemaReady) return
-    const { results } = await env.DB.prepare('PRAGMA table_info(users)').all<SchemaColumnRow>()
-    if (!results.some((c) => c.name === 'friend_code')) {
-      // Concurrent first requests may race the ALTER; a duplicate-column
-      // failure is harmless, so never fail the request over it.
-      await env.DB.prepare('ALTER TABLE users ADD COLUMN friend_code TEXT').run().catch(() => {})
-    }
-    await env.DB.prepare(
-      `CREATE TABLE IF NOT EXISTS friendships (
-         id TEXT PRIMARY KEY,
-         requester_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         addressee_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'accepted')),
-         created_at TEXT NOT NULL,
-         updated_at TEXT NOT NULL,
-         UNIQUE (requester_id, addressee_id)
-       )`,
-    ).run()
-    await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_friendships_addressee ON friendships (addressee_id)').run()
-    const { results: missing } = await env.DB
-      .prepare('SELECT id FROM users WHERE friend_code IS NULL OR friend_code = ?')
-      .bind('')
-      .all<{ id: string }>()
-    for (const row of missing || []) {
-      await env.DB.prepare('UPDATE users SET friend_code = ? WHERE id = ?')
-        .bind(this.newFriendCode(), row.id).run()
-    }
-    await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_friend_code ON users (friend_code)').run().catch(() => {})
-    this._friendsSchemaReady = true
-  },
-
-  async ensureReportLogTable() {
-    if (this._reportLogReady) return
-    await env.DB.prepare(
-      `CREATE TABLE IF NOT EXISTS monthly_report_log (
-         user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         year_month TEXT NOT NULL,
-         sent_at TEXT NOT NULL,
-         PRIMARY KEY (user_id, year_month)
-       )`,
-    ).run()
-    this._reportLogReady = true
-  },
-
-  // workout_lists.is_pk postdates the original schema; list reads and writes
-  // need it before any PK request runs, so they ensure it on their own.
-  async ensurePkListColumn() {
-    if (this._pkListColumnReady) return
-    const { results } = await env.DB.prepare('PRAGMA table_info(workout_lists)').all<SchemaColumnRow>()
-    if (!(results || []).some((column) => column.name === 'is_pk')) {
-      await env.DB
-        .prepare('ALTER TABLE workout_lists ADD COLUMN is_pk INTEGER NOT NULL DEFAULT 0')
-        .run()
-        .catch((err: unknown) => {
-          // Another isolate may have added it between the check and the ALTER.
-          if (!/duplicate column/i.test(errorText(err))) throw err
-        })
-    }
-    // Lists already used by a PK session predate the flag; hide them too. The
-    // PK tables may not exist yet on a first visit, in which case there is
-    // nothing to mark.
+  // Lists used by a PK session stay hidden from My Workouts. Mark them once
+  // per isolate so ordinary list reads do not repeat the update.
+  async markPkLists() {
+    if (this._pkListsMarked) return
     await env.DB
       .prepare(
         `UPDATE workout_lists SET is_pk = 1
@@ -2865,142 +2668,12 @@ const db = {
       )
       .run()
       .catch(() => {})
-    this._pkListColumnReady = true
-  },
-
-  // PK / throw / ticket tables postdate the original schema. Fresh databases
-  // carry them via schema.sql; existing ones get them lazily here. Never drops
-  // or rewrites existing tables, so this is safe on every request.
-  async ensurePkSchema() {
-    if (this._pkSchemaReady) return
-    const statements = [
-      `CREATE TABLE IF NOT EXISTS pk_matches (
-         id TEXT PRIMARY KEY,
-         creator_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         status TEXT NOT NULL CHECK (status IN ('inviting', 'planning', 'waiting', 'active', 'finished', 'declined', 'cancelled')),
-         result TEXT,
-         created_at TEXT NOT NULL,
-         started_at TEXT,
-         finished_at TEXT
-       )`,
-      'CREATE INDEX IF NOT EXISTS idx_pk_matches_creator ON pk_matches (creator_id, created_at)',
-      `CREATE TABLE IF NOT EXISTS pk_participants (
-         match_id TEXT NOT NULL REFERENCES pk_matches (id) ON DELETE CASCADE,
-         user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         role TEXT NOT NULL CHECK (role IN ('creator', 'opponent')),
-         status TEXT NOT NULL CHECK (status IN ('inviting', 'invited', 'planning', 'ready', 'active', 'finished', 'declined', 'cancelled')),
-         gender TEXT CHECK (gender IS NULL OR gender IN ('male', 'female', 'other')),
-         ready_at TEXT,
-         finished_at TEXT,
-         session_id TEXT,
-         PRIMARY KEY (match_id, user_id)
-       )`,
-      'CREATE INDEX IF NOT EXISTS idx_pk_participants_user ON pk_participants (user_id)',
-      `CREATE TABLE IF NOT EXISTS pk_exercise_proposals (
-         id TEXT PRIMARY KEY,
-         match_id TEXT NOT NULL REFERENCES pk_matches (id) ON DELETE CASCADE,
-         exercise_id TEXT NOT NULL REFERENCES exercises (id) ON DELETE CASCADE,
-         proposed_by TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         status TEXT NOT NULL CHECK (status IN ('pending', 'approved', 'rejected')),
-         created_at TEXT NOT NULL,
-         responded_at TEXT
-       )`,
-      'CREATE INDEX IF NOT EXISTS idx_pk_proposals_match ON pk_exercise_proposals (match_id, created_at)',
-      `CREATE TABLE IF NOT EXISTS throws (
-         id TEXT PRIMARY KEY,
-         from_user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         to_user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         from_name TEXT,
-         type TEXT NOT NULL CHECK (type IN ('egg', 'tomato', 'rose', 'cabbage')),
-         count INTEGER NOT NULL CHECK (count BETWEEN 1 AND 20),
-         source TEXT,
-         match_id TEXT,
-         created_at TEXT NOT NULL,
-         played_at TEXT
-       )`,
-      'CREATE INDEX IF NOT EXISTS idx_throws_inbox ON throws (to_user_id, played_at, created_at)',
-      'CREATE INDEX IF NOT EXISTS idx_throws_daily_limit ON throws (from_user_id, to_user_id, created_at)',
-      `CREATE TABLE IF NOT EXISTS realtime_tickets (
-         id TEXT PRIMARY KEY,
-         ticket TEXT NOT NULL UNIQUE,
-         user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-         room TEXT NOT NULL,
-         created_at TEXT NOT NULL,
-         expires_at TEXT NOT NULL,
-         used_at TEXT
-       )`,
-      'CREATE INDEX IF NOT EXISTS idx_realtime_tickets_expiry ON realtime_tickets (expires_at)',
-    ]
-    for (const sql of statements) await env.DB.prepare(sql).run()
-
-    // PK lists live in workout_lists (sessions require one) but are hidden from
-    // My Workouts; this also marks lists that predate the flag.
-    await this.ensurePkListColumn()
-
-    this._pkSchemaReady = true
-  },
-
-  async ensurePlanColumn() {
-    if (this._planColumnReady) return
-    const { results } = await env.DB.prepare('PRAGMA table_info(users)').all<SchemaColumnRow>()
-    if (!results.some((c) => c.name === 'plan')) {
-      await env.DB.prepare('ALTER TABLE users ADD COLUMN plan TEXT').run()
-    }
-    this._planColumnReady = true
-  },
-
-  // token_version postdates the original users schema. Existing databases get
-  // the column lazily on the first authenticated request (same pattern as the
-  // other ensure* migrations); fresh ones carry it via schema.sql.
-  async ensureTokenVersionColumn() {
-    if (this._tokenVersionColumnReady) return
-    const { results } = await env.DB.prepare('PRAGMA table_info(users)').all<SchemaColumnRow>()
-    if (!results.some((c) => c.name === 'token_version')) {
-      await env.DB.prepare("ALTER TABLE users ADD COLUMN token_version INTEGER NOT NULL DEFAULT 0").run()
-    }
-    this._tokenVersionColumnReady = true
-  },
-
-  // name_es postdates the original exercises schema. Existing D1 databases
-  // get it on first exercise read; fresh databases already have it via schema.
-  async ensureNameEsColumn() {
-    if (this._nameEsColumnReady) return
-    const { results } = await env.DB.prepare('PRAGMA table_info(exercises)').all<SchemaColumnRow>()
-    if (!results.some((c) => c.name === 'name_es')) {
-      await env.DB.prepare('ALTER TABLE exercises ADD COLUMN name_es TEXT').run()
-      const statements: D1PreparedStatement[] = []
-      for (const [id, name] of Object.entries(exerciseNamesEs)) {
-        if (id.startsWith('_') || typeof name !== 'string' || !name.trim()) continue
-        statements.push(
-          env.DB
-            .prepare('UPDATE exercises SET name_es = ? WHERE id = ? AND name_es IS NULL')
-            .bind(name.trim(), id),
-        )
-      }
-      for (let i = 0; i < statements.length; i += 500) {
-        await env.DB.batch(statements.slice(i, i + 500))
-      }
-    }
-    this._nameEsColumnReady = true
+    this._pkListsMarked = true
   },
 
   // --- Weigh-in history (journal bodyweight card) ---
 
-  async ensureWeighInTable() {
-    await env.DB.prepare(
-      `CREATE TABLE IF NOT EXISTS bodyweight_log (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-        weight REAL NOT NULL,
-        unit TEXT NOT NULL DEFAULT 'kg',
-        logged_at TEXT NOT NULL
-      )`,
-    ).run().catch(() => {})
-    await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_bw_user_date ON bodyweight_log (user_id, logged_at)').run().catch(() => {})
-  },
-
   async listWeighIns(userId: string) {
-    await this.ensureWeighInTable()
     const { results } = await env.DB
       .prepare('SELECT * FROM bodyweight_log WHERE user_id = ? ORDER BY logged_at ASC')
       .bind(userId)
@@ -3014,7 +2687,6 @@ const db = {
     const u = unit === 'lbs' ? 'lbs' : 'kg'
     const at = loggedAt || new Date().toISOString()
     if (Number.isNaN(new Date(at).getTime())) throw new Error('logged_at must be a valid date')
-    await this.ensureWeighInTable()
     const id = crypto.randomUUID()
     await env.DB
       .prepare('INSERT INTO bodyweight_log (id, user_id, weight, unit, logged_at) VALUES (?, ?, ?, ?, ?)')
@@ -3027,7 +2699,6 @@ const db = {
   },
 
   async deleteWeighIn(userId: string, id: string) {
-    await this.ensureWeighInTable()
     const row = await env.DB.prepare('SELECT * FROM bodyweight_log WHERE id = ? AND user_id = ?').bind(id, userId).first<WeighInRow>()
     if (!row) return null
     await env.DB.prepare('DELETE FROM bodyweight_log WHERE id = ? AND user_id = ?').bind(id, userId).run()
@@ -3065,8 +2736,8 @@ const db = {
       )
       .bind(userId)
       .all<WorkoutSessionRow>()
-    const sessions = await Promise.all(results.map((s) => this.getSession(s.id)))
-    return sessions.filter((session): session is SessionDetail => session !== null)
+    const setsBySession = await getSessionSetsForSessions(results.map((s) => s.id))
+    return results.map((s) => toSessionDetail(s, setsBySession.get(s.id) ?? []))
   },
 
   async listSessionsForList(userId: string, listId: string): Promise<SessionDetail[] | null> {
@@ -3076,8 +2747,8 @@ const db = {
       .prepare('SELECT * FROM workout_sessions WHERE list_id = ? ORDER BY started_at DESC')
       .bind(listId)
       .all<WorkoutSessionRow>()
-    const sessions = await Promise.all(results.map((s) => this.getSession(s.id)))
-    return sessions.filter((session): session is SessionDetail => session !== null)
+    const setsBySession = await getSessionSetsForSessions(results.map((s) => s.id))
+    return results.map((s) => toSessionDetail(s, setsBySession.get(s.id) ?? []))
   },
 
   async logSet(
@@ -3142,13 +2813,15 @@ const db = {
       err.incompleteCount = 0
       throw err
     }
+    // One statement instead of one round trip per blank set.
     let removedEmptySets = 0
-    for (const id of emptyIds) {
-      await env.DB
-        .prepare('DELETE FROM workout_session_sets WHERE id = ? AND session_id = ?')
-        .bind(id, sessionId)
+    if (emptyIds.length > 0) {
+      const marks = emptyIds.map(() => '?').join(', ')
+      const deleted = await env.DB
+        .prepare(`DELETE FROM workout_session_sets WHERE session_id = ? AND id IN (${marks})`)
+        .bind(sessionId, ...emptyIds)
         .run()
-      removedEmptySets += 1
+      removedEmptySets = deleted.meta.changes || emptyIds.length
     }
     await env.DB
       .prepare('UPDATE workout_sessions SET completed_at = ? WHERE id = ?')
@@ -3203,7 +2876,7 @@ const db = {
   async deleteSession(userId: string, sessionId: string) {
     const session = await getOwnedSessionRow(userId, sessionId)
     if (!session) return false
-    // Sets cascade via foreign key, but delete explicitly for DBs without FK enforcement.
+    // Delete sets explicitly before the session.
     await env.DB.prepare('DELETE FROM workout_session_sets WHERE session_id = ?').bind(sessionId).run()
     const result = await env.DB.prepare('DELETE FROM workout_sessions WHERE id = ?').bind(sessionId).run()
     return result.meta.changes > 0
@@ -3233,26 +2906,6 @@ const db = {
       email, gender, name, bodyweight, bodyweightUnit, unit, effortScale, timerSound, timerPlaySound,
       timerVibrate, timerFlash, showMuscleBubbles, memeMode, language, schedule, plan, theme,
     } = input
-    if (memeMode !== undefined) {
-      await this.ensureMemeModeColumn()
-    }
-    if (theme !== undefined) {
-      await this.ensureThemeColumn()
-    }
-    if (effortScale !== undefined) {
-      await this.ensureEffortScaleOff()
-    }
-    if (schedule !== undefined) {
-      // The schedule column postdates the original schema — older local D1
-      // files need the ALTER before the first write (reads default to null).
-      await this.ensureScheduleColumn()
-    }
-    if (unit !== undefined) {
-      await this.ensureUnitColumn()
-    }
-    if (showMuscleBubbles !== undefined) {
-      await this.ensureShowMuscleBubblesColumn()
-    }
     if (bodyweight !== undefined || bodyweightUnit !== undefined) {
       const bw = bodyweight === null ? null : bodyweight !== undefined ? Number(bodyweight) : undefined
       if (bw !== undefined && bw !== null && !isPositiveNumber(bw)) throw new Error('bodyweight must be positive')
@@ -3306,16 +2959,7 @@ const db = {
     }
     if (effortScale !== undefined) {
       const clean = normalizeEffortScale(effortScale)
-      if (this._effortScaleOffColumn) {
-        // Legacy table: the CHECK only accepts 'rir'/'rpe', so "off" lives in
-        // the side column (see ensureEffortScaleOff).
-        await env.DB
-          .prepare('UPDATE users SET effort_scale = ?, effort_scale_off = ? WHERE id = ?')
-          .bind(clean === 'off' ? 'rir' : clean, clean === 'off' ? 1 : 0, userId)
-          .run()
-      } else {
-        await env.DB.prepare('UPDATE users SET effort_scale = ? WHERE id = ?').bind(clean, userId).run()
-      }
+      await env.DB.prepare('UPDATE users SET effort_scale = ? WHERE id = ?').bind(clean, userId).run()
     }
     if (language !== undefined) {
       const clean = normalizeLanguage(language)
@@ -3394,7 +3038,7 @@ const db = {
   },
 
   async deleteUser(userId: string) {
-    // Explicit deletes so account removal works even if FK enforcement is off.
+    // Explicit deletes keep account removal independent of cascade behavior.
     // Order: sets -> sessions -> list links -> lists -> custom exercises -> user.
     await env.DB
       .prepare(
@@ -3433,7 +3077,7 @@ const db = {
     return result.meta.changes > 0
   },
 
-  // Weekly demo maintenance (cron trigger in wrangler.jsonc): delete every
+  // Weekly demo maintenance (scheduled job in server/next-server.ts): delete every
   // registered user except PERMANENT_TEST_EMAIL, keeping that QA account and
   // all of its data. Child-first like deleteUser so it works even without FK
   // enforcement; the seeded exercise catalog (user_id IS NULL) is kept.

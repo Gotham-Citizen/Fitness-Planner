@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { type ChangeEvent, type DragEvent, type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent, DragEvent, MouseEvent } from "react"
 
-import { Button, FieldError } from "../../atoms/index"
+import { Button, FieldError } from "../../atoms"
 
 import { MAX_GIF_BYTES } from "../../../lib/api"
 
@@ -122,7 +121,7 @@ export const GifPicker = ({ url, file, disabled = false, onUrlChange, onFileChan
           applyUrl(src)
           return
         }
-        const kind = (asFile?.type || image.type || "").replace(/^image\//, "").toUpperCase()
+        const kind = (asFile?.type || image.type).replace(/^image\//, "").toUpperCase()
         setPickError(t("custom.gifNotGif", { type: kind || "image" }))
         return
       }
@@ -208,6 +207,10 @@ export const GifPicker = ({ url, file, disabled = false, onUrlChange, onFileChan
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
       >
+        {/* Marching dashed border (Lucian UX/UI Prompt #032 drop zone). */}
+        <svg className="gif-dropzone-dash" aria-hidden="true" focusable="false">
+          <rect width="100%" height="100%" rx="15" />
+        </svg>
         {file ? (
           <div className="gif-file-chip">
             {previewUrl ? <img className="gif-chip-thumb" src={previewUrl} alt="" /> : null}
@@ -245,18 +248,20 @@ export const GifPicker = ({ url, file, disabled = false, onUrlChange, onFileChan
           </div>
         ) : (
           <>
-            <svg className="gif-dropzone-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-              <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
-              <circle cx="8.5" cy="9.5" r="1.6" fill="currentColor" />
-              <path
-                d="m5.5 16.5 4-4.5 3.5 4 2.5-2.5 3.5 3"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            </svg>
+            <span className="gif-dropzone-orb" aria-hidden="true">
+              <svg className="gif-dropzone-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" strokeWidth="1.5" />
+                <circle cx="8.5" cy="9.5" r="1.6" fill="currentColor" />
+                <path
+                  d="m5.5 16.5 4-4.5 3.5 4 2.5-2.5 3.5 3"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </span>
             <span className="gif-dropzone-title">{t("custom.gifDrop")}</span>
             <span className="gif-dropzone-sub">{t("custom.gifDropHint")}</span>
             <Button

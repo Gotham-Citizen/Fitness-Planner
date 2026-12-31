@@ -1,17 +1,14 @@
 // React
-import { useCallback, useEffect } from "react"
+import { type ReactNode, useCallback, useEffect, useMemo } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { ReactNode } from "react"
 
 // Hooks
 import { useScrollMemory } from "../../hooks/index"
 
 // Components
-import { OptionPickerSheet } from "../../components/molecules/index"
-import { ExerciseLibrary } from "../../components/organisms/index"
-import { PlannerTemplate } from "../../components/templates/index"
+import { ExerciseLibrary, OptionPickerSheet, PlannerTemplate } from "../../components/index"
 import { PlannerContent } from "./PlannerContent"
 import { PlannerToolbar } from "./PlannerToolbar"
 import type {
@@ -27,11 +24,11 @@ import type {
 import { usePlannerFilters } from "./usePlannerFilters"
 import type { PlannerTab } from "../useAppUiState"
 
+import { keyVariants } from "../../lib/index"
 // Types
 import type { PlanAnswers } from "../../lib/presets/index"
 
-import type { Exercise } from "../../types/exercise"
-import type { WorkoutList } from "../../types/workout"
+import type { Exercise, WorkoutList } from "../../types/index"
 
 // Styles
 import "./PlannerPage.css"
@@ -48,6 +45,8 @@ export type PlannerPageProps = {
   pendingAddList?: PlannerList | null
   pendingAddExerciseIds?: Set<Exercise["id"]> | null
   pkPick?: boolean
+  /** Exercise ids already proposed or approved in the PK match being picked. */
+  pkPickAddedIds?: string[] | null
   /** Opaque to this page: only the library sidebar reads it. */
   hierarchy?: PlannerHierarchy
   /** Only the equipment scope reaches this page; the rest stays in the shell. */
@@ -91,6 +90,7 @@ export const PlannerPage = ({
   pendingAddList,
   pendingAddExerciseIds,
   pkPick = false,
+  pkPickAddedIds = null,
   hierarchy,
   selected,
   recentRows,
@@ -121,7 +121,18 @@ export const PlannerPage = ({
   // PK planning borrows this browser: each card's add button sends that
   // movement to the match, so nothing is accumulated locally.
   const quickAddListId = pkPick ? "pk-pick" : pendingAddList?.id ?? null
-  const quickAddAddedIds = pkPick ? null : pendingAddExerciseIds
+  // PK picks mark proposed/approved movements as Added the same way a workout
+  // list marks its saved movements. Every id variant goes in so padded and
+  // unpadded catalog ids match.
+  const pkPickAddedSet = useMemo(() => {
+    if (!pkPick || !pkPickAddedIds?.length) return null
+    const set = new Set<string | number>()
+    for (const id of pkPickAddedIds) {
+      for (const key of keyVariants(id)) set.add(key)
+    }
+    return set as unknown as Set<Exercise["id"]>
+  }, [pkPick, pkPickAddedIds])
+  const quickAddAddedIds = pkPick ? pkPickAddedSet : pendingAddExerciseIds
 
   const {
     lang,

@@ -1,9 +1,8 @@
 // Types
-import type { HierarchyCategory, HierarchyTarget } from "../../lib/muscles"
+import type { HierarchyCategory, HierarchyTarget, RecentRow } from "../../lib/index"
 import type { buildListPayload } from "../../lib/presets"
-import type { RecentRow } from "../../lib/recent"
 
-import type { Exercise } from "../../types/exercise"
+import type { Exercise } from "../../types/index"
 
 /** A body part (category) as the catalog hierarchy describes it. */
 export type PlannerCategory = HierarchyCategory

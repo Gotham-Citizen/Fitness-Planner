@@ -1,18 +1,18 @@
 // React
-import { useState } from "react"
+import { type ChangeEvent, type KeyboardEvent, useState } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent, KeyboardEvent } from "react"
 
 // Components
-import { Button, TextInput } from "../../atoms/index"
-import { ModalShell } from "../ModalShell/ModalShell"
+import { Button, TextInput } from "../../atoms"
 
-import type { WorkoutList } from "../../../types/workout"
+import type { WorkoutList } from "../../../types/index"
 
 // Styles
 import "./RenameDialog.css"
+
+import { ModalShell } from ".."
 
 /**
  * Rename dialog for a workout list. Built on ModalShell so the mask/card use

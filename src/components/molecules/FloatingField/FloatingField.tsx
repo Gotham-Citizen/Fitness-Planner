@@ -1,10 +1,8 @@
 // React
-import { useId } from "react"
-
-import type { InputHTMLAttributes, ReactNode } from "react"
+import { type InputHTMLAttributes, type ReactNode, useId } from "react";
 
 // Components
-import { TextInput } from "../../atoms/index.js"
+import { TextInput } from "../../atoms/index"
 
 // Styles
 import "./FloatingField.css"

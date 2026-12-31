@@ -1,4 +1,4 @@
-/* Global stylesheet. Loaded once from main.tsx; the cascade order below is
+/* Global stylesheet. Loaded once from app/AppClient.tsx; the cascade order below is
    the original single-file order, so imports must stay in this sequence. */
 
 

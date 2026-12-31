@@ -1,20 +1,17 @@
-import { useState } from "react"
+import { type ChangeEvent, type KeyboardEvent, useState } from "react";
 
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent, KeyboardEvent } from "react"
 
-import type { CreateConflict, CreateListResult } from "../../../hooks/useWorkoutLists"
+import type { CreateConflict, CreateListResult } from "../../../hooks/index"
 
-import { BurstButton, Button, GifFrame, TextInput } from "../../atoms/index"
+import { BurstButton, Button, GifFrame, StaggeredEntry, TextInput } from "../../atoms"
 
-import { exerciseName, mediaUrl } from "../../../lib/muscles"
-import { normalizeLang } from "../../../utils/locale"
+import { exerciseName, mediaUrl } from "../../../lib/index"
+import { normalizeLang } from "../../../utils/index"
 
-import type { Exercise } from "../../../types/exercise"
-import type { WorkoutList, WorkoutListExercise } from "../../../types/workout"
+import type { Exercise, WorkoutList, WorkoutListExercise } from "../../../types/index"
 
 import "./WorkoutListsView.css"
-
 
 /** A create attempt that matched an existing list's name. */
 type PendingRename = {
@@ -156,7 +153,7 @@ export const WorkoutListsView = ({
                 placeholder={t("lists.listNamePh")}
                 aria-label={t("lists.listNameAria")}
               />
-              <Button type="submit" disabled={!name.trim() || creating}>
+              <Button type="submit" loading={creating} disabled={!name.trim()}>
                 {t("lists.create")}
               </Button>
               <Button variant="ghost" onClick={resetCreate} disabled={creating}>
@@ -201,8 +198,8 @@ export const WorkoutListsView = ({
         </div>
       ) : (
         <div className="workout-lists">
-          {workoutLists.map((list: WorkoutList) => (
-            <div key={list.id} className="workout-list-card">
+          {workoutLists.map((list: WorkoutList, index: number) => (
+            <StaggeredEntry key={list.id} index={index} step={50} className="workout-list-card">
               <div className="workout-list-header">
                 <div className="workout-list-title">
                   <h3 className="workout-list-name">{list.name}</h3>
@@ -269,7 +266,7 @@ export const WorkoutListsView = ({
                   ))}
                 </ul>
               )}
-            </div>
+            </StaggeredEntry>
           ))}
         </div>
       )}

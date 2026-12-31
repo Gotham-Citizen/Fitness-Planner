@@ -1,12 +1,11 @@
 // React
-import { useEffect, useRef, useState } from "react"
+import { type ChangeEvent, useEffect, useRef, useState } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent } from "react"
 
 // Components
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
 // Utils
 import { decodeFriendCodeFromImage } from "../../../utils/index"

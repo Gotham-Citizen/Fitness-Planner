@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
-import { Button } from "../../atoms/index"
-import { MovementCard } from "../../molecules/index"
+import { Button } from "../../atoms"
+import { MovementCard } from "../../molecules"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 import "./SearchResults.css"
 

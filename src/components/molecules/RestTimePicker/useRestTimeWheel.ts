@@ -1,10 +1,10 @@
 // React
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { type KeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import type { KeyboardEvent } from "react"
+import { buildValues, DEFAULT_VISIBLE_ITEMS, EDGE_MARGIN, ITEM_HEIGHT, LIST_HEIGHT, nearestIndex, PICKER_CHROME, POPOVER_GAP, POPOVER_WIDTH, SHEET_CHROME } from "./restTimePickerModel"
 
 // Components
-import { buildValues, clamp, DEFAULT_VISIBLE_ITEMS, EDGE_MARGIN, ITEM_HEIGHT, LIST_HEIGHT, nearestIndex, PICKER_CHROME, POPOVER_GAP, POPOVER_WIDTH, SHEET_CHROME } from "./restTimePickerModel"
+import { clamp } from "../../../utils/math"
 
 /**
  * Wheel state for the rest-time picker: the selectable values, the highlighted
@@ -63,7 +63,6 @@ export const useRestTimeWheel = ({
   /* ---- derive wheel row count from the sheet height (sheet mode only) ---- */
   useLayoutEffect(() => {
     if (!isSheet) return undefined
-    if (typeof window === "undefined") return undefined
 
     const compute = () => {
       const sheetHeight = window.innerHeight * 0.5

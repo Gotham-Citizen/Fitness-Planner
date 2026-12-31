@@ -15,14 +15,8 @@ import {
   useTransientError,
 } from "../hooks/index"
 
+import { AppHeader, AppShell, MobileTabBar, PagePush, SwipeTabs } from "../components/index"
 // Components
-import {
-  AppHeader,
-  AppShell,
-  MobileTabBar,
-  PagePush,
-  SwipeTabs,
-} from "../components/index"
 import { AppOverlays } from "./AppOverlays"
 import { AppView } from "./AppView/AppView"
 import { buildAppViewProps } from "./appViewProps"
@@ -203,6 +197,7 @@ export const App = () => {
           view={ui.activeView}
           historyReturnView={flow.history.historyReturnView}
           authenticated={authenticated}
+          showAuthGate={routing.showAuthGate}
           userName={user?.name?.trim() || "user"}
           onGoHome={guards.guardedGoHome}
           onNavigate={guards.guardedNavigate}

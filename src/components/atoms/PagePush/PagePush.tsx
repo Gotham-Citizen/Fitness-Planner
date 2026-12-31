@@ -1,10 +1,10 @@
 // React
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import type { ReactNode } from "react"
-
-import { cloneForPreview, prefersReducedMotion, SNAPSHOT_LIMIT } from "./pagePushModel"
+import { cloneForPreview, SNAPSHOT_LIMIT } from "./pagePushModel"
 import { usePageSwipeBack } from "./usePageSwipeBack"
+
+import { prefersReducedMotion } from "../../../utils/motion"
 
 // Styles
 import "./PagePush.css"
@@ -137,9 +137,12 @@ export const PagePush = ({
     const covered = activeMetaRef.current
     const root = rootRef.current
     if (root && pageKey !== covered.key && depth > 0 && depth >= covered.depth) {
-      const layer = root.querySelector<HTMLElement>(":scope > .page-push-enter")
-      if (layer) snapshotsRef.current.set(pageKey, cloneForPreview(layer))
+      const layer = root.querySelector<HTMLElement>(":scope > .page-push-enter")!
+      snapshotsRef.current.set(pageKey, cloneForPreview(layer))
     }
+    // Read the old node now: the state updater may run after the effect below
+    // has already recorded the new children.
+    const previousNode = lastChildrenRef.current
     setTransition((current) => {
       if (current.active.key === pageKey && current.active.depth === depth) return current
       const sameDepth = depth === current.active.depth
@@ -164,7 +167,7 @@ export const PagePush = ({
         direction: animate ? direction : "none",
         // A new navigation discards the old exit layer: the page that was
         // active a moment ago is the one that should animate away now.
-        exits: animate ? [{ uid: current.active.uid, node: lastChildrenRef.current }] : [],
+        exits: animate ? [{ uid: current.active.uid, node: previousNode }] : [],
       }
     })
   }, [pageKey, depth, directionHint, morph, children, clearSwipeDom, cancelSwipe])
@@ -190,14 +193,11 @@ export const PagePush = ({
   // swipe can show it underneath without mounting a second page instance.
   useEffect(() => {
     if (transition.direction !== "forward") return
-    const exit = rootRef.current?.querySelector<HTMLElement>(".page-push-exit")
-    if (!exit) return
+    const exit = rootRef.current!.querySelector<HTMLElement>(".page-push-exit")!
     const snapshots = snapshotsRef.current
     snapshots.set(transition.active.key, cloneForPreview(exit))
     while (snapshots.size > SNAPSHOT_LIMIT) {
-      const oldest = snapshots.keys().next()
-      if (oldest.done) break
-      snapshots.delete(oldest.value)
+      snapshots.delete(snapshots.keys().next().value as string)
     }
   }, [transition.direction, transition.active.key, transition.exits])
 

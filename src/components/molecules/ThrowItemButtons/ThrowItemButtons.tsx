@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 // Utils
 import { THROW_ITEMS, THROW_TYPES } from "../../../lib/index"
 
-import type { ThrowType } from "../../../types/throw"
+import type { ThrowType } from "../../../types/index"
 
 // Styles
 import "./ThrowItemButtons.css"

@@ -1,15 +1,14 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { ExerciseBrowser } from "../../molecules/index"
 import { thumbFor } from "./libraryModel"
 import type { ExerciseLibraryPanelsProps, PartCard } from "./libraryTypes"
+// Components
+import { ExerciseBrowser } from "../../molecules"
 
-import { localizedCategory, localizedTarget, mediaUrl } from "../../../lib/muscles"
-import type { RecentRow } from "../../../lib/recent"
+import { formatLastTrained, localizedCategory, localizedTarget, mediaUrl, type RecentRow } from "../../../lib/index"
+
 // Utils
-import { formatLastTrained } from "../../../lib/recovery"
 
 // Body-part buttons, equipment browser and recently trained / unexplored muscles.
 export const ExerciseLibraryPanels = ({

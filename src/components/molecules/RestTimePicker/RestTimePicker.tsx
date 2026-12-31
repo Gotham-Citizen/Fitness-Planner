@@ -1,9 +1,15 @@
+import { type ReactNode, useRef } from "react";
 import { createPortal } from "react-dom"
 
-import type { ReactNode } from "react"
+import { useTranslation } from "react-i18next"
+
+// Hooks
+import { useDialogFocus } from "../../../hooks/index"
 
 import { formatRestSecs } from "./formatRest"
 import { useRestTimeWheel } from "./useRestTimeWheel"
+
+import { applyCssStyle } from "../../../utils/index"
 
 import "../../../styles/wheel-sheet.css"
 import "./RestTimePicker.css"
@@ -52,10 +58,13 @@ export const RestTimePicker = ({
   formatValue = formatRestSecs,
   ariaLabel,
   presentation = "popover",
-  offLabel = "Off",
+  offLabel,
   onSelectOff,
 }: RestTimePickerProps) => {
+  const { t } = useTranslation()
   const isSheet = presentation === "sheet"
+  const sheetRef = useRef<HTMLDivElement | null>(null)
+  useDialogFocus(sheetRef, { enabled: isSheet })
 
   const {
     rows,
@@ -95,16 +104,19 @@ export const RestTimePicker = ({
 
   const picker = (
     <div
-      ref={popoverRef}
+      ref={(el) => {
+        if (isSheet) sheetRef.current = el
+        else popoverRef.current = el
+        applyCssStyle(el, positionStyle)
+      }}
       className={`rest-time-picker${isSheet ? " rest-time-picker--sheet" : ""}`}
-      style={positionStyle}
       onKeyDown={handleKeyDown}
       onClick={isSheet ? (e) => e.stopPropagation() : undefined}
       role={isSheet ? "dialog" : "presentation"}
       aria-modal={isSheet ? "true" : undefined}
       aria-label={isSheet ? ariaLabel : undefined}
     >
-      {isSheet ? <h3 className="wheel-sheet-title">Rest Time</h3> : null}
+      {isSheet ? <h3 className="wheel-sheet-title">{t("editWorkout.restTimeTitle")}</h3> : null}
       <div className="wheel-sheet-body">
         <div className="rest-time-picker__band" aria-hidden="true" />
         <ul
@@ -132,7 +144,7 @@ export const RestTimePicker = ({
                 }
               }}
             >
-              {row === null ? offLabel : formatValue(row)}
+              {row === null ? offLabel ?? t("editWorkout.restOff") : formatValue(row)}
             </li>
           ))}
         </ul>

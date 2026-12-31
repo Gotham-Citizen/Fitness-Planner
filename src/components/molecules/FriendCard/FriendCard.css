@@ -27,8 +27,8 @@
   border-radius: 50%;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--font-size-display-sm);
+  font-weight: var(--font-weight-bold);
 }
 
 .friend-card-identity {
@@ -38,14 +38,14 @@
 }
 
 .friend-card-name {
-  font-size: 18px;
+  font-size: var(--font-size-display-xs);
   overflow-wrap: anywhere;
 }
 
 .friend-card-code {
   color: var(--text-muted);
   font-family: var(--font-family-mono, monospace);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
   overflow-wrap: anywhere;
 }
 

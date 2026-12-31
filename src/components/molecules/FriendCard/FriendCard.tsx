@@ -2,10 +2,10 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button, Card } from "../../atoms/index"
+import { Button, Card } from "../../atoms"
 
 // Types
-import type { SocialProfile } from "../../../types/social"
+import type { SocialProfile } from "../../../types/index"
 
 // Styles
 import "./FriendCard.css"

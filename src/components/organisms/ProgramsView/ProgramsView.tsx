@@ -4,28 +4,19 @@ import { useEffect, useMemo, useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button, TabSlide } from "../../atoms/index"
-import { SearchBar } from "../../molecules/index"
 import { ProgramsCardList, ProgramsResults } from "./ProgramsCards"
-import { matchesPinyin, PROGRAM_TABS, programHaystack } from "./programsSearch"
+import { PROGRAM_TABS, programHaystack } from "./programsSearch"
 import { getProgramSections, readProgramSectionsCache } from "./programsSections"
 import { ProgramsTabs } from "./ProgramsTabs"
+// Components
+import { Button, TabSlide } from "../../atoms"
+import { SearchBar } from "../../molecules"
 
-import type { PlanAnswers, Preset, ResolvedPreset } from "../../../lib/presets/index"
-import {
-  getPreset,
-  POPULAR_PRESET_IDS,
-  presetBodyPart,
-  presetName,
-  PRESETS,
-  recommendPresets,
-  resolvePreset,
-} from "../../../lib/presets/index"
-import { normalizeLang } from "../../../utils/locale"
+import { getPreset, type PlanAnswers, POPULAR_PRESET_IDS, type Preset, presetBodyPart, presetName, PRESETS, recommendPresets, type ResolvedPreset, resolvePreset } from "../../../lib/presets/index"
+import { normalizeLang } from "../../../utils/index"
 
 // Utils
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 // Styles
 import "./ProgramsView.css"
@@ -55,6 +46,7 @@ export const ProgramsView = ({
   const [activeTab, setActiveTab] = useState("popular")
   const [goalChip, setGoalChip] = useState("build")
   const [bodyPartChip, setBodyPartChip] = useState("chest")
+  const [pinyinMatcher, setPinyinMatcher] = useState<((preset: Preset | null | undefined, q: string) => boolean) | null>(null)
 
   const addedNames = useMemo(
     () => new Set(
@@ -104,8 +96,7 @@ export const ProgramsView = ({
 
   const handleAdd = async (resolved: ResolvedPreset) => {
     // Cards carry resolved presets; the app adds from the raw definition.
-    const preset = getPreset(resolved.id)
-    if (!preset) return undefined
+    const preset = getPreset(resolved.id)!
     setAddingId(resolved.id)
     try {
       return await onAddPreset?.(preset)
@@ -116,16 +107,26 @@ export const ProgramsView = ({
 
   const hasQuery = Boolean(query.trim())
 
+  // Pinyin lookup is heavy; load it only after the user starts a search.
+  useEffect(() => {
+    if (!hasQuery || pinyinMatcher) return undefined
+    let alive = true
+    import("./programsPinyin")
+      .then((m) => { if (alive) setPinyinMatcher(() => m.matchesPinyin) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [hasQuery, pinyinMatcher])
+
   const results = useMemo(
     () => hasQuery
       ? PRESETS
         .filter((p) => {
           const q = query.trim().toLowerCase()
-          return programHaystack(p, lang).includes(q) || matchesPinyin(p, q)
+          return programHaystack(p, lang).includes(q) || (pinyinMatcher ? pinyinMatcher(p, q) : false)
         })
         .map((preset) => resolvePreset(preset, exercises || [], lang))
       : [],
-    [exercises, hasQuery, query, lang],
+    [exercises, hasQuery, query, lang, pinyinMatcher],
   )
 
   // Content presets for current tab/chip
@@ -141,10 +142,7 @@ export const ProgramsView = ({
         .filter((p) => presetBodyPart(p) === bodyPartChip)
         .map((p) => resolvePreset(p, exercises || [], lang))
     }
-    if (activeTab === "cardio") {
-      return PRESETS.filter((p) => presetBodyPart(p) === "cardio").map((p) => resolvePreset(p, exercises || [], lang))
-    }
-    return []
+    return PRESETS.filter((p) => presetBodyPart(p) === "cardio").map((p) => resolvePreset(p, exercises || [], lang))
   }, [activeTab, goalChip, bodyPartChip, popular, recommended, exercises, lang, hasQuery])
 
   const contentKey = `${activeTab}-${activeTab === "goals" ? goalChip : activeTab === "bodyparts" ? bodyPartChip : ""}`
@@ -176,27 +174,23 @@ export const ProgramsView = ({
 
           <TabSlide activeKey={contentKey} activeIndex={PROGRAM_TABS.findIndex((tab) => tab.id === activeTab)} className="programs-tab-slide">
             <div className="programs-tab-panel">
-              {contentPresets.length === 0 ? (
-                activeTab === "recommended" ? (
-                  <div className="programs-recommend-empty">
-                    <span className="programs-recommend-empty-mark" aria-hidden="true">✨</span>
-                    <h4 className="programs-recommend-empty-title">
-                      {t("presets.recommendEmptyTitle")}
-                    </h4>
-                    <p className="programs-recommend-empty-body">
-                      {authenticated
-                        ? t("presets.recommendEmptySignedIn")
-                        : t("presets.recommendEmptyGuest")}
-                    </p>
-                    {!authenticated && (
-                      <Button className="programs-recommend-empty-cta" onClick={onOpenAuth}>
-                        {t("presets.recommendEmptyCta")}
-                      </Button>
-                    )}
-                  </div>
-                ) : (
-                  <p className="programs-empty">{t("presets.searchEmpty", { query: "" })}</p>
-                )
+              {activeTab === "recommended" && contentPresets.length === 0 ? (
+                <div className="programs-recommend-empty">
+                  <span className="programs-recommend-empty-mark" aria-hidden="true">✨</span>
+                  <h4 className="programs-recommend-empty-title">
+                    {t("presets.recommendEmptyTitle")}
+                  </h4>
+                  <p className="programs-recommend-empty-body">
+                    {authenticated
+                      ? t("presets.recommendEmptySignedIn")
+                      : t("presets.recommendEmptyGuest")}
+                  </p>
+                  {!authenticated && (
+                    <Button className="programs-recommend-empty-cta" onClick={onOpenAuth}>
+                      {t("presets.recommendEmptyCta")}
+                    </Button>
+                  )}
+                </div>
               ) : (
                 <ProgramsCardList
                   list={contentPresets}

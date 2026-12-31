@@ -22,7 +22,11 @@ const backgroundSiblings = (node: HTMLElement): HTMLElement[] => {
   let current = node
   while (current && current.parentElement && current !== document.body) {
     for (const sibling of current.parentElement.children) {
-      if (sibling !== current) siblings.push(sibling as HTMLElement)
+      // A backdrop marked aria-hidden is part of the dialog layer; keep it
+      // clickable so pointer dismissal still works.
+      if (sibling !== current && sibling.getAttribute("aria-hidden") !== "true") {
+        siblings.push(sibling as HTMLElement)
+      }
     }
     current = current.parentElement
   }
@@ -30,15 +34,14 @@ const backgroundSiblings = (node: HTMLElement): HTMLElement[] => {
 }
 
 /**
- * The modal focus contract shared by ModalShell, BottomSheet and LeavePrompt:
- * the background is made inert, focus moves inside the dialog, Tab cycles
- * within it, and focus returns to the opener on close.
+ * The modal focus contract shared by all dialogs: the background is made
+ * inert, focus moves inside the dialog, Tab cycles within it, and focus
+ * returns to the opener on close.
  *
  * Escape is deliberately not handled here — overlays close through
  * `useEscapeToClose`, whose dismiss stack guarantees only the topmost layer
  * responds to a single press.
- */
-/**
+ *
  * @param dialogRef  the dialog element to trap focus in
  * @param options.enabled  whether the trap is active
  * @param options.initialFocusRef  an element to focus before the first focusable one

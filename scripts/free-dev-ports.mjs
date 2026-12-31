@@ -48,7 +48,7 @@ const normalize = (value) => value.replace(/\\/g, '/').toLowerCase()
 const ROOT_NORMALIZED = normalize(ROOT)
 const isProjectDevProcess = (command) => {
   const cmd = normalize(command)
-  return cmd.includes(ROOT_NORMALIZED) && /vite|wrangler|workerd/.test(cmd)
+  return cmd.includes(ROOT_NORMALIZED) && /vite|wrangler|workerd|dev-api/.test(cmd)
 }
 
 // ---------- 主流程 ----------

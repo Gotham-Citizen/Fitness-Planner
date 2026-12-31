@@ -1,15 +1,13 @@
-import { useEffect, useState } from "react"
+import { type ChangeEvent, useEffect, useState } from "react";
 
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent } from "react"
 
-import { Button, HoldToDeleteButton, TextInput } from "../../atoms/index"
+import { Button, HoldToDeleteButton, TextInput } from "../../atoms"
 
-import { consumeMorph, MORPH_DURATION_MS } from "../../../lib/morph"
-import { exerciseName, localizedCategory, localizedEquipment, localizedMuscleGroup, localizedTarget, mediaUrl, movementInstructions } from "../../../lib/muscles"
-import { normalizeLang } from "../../../utils/locale"
+import { consumeMorph, exerciseName, localizedCategory, localizedEquipment, localizedMuscleGroup, localizedTarget, mediaUrl, MORPH_DURATION_MS, movementInstructions } from "../../../lib/index"
+import { normalizeLang } from "../../../utils/index"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 import "./MovementDetail.css"
 
@@ -92,11 +90,11 @@ export const MovementDetail = ({
   }
 
   const handleDelete = async () => {
-    if (busy || !onDeleteExercise) return false
     try {
       setBusy(true)
       setFormError(null)
-      await onDeleteExercise(String(exercise.id))
+      // Only rendered when canManage holds, so the delete handler exists.
+      await onDeleteExercise?.(String(exercise.id))
       return true
     } catch (err) {
       setFormError((err as { message?: string })?.message || t("movement.failedDelete"))

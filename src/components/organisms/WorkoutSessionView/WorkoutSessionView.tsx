@@ -1,18 +1,18 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button } from "../../atoms/index"
-import { MovementDetailCard, RirPickerSheet, SessionProgressBar } from "../../molecules/index"
 import { SessionExerciseSets } from "./SessionExerciseSets"
 import { SessionNav } from "./SessionNav"
 import type { SessionViewProps } from "./sessionTypes"
 import { useWorkoutSession } from "./useWorkoutSession"
+// Components
+import { Button } from "../../atoms"
+import { MovementDetailCard, RirPickerSheet, SessionProgressBar } from "../../molecules"
 
 // Utils
-import { rirOf } from "../../../lib/effort"
+import { rirOf } from "../../../lib/index"
 
-import type { EffortScaleMode } from "../../../types/workout"
+import type { EffortScaleMode } from "../../../types/index"
 
 // Styles
 import "./WorkoutSessionView.css"
@@ -158,8 +158,8 @@ export const WorkoutSessionView = ({
           value={rirOf(rirSheetSet)}
           scale={userScale}
           lockScale
-          onSelect={(v: number | null, pickedScale?: EffortScaleMode | null) =>
-            handleSetChange(rirSheetSet.id, "rir", v, pickedScale ?? userScale)}
+          onSelect={(v: number | null, pickedScale: EffortScaleMode) =>
+            handleSetChange(rirSheetSet.id, "rir", v, pickedScale)}
           onClose={() => setRirSheetSetId(null)}
         />
       )}

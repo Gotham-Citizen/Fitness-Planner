@@ -1,9 +1,14 @@
+import type { WheelCommit } from "../../../utils/index"
+
 // Horizontal travel before a press becomes a tab drag. Kept short: the page
 // has to answer the first few pixels of a real swipe, or the start of the
 // gesture reads as lag.
 export const START_PX = 8
 // Vertical travel that means the user was scrolling, not swiping.
 export const CANCEL_PX = 24
+// Horizontal travel has to lead vertical travel by this much before a diagonal
+// press is claimed as a page turn (and yields back to scrolling if it doesn't).
+export const POINTER_HORIZONTAL_BIAS = 1.5
 // Distance (fraction of the width) that commits the page change. Kept low so
 // a deliberate but short thumb swipe still turns the page instead of snapping
 // back — that snap-back is what reads as "the swipe didn't work".
@@ -20,18 +25,23 @@ export const BACK_EDGE_PX = 24
 // A burst of wheel events is one gesture. It is claimed as a page drag after
 // this much horizontal travel…
 export const WHEEL_START_PX = 6
-// …and counts as released once no event has arrived for this long. Short, so a
-// burst that did not commit springs back as soon as the fingers lift instead
-// of hanging at its tug for a beat.
-export const WHEEL_END_MS = 100
-// After the turn commits, the burst's momentum keeps arriving. Swallow it for
-// this long (renewed by every event) so one swipe can never turn two pages.
-export const WHEEL_LOCK_MS = 240
+// …and counts as released once no event has arrived for this long. Long enough
+// for a slow two-finger swipe to keep its travel, short enough that a burst
+// which did not commit springs back soon after the fingers lift.
+export const WHEEL_END_MS = 180
+// After the turn commits, the burst's momentum keeps arriving. Swallow it until
+// the stream goes quiet for this long (renewed by every event), slightly longer
+// than WHEEL_NEW_SWIPE_GAP_MS so one swipe can never turn two pages.
+export const WHEEL_LOCK_MS = 260
 // Commit distance cap for wide windows: 16% of 1440px would be a 230px swipe.
-export const WHEEL_COMMIT_MAX_PX = 96
-// A wheel event has to be this much more sideways than vertical to claim the
-// gesture; a slightly diagonal scroll keeps scrolling.
-export const WHEEL_HORIZONTAL_BIAS = 1.5
+export const WHEEL_COMMIT_MAX_PX = 80
+// A quick flick commits even when its total sideways travel is short.
+export const WHEEL_COMMIT_VELOCITY = 0.28
+// A wheel burst has to be this much more sideways than vertical to claim the
+// gesture, and vertical travel has to beat sideways travel by the same ratio to
+// take it back — a dead band that keeps an angled two-finger swipe working
+// while a vertical scroll with sideways jitter never claims it.
+export const WHEEL_HORIZONTAL_BIAS = 1.25
 // `deltaMode` 1 (lines), from a classic wheel, converted to pixels.
 export const WHEEL_LINE_PX = 16
 
@@ -51,7 +61,13 @@ export type DragGesture = {
 
 /** One trackpad burst: how far the page is shown, the travel accumulated, and
     whether it has already turned the page. */
-export type WheelBurst = { shown: number; acc: number; committed: boolean }
+export type WheelBurst = {
+  shown: number
+  acc: number
+  committed: boolean
+  /** Set on commit, to tell decaying inertia from the next deliberate swipe. */
+  commit?: WheelCommit
+}
 
 /** True when a step runs between two stops that live in the same bottom tab. */
 export const isSoftStep = (pairs: readonly string[][], from?: string, to?: string) => (

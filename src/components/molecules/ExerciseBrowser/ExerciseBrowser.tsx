@@ -2,13 +2,12 @@ import { useMemo } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { EquipmentImage } from "../../atoms/index"
+import { EquipmentImage } from "../../atoms"
 
-import { CUSTOM_EQUIPMENT_KEY, groupExercisesByEquipment } from "../../../lib/equipmentGroups"
-import { localizedEquipment, titleCase } from "../../../lib/muscles"
-import { normalizeLang } from "../../../utils/locale"
+import { CUSTOM_EQUIPMENT_KEY, groupExercisesByEquipment, localizedEquipment, titleCase } from "../../../lib/index"
+import { normalizeLang } from "../../../utils/index"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 import "./ExerciseBrowser.css"
 

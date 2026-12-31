@@ -19,7 +19,7 @@
     padding: 0 0 var(--space-1);
   }
   .session-sets-header .set-col {
-    font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+    font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
     text-align: center;
     color: var(--text-muted, #888);
   }
@@ -44,7 +44,7 @@
 
   .set-num {
     text-align: center;
-    font-weight: 500;
+    font-weight: var(--font-weight-semibold);
   }
   .set-num-prefix,
   .set-field-label {
@@ -138,7 +138,7 @@
   .session-nav .finish-session-button {
     min-width: 210px;
     padding: var(--space-2) var(--space-4);
-    font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
+    font-size: var(--font-size-ui-lg); line-height: var(--line-height-4-3);
   }
   .session-nav-count {
     font-size: var(--font-size-ui); line-height: var(--line-height-ui);
@@ -156,7 +156,7 @@
     font-size: var(--font-size-body); line-height: var(--line-height-body);
   }
   .session-nav-count {
-    font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
+    font-size: var(--font-size-ui-lg); line-height: var(--line-height-4-3);
   }
   .session-footer {
     gap: var(--space-6);
@@ -201,7 +201,7 @@
     padding-inline: var(--space-2);
   }
   .session-nav-count {
-    font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+    font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
     white-space: nowrap;
   }
 }
@@ -213,7 +213,7 @@
   .session-nav .ghost-button,
   .session-nav .finish-session-button {
     min-width: 180px;
-    font-size: 17px;
+    font-size: var(--font-size-sheet);
   }
   .session-nav-count {
     font-size: var(--font-size-body); line-height: var(--line-height-body);
@@ -261,7 +261,7 @@
     --set-gap: var(--space-3);
     --set-num-w: 56px;
     --set-rir-w: 80px;
-    --set-font: 16px;
+    --set-font: var(--font-size-body);
   }
 }
 

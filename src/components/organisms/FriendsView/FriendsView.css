@@ -51,7 +51,7 @@
 .friends-history-title {
   color: var(--text-strong);
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .friends-history-sub {

@@ -67,7 +67,7 @@
   background: var(--bg-hover);
   color: var(--accent);
   font-size: var(--font-size-label);
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-label);
   padding: var(--space-2) var(--space-3);
   text-align: center;
@@ -118,7 +118,7 @@
 }
 
 .movement-card-placeholder {
-  font-size: 32px;
+  font-size: var(--font-size-display-2xl);
   line-height: var(--line-height-none);
 }
 
@@ -133,7 +133,7 @@
 .movement-card-name {
   color: var(--text-strong);
   font-size: var(--font-size-label);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-label);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -147,8 +147,8 @@
 }
 
 @media (min-width: 640px) {
-  .movement-card-placeholder { font-size: 44px; }
+  .movement-card-placeholder { font-size: var(--font-size-display-5xl); }
   .movement-card-name { font-size: var(--font-size-ui); line-height: var(--line-height-ui); }
-  .movement-card-equipment { font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
+  .movement-card-equipment { font-size: var(--font-size-caption); line-height: var(--line-height-4-3); }
   .movement-card-add { font-size: var(--font-size-ui); line-height: var(--line-height-ui); }
 }

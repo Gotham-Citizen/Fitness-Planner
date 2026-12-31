@@ -32,7 +32,7 @@
   border: 0;
   border-radius: 12px;
   background: var(--bg-elev);
-  line-height: var(--line-height-normal);
+  line-height: var(--line-height-body);
 }
 
 /* The box carries the focus ring: a ring around the borderless input would sit
@@ -91,8 +91,8 @@
   visibility: hidden;
   white-space: nowrap;
   font-size: var(--font-size-label);
-  font-weight: 600;
-  line-height: var(--line-height-caption);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-4-3);
   transition: max-width 150ms ease, padding-inline 150ms ease;
 }
 
@@ -104,7 +104,7 @@
   transform: translateY(-50%);
   color: var(--text-muted);
   font-size: var(--font-size-body);
-  font-weight: 400;
+  font-weight: var(--font-weight-regular);
   line-height: var(--line-height-body);
   pointer-events: none;
   transition: top 150ms ease, transform 150ms ease, font-size 150ms ease,
@@ -121,12 +121,12 @@
   inset-inline-start: var(--space-3);
   padding-inline: var(--space-2);
   /* A whole 16px box: its middle is the box's top edge. */
-  line-height: var(--line-height-caption);
+  line-height: var(--line-height-4-3);
   top: 0;
   transform: translateY(-50%);
   color: var(--accent);
   font-size: var(--font-size-label);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Same box as the label above, so the gap under it is exactly as wide. */
@@ -162,7 +162,7 @@
   padding-inline: calc(var(--space-3) + var(--space-2));
   color: var(--text-muted);
   font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
+  line-height: var(--line-height-4-3);
 }
 
 /* The shake belongs to the whole field (outline included), so the input's own

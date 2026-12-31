@@ -2,11 +2,10 @@
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
-// Components
 import { AuthTemplate, PkHistoryView } from "../../components/index"
 
-import type { PkMatch } from "../../types/pk"
-import type { User } from "../../types/user"
+// Components
+import type { PkMatch, User } from "../../types/index"
 
 /** What the shell hands the PK history page. */
 export type PkHistoryPageProps = {

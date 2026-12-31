@@ -1,13 +1,13 @@
 import type { AppViewProps } from "../../appViewProps"
-// Components
-import { HistoryPage } from "../../HistoryPage/HistoryPage"
-import { SessionPage } from "../../SessionPage/SessionPage"
-import { SummaryPage } from "../../SummaryPage/SummaryPage"
-import { WorkoutHistoryPage } from "../../WorkoutHistoryPage/WorkoutHistoryPage"
+import {
+  HistoryPage,
+  SessionPage,
+  SummaryPage,
+  WorkoutHistoryPage,
+} from "../lazyPages"
 
 // Utils
-import { profileBodyweightKg } from "../../../lib/bodyweight"
-import { resolveAlertSound } from "../../../lib/timerAlert"
+import { profileBodyweightKg, resolveAlertSound } from "../../../lib/index"
 
 export const sessionRenderers = {
   session: (p: AppViewProps) => (
