@@ -1,15 +1,19 @@
 // Components
 import { AuthTemplate } from "../../../components/index"
 import type { AppViewProps } from "../../appViewProps"
-import { BalancePage } from "../../BalancePage/BalancePage"
-import { HomePage } from "../../HomePage/HomePage"
-import { JournalPage } from "../../JournalPage/JournalPage"
-import { PersonalRecordsPage } from "../../PersonalRecordsPage/PersonalRecordsPage"
-import { StreakPage } from "../../StreakPage/StreakPage"
-import { WorkoutsPage } from "../../WorkoutsPage/WorkoutsPage"
+import {
+  BalancePage,
+  HomePage,
+  JournalPage,
+  PersonalRecordsPage,
+  StreakPage,
+  WorkoutsPage,
+} from "../lazyPages"
 
 // Utils
-import { profileBodyweightKg } from "../../../lib/bodyweight"
+import { profileBodyweightKg } from "../../../lib/index"
+
+// Views are loaded on demand so each page stays out of the main bundle.
 
 export const workoutRenderers = {
   workouts: (p: AppViewProps) => (

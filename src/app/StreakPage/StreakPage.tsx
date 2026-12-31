@@ -1,4 +1,4 @@
-import { StreakView } from "../../components/organisms/index"
+import { StreakView } from "../../components/index"
 
 /**
  * Streak page: shown after finishing a workout and from the journal streak

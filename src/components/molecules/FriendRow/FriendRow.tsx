@@ -5,14 +5,14 @@ import { useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button, HoldToDeleteButton } from "../../atoms/index"
-import { ThrowItemButtons } from "../ThrowItemButtons/ThrowItemButtons"
+import { Button, HoldToDeleteButton } from "../../atoms"
 
-import type { FriendRequestItem, SocialProfile } from "../../../types/social"
-import type { ThrowRequest } from "../../../types/throw"
+import type { FriendRequestItem, SocialProfile, ThrowRequest } from "../../../types/index"
 
 // Styles
 import "./FriendRow.css"
+
+import { ThrowItemButtons } from ".."
 
 /**
  * One friendship or pending request. The status of the row decides which

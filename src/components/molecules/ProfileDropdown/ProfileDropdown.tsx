@@ -1,9 +1,8 @@
 // React
-import { useEffect, useId, useRef, useState } from "react"
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useRef, useState } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { ReactNode } from "react"
 
 // Hooks
 import { useEscapeToClose } from "../../../hooks/index"
@@ -93,9 +92,19 @@ export const ProfileDropdown = ({
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const triggerRef = useRef<HTMLButtonElement | null>(null)
+  const menuRef = useRef<HTMLDivElement | null>(null)
   const menuId = useId()
 
-  useEscapeToClose(() => setOpen(false), open)
+  useEscapeToClose(() => {
+    setOpen(false)
+    triggerRef.current?.focus()
+  }, open)
+
+  useEffect(() => {
+    if (!open) return
+    menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus()
+  }, [open])
 
   // Click-outside is an external DOM concern, so it belongs in an effect.
   useEffect(() => {
@@ -112,9 +121,24 @@ export const ProfileDropdown = ({
     action?.()
   }
 
+  const handleMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const items = [...event.currentTarget.querySelectorAll<HTMLElement>("[role=menuitem]")]
+    if (items.length === 0) return
+    const index = items.indexOf(document.activeElement as HTMLElement)
+    const focus = (next: number) => {
+      event.preventDefault()
+      items[(next + items.length) % items.length]?.focus()
+    }
+    if (event.key === "ArrowDown") focus(index + 1)
+    else if (event.key === "ArrowUp") focus(index - 1)
+    else if (event.key === "Home") focus(0)
+    else if (event.key === "End") focus(items.length - 1)
+  }
+
   return (
     <div className="profile-dropdown" ref={rootRef}>
       <button
+        ref={triggerRef}
         type="button"
         className={triggerClassName}
         aria-label={ariaLabel || t("nav.accountMenu")}
@@ -126,7 +150,13 @@ export const ProfileDropdown = ({
         {children}
       </button>
       {open ? (
-        <div className="profile-dropdown-menu" id={menuId} role="menu">
+        <div
+          ref={menuRef}
+          className="profile-dropdown-menu"
+          id={menuId}
+          role="menu"
+          onKeyDown={handleMenuKeyDown}
+        >
           <button type="button" role="menuitem" className="profile-dropdown-item" onClick={choose(onFriends)}>
             <MenuIcon name="friends" />
             <span>{t("nav.friends")}</span>

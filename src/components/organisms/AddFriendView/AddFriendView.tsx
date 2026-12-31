@@ -5,19 +5,11 @@ import { useCallback, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button, Card } from "../../atoms/index"
-import {
-  AddFriendForm,
-  FriendCard,
-  InviteCard,
-  QrImagePicker,
-  QrScanner,
-  ScanSourceSheet,
-} from "../../molecules/index"
+import { Button, Card } from "../../atoms"
+import { AddFriendForm, FriendCard, InviteCard, QrImagePicker, QrScanner, ScanSourceSheet } from "../../molecules"
 
 // Styles
-import type { FriendContact, SocialProfile } from "../../../types/social"
-import type { User } from "../../../types/user"
+import type { FriendContact, SocialProfile, User } from "../../../types/index"
 
 // Styles
 import "./AddFriendView.css"

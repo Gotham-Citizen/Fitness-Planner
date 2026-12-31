@@ -3,7 +3,9 @@
 // size (avatar vs phone-sized stage) differs.
 
 // Utils
-import { THROW_ITEMS } from "../lib/index"
+import { clamp } from "./math"
+
+import { THROW_ITEMS } from "../lib/throwItems"
 
 // Constants
 export const MAX_COUNT = 10
@@ -118,7 +120,6 @@ export const stepMs = (count: number): number => (count <= 3 ? 1600 : count <= 6
 
 export const place = (index: number, count: number, width: number, height: number): BurstPosition => {
   const g = (seed: number): number => (rnd(index, seed) + rnd(index, seed + 10) + rnd(index, seed + 20) - 1.5) * 2
-  const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value))
   return {
     x: width * clamp(0.5 + (index % 2 ? -1 : 1) * Math.abs(g(1)) * 0.26, 0.1, 0.9),
     y: height * clamp(0.5 + ((index >> 1) % 2 ? -1 : 1) * Math.abs(g(2)) * 0.25, 0.12, 0.88),

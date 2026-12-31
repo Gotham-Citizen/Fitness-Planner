@@ -14,7 +14,7 @@ import { type MouseEvent, type ReactNode, type TouchEvent, useLayoutEffect, useR
 
 import { useTranslation } from "react-i18next"
 
-import { appLocale } from "../../../utils/locale"
+import { appLocale, applyCssStyle } from "../../../utils/index"
 
 import "./LineChart.css"
 
@@ -53,16 +53,16 @@ const fmtNum = (v: number): string => {
   return String(r)
 }
 
-const fmtDay = (t: number, showYear: boolean, locale?: string): string => {
+const fmtDay = (t: number, showYear: boolean, locale: string): string => {
   const d = new Date(t)
   if (Number.isNaN(d.getTime())) return ""
-  return d.toLocaleDateString(locale || "en-US", showYear
+  return d.toLocaleDateString(locale, showYear
     ? { day: "numeric", month: "short", year: "numeric" }
     : { day: "numeric", month: "short" })
 }
 
-const fmtMonth = (date: Date, locale?: string): string => {
-  return date.toLocaleDateString(locale || "en-US", { month: "short" })
+const fmtMonth = (date: Date, locale: string): string => {
+  return date.toLocaleDateString(locale, { month: "short" })
 }
 
 export const LineChart = ({
@@ -219,9 +219,7 @@ export const LineChart = ({
   const onMove = (e: MouseEvent<HTMLDivElement> | TouchEvent<HTMLDivElement>) => {
     const c = "touches" in e ? e.touches[0] : e
     if (!c || c.clientX === undefined) return
-    const svg = svgRef.current
-    if (!svg) return
-    const r = svg.getBoundingClientRect()
+    const r = svgRef.current!.getBoundingClientRect()
     const w = r.width || W
     const vx = ((c.clientX - r.left) / w) * W
     let best = hoverPts[0]
@@ -241,7 +239,14 @@ export const LineChart = ({
       onTouchStart={onMove}
       onTouchMove={onMove}
     >
-      <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ aspectRatio: `${W}/${H}` }}>
+      <svg
+        ref={(el) => {
+          svgRef.current = el
+          applyCssStyle(el, { aspectRatio: `${W}/${H}` })
+        }}
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+      >
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={color} stopOpacity=".28" />
@@ -264,7 +269,7 @@ export const LineChart = ({
         />
         <polyline
           className={drawCls("chart-line")}
-          style={animate ? { "--chart-len": String(drawLen) } : undefined}
+          ref={(el) => applyCssStyle(el, animate ? { "--chart-len": String(drawLen) } : undefined)}
           points={poly}
           fill="none"
           stroke={color}

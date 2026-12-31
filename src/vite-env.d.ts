@@ -1,13 +1,10 @@
-/// <reference types="vite/client" />
-
-/** Public (browser-visible) Vite variables. Secrets must never be VITE_*. */
-interface ImportMetaEnv {
-  /** Absolute origin of the deployed API Worker, e.g. https://api.example.com */
-  readonly VITE_API_BASE?: string
-  /** Asset base path override used by the Pages build. */
-  readonly VITE_BASE?: string
-}
-
-interface ImportMeta {
-  readonly env: ImportMetaEnv
+/**
+ * Public (browser-visible) Next.js build variable. vinext inlines it at build
+ * time. Secrets must never be NEXT_PUBLIC_*.
+ */
+declare const process: {
+  env: {
+    /** Absolute origin of the deployed API Worker, e.g. https://api.example.com */
+    readonly NEXT_PUBLIC_API_BASE?: string
+  }
 }

@@ -10,6 +10,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage
+coverage-*/
 *.local
 
 # Editor directories and files
@@ -39,6 +41,7 @@ proxy_cookies.txt
 # Generated data and local state
 server/data
 server/sql/generated/
+server/test-data.sql
 .wrangler
 *.db
 *.sqlite
@@ -48,3 +51,8 @@ server/sql/generated/
 
 # Local copies of the remote database
 backups/
+.vinext/
+.cloudflare/
+.next/
+next-env.d.ts
+.neon

@@ -1,8 +1,12 @@
 // Single public API for shared utilities.
+export * from "./cssStyle"
 export * from "./format"
 export * from "./friendInvite"
 export * from "./i18n"
+export { default as i18n } from "./i18n"
 export * from "./locale"
+export * from "./spring"
+export * from "./swipeMotion"
 export * from "./themes"
 export * from "./throwBurst"
 export * from "./throwFlight"

@@ -51,7 +51,7 @@
 
 .journal-pr-name {
   color: var(--text-strong);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
   min-width: 0;
   overflow: hidden;
@@ -62,7 +62,7 @@
 .journal-pr-meta {
   color: var(--text-muted);
   font-size: var(--font-size-caption);
-  line-height: var(--line-height-caption);
+  line-height: var(--line-height-4-3);
 }
 
 .journal-pr-progress {

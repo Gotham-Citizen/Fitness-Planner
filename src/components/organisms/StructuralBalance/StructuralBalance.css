@@ -8,6 +8,6 @@
 
 .balance-ratio-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 
-.balance-ratio-label { font-weight: 600; font-size: var(--font-size-ui); line-height: var(--line-height-ui); color: var(--text-strong); }
+.balance-ratio-label { font-weight: var(--font-weight-semibold); font-size: var(--font-size-ui); line-height: var(--line-height-ui); color: var(--text-strong); }
 
 .balance-ratio-meta { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; }

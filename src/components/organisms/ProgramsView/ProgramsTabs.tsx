@@ -58,7 +58,7 @@ export const ProgramsTabs = ({
     const observer = new ResizeObserver(() => measureIndicator())
     observer.observe(track)
     tabsRef.current.forEach((btn: HTMLButtonElement | null) => {
-      if (btn) observer.observe(btn)
+      observer.observe(btn!)
     })
     return () => observer.disconnect()
   }, [activeTab, measureIndicator])
@@ -99,7 +99,6 @@ export const ProgramsTabs = ({
               : typeof chip.label === "function"
                 ? chip.label(lang)
                 : (chip.label ?? bodyPartName(chip.id, lang))
-            if (!label) return null
             const selected = activeTab === "goals" ? goalChip === id : bodyPartChip === id
             const onClick = () => {
               if (activeTab === "goals") onPickGoal(id)

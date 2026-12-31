@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react"
 import { fetchCsrfToken, fetchMe } from "../lib/index"
 import { clearStoredLanguage } from "../utils/index"
 
-import type { User } from "../types/user"
+import type { User } from "../types/index"
 
 /** One-time session bootstrap; cookies are HttpOnly so we always ask the API. */
 export const useAuthBootstrap = () => {

@@ -1,16 +1,14 @@
-import { env as workerEnv } from 'cloudflare:workers'
-
 import { kcalForSession } from '../shared/calories.js'
 import type { SessionSetLike } from '../shared/calories.js'
 import db from './db.js'
+import { getDatabase } from './pg.js'
 import { sendMonthlyReport } from './email.js'
 import type { MonthlyReport } from './email.js'
 
 export const MONTHLY_REPORT_CRON = '0 1 1 * *'
 
-/** The bindings and vars the report job reads. */
+/** The vars the report job reads. */
 export interface MonthlyReportEnv {
-  DB: D1Database
   MONTHLY_REPORTS?: string
   RESEND_API_KEY?: string
   REPORT_FROM_EMAIL?: string
@@ -27,7 +25,11 @@ export type MonthlyReportRunResult =
   | { skipped: 'disabled' | 'unconfigured' }
   | { sent: number; failed: number }
 
-const env = workerEnv as unknown as MonthlyReportEnv
+const env = {
+  get DB() {
+    return getDatabase()
+  },
+}
 
 // The 1st-of-month cron reports on the calendar month that just ended. All
 // boundaries are UTC so a retry at any hour produces the same numbers.

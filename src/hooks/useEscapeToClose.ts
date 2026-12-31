@@ -12,7 +12,7 @@ import { useEffect, useRef } from "react"
  * never reshuffles the stack.
  */
 /** Open overlays, innermost last: only the top one answers a single Escape. */
-const dismissStack: Array<{ close: () => void }> = []
+let dismissStack: Array<{ close: () => void }> = []
 
 export const useEscapeToClose = (onClose?: () => void, enabled = true): void => {
   const onCloseRef = useRef(onClose)
@@ -33,8 +33,7 @@ export const useEscapeToClose = (onClose?: () => void, enabled = true): void => 
     window.addEventListener("keydown", onKey)
     return () => {
       window.removeEventListener("keydown", onKey)
-      const i = dismissStack.indexOf(token)
-      if (i !== -1) dismissStack.splice(i, 1)
+      dismissStack = dismissStack.filter((item) => item !== token)
     }
   }, [enabled])
 }

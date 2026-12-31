@@ -1,14 +1,12 @@
-import { useMemo } from "react"
+import { type ReactNode, useMemo } from "react";
 
 import { useTranslation } from "react-i18next"
-import type { ReactNode } from "react"
 
-import { MovementCard } from "../../molecules/index"
+import { MovementCard } from "../../molecules"
 
-import type { HierarchyCategory, HierarchyTarget } from "../../../lib/muscles"
-import { localizedCategory, localizedTarget } from "../../../lib/muscles"
+import { type HierarchyCategory, type HierarchyTarget, localizedCategory, localizedTarget } from "../../../lib/index"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 // Styles
 import "./CategoryMovementList.css"

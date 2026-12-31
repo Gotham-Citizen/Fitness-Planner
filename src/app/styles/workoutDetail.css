@@ -3,8 +3,8 @@
 
 .workouts-title {
   color: var(--text-strong);
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--font-size-display-lg);
+  font-weight: var(--font-weight-bold);
   margin-bottom: var(--space-5);
 }
 
@@ -24,7 +24,7 @@
   align-items: center;
   gap: var(--space-1);
   background: var(--bg-hover);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   padding: var(--space-1);
 }
@@ -43,7 +43,7 @@
   border: 0;
   color: var(--text-muted);
   font-size: var(--font-size-body);
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-body);
   padding: var(--space-1) 0;
   cursor: pointer;
@@ -54,15 +54,15 @@
 
 .effort-hist { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--gap-sm); }
 
-.effort-hist-row { display: flex; align-items: center; gap: var(--gap-xs); font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
+.effort-hist-row { display: flex; align-items: center; gap: var(--gap-xs); font-size: var(--font-size-caption); line-height: var(--line-height-4-3); }
 
-.effort-hist-label { flex: 0 0 20px; color: var(--text-muted); font-weight: 700; text-align: right; }
+.effort-hist-label { flex: 0 0 20px; color: var(--text-muted); font-weight: var(--font-weight-bold); text-align: right; }
 
 .effort-hist-track { flex: 1; height: 10px; background: var(--bg-hover); }
 
 .effort-hist-fill { min-width: 3px; }
 
-.effort-hist-n { flex: 0 0 28px; color: var(--text-muted); font-weight: 600; }
+.effort-hist-n { flex: 0 0 28px; color: var(--text-muted); font-weight: var(--font-weight-semibold); }
 
 @keyframes rest-done-pulse {
   0%, 100% { transform: scale(1); }
@@ -79,7 +79,7 @@
   gap: var(--space-1);
 }
 
-.history-expand-icon {
+.expand-chevron {
   flex: none;
   width: 36px;
   height: 36px;
@@ -95,9 +95,9 @@
   transition: transform 0.2s, background 0.15s;
 }
 
-.history-expand-icon:hover { background: var(--bg-hover); }
+.expand-chevron:hover { background: var(--bg-hover); }
 
-.history-expand-icon.is-open { transform: rotate(180deg); }
+.expand-chevron.is-open { transform: rotate(180deg); }
 
 .unit-toggle {
   display: inline-flex;
@@ -107,12 +107,12 @@
 
 .unit-toggle-button {
   background: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   color: var(--text-muted);
   border-radius: var(--r-sm);
   padding: var(--space-1) var(--space-3);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
-  font-weight: 700;
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-bold);
   text-transform: uppercase;
   cursor: pointer;
 }
@@ -128,7 +128,7 @@
   gap: var(--gap-xs);
   color: var(--text-muted);
   font-size: var(--font-size-label); line-height: var(--line-height-label);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .auth-error {

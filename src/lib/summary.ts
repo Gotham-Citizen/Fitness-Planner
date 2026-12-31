@@ -2,8 +2,7 @@ import { buildExerciseMeta, lookupExercise } from "./exerciseIds"
 import { KG_TO_LBS, LBS_TO_KG } from "./units"
 
 // Types
-import type { Exercise } from "../types/exercise"
-import type { SessionLike, SetLike } from "../types/workout"
+import type { Exercise, SessionLike, SetLike } from "../types/index"
 
 /** One rung of the "that's about a …" volume ladder. */
 type Comparison = { amount: number; slug: string; label: string }

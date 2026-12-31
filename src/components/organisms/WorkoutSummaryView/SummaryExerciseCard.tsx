@@ -2,18 +2,15 @@
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
-// Components
-import { SetTags } from "../../molecules/index"
 import { RankBadge } from "./RankBadge"
 import { formatWeight } from "./summaryFormat"
+// Components
+import { SetTags } from "../../molecules"
 
-import type { ExerciseMeta } from "../../../lib/exerciseIds"
-import { exerciseName } from "../../../lib/muscles"
-import { rankForWeight } from "../../../lib/ranks"
+import { type ExerciseMeta, exerciseName, rankForWeight, type summarizeSession } from "../../../lib/index"
+
 // Utils
-import type { summarizeSession } from "../../../lib/summary"
-
-import type { SetLike } from "../../../types/workout"
+import type { SetLike } from "../../../types/index"
 
 /** One movement's totals, as `summarizeSession` groups them. */
 type SummaryExercise = ReturnType<typeof summarizeSession>["perExercise"][number]

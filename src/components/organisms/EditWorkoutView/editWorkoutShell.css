@@ -60,12 +60,12 @@
   padding: 0 var(--space-3);
   box-sizing: border-box;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--bg-hover);
   color: inherit;
   font: inherit;
   font-size: var(--font-size-label);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
   line-height: var(--line-height-label);
   white-space: nowrap;
@@ -99,7 +99,7 @@
 
 .rest-time-display .rest-time-value {
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 /* ---------- Timer picker → 底部弹出 sheet ---------- */
@@ -220,7 +220,7 @@
 
 /* <1024px：换成手势——左滑跟手露出删除、长按弹出小窗。
    大屏幕仍用上面的右上角 ✕。 */
-@media (max-width: 1023.98px) {
+@media (max-width: 1023px) {
   .edit-workout-list .edit-workout-row-remove {
     display: none;
   }

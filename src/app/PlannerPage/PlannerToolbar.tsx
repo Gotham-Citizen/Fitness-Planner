@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { JellyRadio } from "../../components/atoms/index"
+import { JellyRadio } from "../../components/index"
 
 type PlannerToolbarProps = {
   hasExercises: boolean

@@ -1,6 +1,5 @@
 // Hooks
-import { useExerciseCatalog } from "../hooks/index"
-import type { ExerciseCatalogArgs } from "../hooks/useExerciseCatalog"
+import { type ExerciseCatalogArgs, useExerciseCatalog } from "../hooks/index"
 
 /**
  * The exercise catalog, its filters and the movement detail selection. Split

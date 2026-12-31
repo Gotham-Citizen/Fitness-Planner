@@ -1,4 +1,4 @@
-import { morphIsPending } from "../lib/morph"
+import { morphIsPending } from "../lib/index"
 
 /**
  * Page depth decides the transition between two screens:

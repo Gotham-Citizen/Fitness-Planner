@@ -1,20 +1,17 @@
 // React
-import { useEffect, useRef } from "react"
+import { type ReactNode, useEffect, useRef } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { ReactNode } from "react"
 
 // Hooks
-import { usePkMatch } from "../../hooks/index"
-import type { ShowError, Translate } from "../../hooks/types"
+import { type ShowError, type Translate, usePkMatch } from "../../hooks/index"
 
-// Components
 import { AuthTemplate, PkMatchView } from "../../components/index"
+// Components
 import type { PkSessionOpen } from "../usePkFlow"
 
-import type { PkMatch } from "../../types/pk"
-import type { User } from "../../types/user"
+import type { PkMatch, User } from "../../types/index"
 
 /** What the shell hands the PK match page. */
 export type PkPageProps = {
@@ -23,7 +20,7 @@ export type PkPageProps = {
   user: User | null
   showError: ShowError
   translate: Translate
-  onOpenExercisePicker: (matchId: string) => void
+  onOpenExercisePicker: (matchId: string, addedIds?: string[]) => void
   onStartSession: (open: PkSessionOpen) => void
   onResumeSession: (match: PkMatch) => void
   onOpenResult: (matchId: string) => void
@@ -68,12 +65,14 @@ export const PkPage = ({
   const enterSession = (data: PkSessionOpen | null | undefined) => {
     // Only a match the server has marked active (both players ready) may be
     // entered; a waiting match keeps this screen visible.
-    if (data?.match?.status !== "active") return false
-    if (!data?.session?.id || !data?.list?.id) return false
-    const id = data.match?.id || matchId
+    const activeMatch = data?.match
+    if (activeMatch?.status !== "active") return false
+    const open = data as PkSessionOpen
+    if (!open.session?.id || !open.list?.id) return false
+    const id = activeMatch.id || matchId
     if (enteredMatchRef.current === id) return false
     enteredMatchRef.current = id
-    enterRef.current?.({ match: data.match || match, session: data.session, list: data.list })
+    enterRef.current?.({ match: activeMatch, session: open.session, list: open.list })
     return true
   }
 
@@ -108,6 +107,17 @@ export const PkPage = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matchId, status, selfFinished])
 
+  // Exercises already proposed or approved in this match show as Added in the
+  // picker, so the same movement cannot be added twice.
+  const pickedIds = match
+    ? [...new Set([
+        ...(match.exercises ?? []).map((item) => String(item.exerciseId)),
+        ...(match.proposals ?? [])
+          .filter((item) => item.status === "pending" || item.status === "approved")
+          .map((item) => String(item.exerciseId)),
+      ])]
+    : []
+
   return (
     <AuthTemplate banner={banner} pageTitle={t("pk.title")}>
       <PkMatchView
@@ -117,7 +127,11 @@ export const PkPage = ({
         busy={busy}
         loading={!match && !closedReason}
         onRespond={(accept: boolean) => { handleRespond(accept).catch(() => {}) }}
-        onOpenExercisePicker={() => { if (matchId) onOpenExercisePicker(matchId) }}
+        onOpenExercisePicker={() => {
+          if (!matchId) return
+          if (pickedIds.length) onOpenExercisePicker(matchId, pickedIds)
+          else onOpenExercisePicker(matchId)
+        }}
         onRespondProposal={(proposalId: string, approve: boolean) => { respondProposal(proposalId, approve).catch(() => {}) }}
         onReady={() => { handleReady().catch(() => {}) }}
         onCancel={() => { cancel().then(() => { onBack?.() }).catch(() => {}) }}

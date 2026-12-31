@@ -1,6 +1,6 @@
 import { parseUser, refreshCsrfToken, request, setCsrfToken } from "./client"
 
-import type { User } from "../../types/user"
+import type { User } from "../../types/index"
 
 /** Fields a profile update may send; absent keys are left untouched. */
 export type ProfilePatch = {

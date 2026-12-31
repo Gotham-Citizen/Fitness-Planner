@@ -1,6 +1,6 @@
-import { ApiError, authHeaders, getApiBase, isObject, notifyAuthLost, parseExerciseCollection, request } from "./client"
+import { ApiError, authHeaders, getApiBase, isObject, notifyAuthLost, parseExerciseCollection, readErrorBody, request } from "./client"
 
-import type { Exercise } from "../../types/exercise"
+import type { Exercise } from "../../types/index"
 
 /** An id as either spelling the app passes around (route params are strings). */
 type Id = string | number
@@ -33,7 +33,21 @@ export type NewExerciseInput = {
 
 // --- Exercises (public library + own customs when logged in) ---
 
-export const fetchExercises = async () => parseExerciseCollection(await request("/exercises"))
+/** Optional scope for the unpaginated catalog endpoint. */
+export type ExerciseCatalogScope = {
+  /** Only public library rows (edge-cacheable; never includes custom exercises). */
+  publicOnly?: boolean
+  /** Only the signed-in user's custom exercises (never cached). */
+  customOnly?: boolean
+}
+
+export const fetchExercises = async ({ publicOnly = false, customOnly = false }: ExerciseCatalogScope = {}) => {
+  const query = new URLSearchParams()
+  if (publicOnly) query.set("public", "1")
+  if (customOnly) query.set("custom", "1")
+  const suffix = query.toString()
+  return parseExerciseCollection(await request(suffix ? `/exercises?${suffix}` : "/exercises"))
+}
 
 // Paginated catalog for the flat movement lists. `limit` switches the server
 // into paginated mode; every filter is optional.
@@ -94,8 +108,8 @@ export const deleteExercise = (id: Id) =>
   request(`/exercises/${encodeURIComponent(id)}`, { method: "DELETE" })
 
 // --- Exercise media (uploaded custom-exercise GIFs) ---
-// Server stores uploads base64 in a single D1 row; D1 caps rows at 2 MB, so
-// raw GIFs are capped well below that (base64 inflates by ~4/3).
+// Server stores uploads base64 in the PostgreSQL `exercise_media` table; raw
+// GIFs are capped at 1.4 MB (base64 inflates by ~4/3) to keep rows small.
 export const MAX_GIF_BYTES = 1400000
 
 // Raw-body upload (the shared request() helper JSON-encodes bodies).
@@ -113,8 +127,8 @@ export const uploadExerciseGif = async (file: File) => {
     if (res.status === 401) notifyAuthLost("/auth/media")
     let message = `Upload failed (${res.status})`
     try {
-      const data = await res.json()
-      if (data?.error) message = data.error
+      const data = readErrorBody(await res.json())
+      if (data.error) message = data.error
     } catch {
       // keep default message
     }

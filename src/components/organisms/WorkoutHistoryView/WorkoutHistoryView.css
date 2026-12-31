@@ -16,8 +16,33 @@
 
 .history-title {
   color: var(--text-strong);
-  font-size: 20px;
-  font-weight: 700;
+  font-size: var(--font-size-display-sm);
+  font-weight: var(--font-weight-bold);
+}
+
+/* Buttons keep their label on one line at every width. */
+.history-header > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Phone: back, title and Clear all share one row. The title takes the width
+   that is left on one line, cut with an ellipsis when it is too long for
+   the row. */
+@media (max-width: 639px) {
+  .history-header {
+    gap: var(--space-3);
+  }
+
+  .history-title {
+    flex: 1;
+    min-width: 0;
+    font-size: var(--font-size-display-xs);
+    line-height: var(--line-height-4-3);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 .history-list {
@@ -75,7 +100,7 @@
   display: block;
   color: var(--text-strong);
   font-size: var(--font-size-body);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-body);
   overflow-wrap: anywhere;
 }
@@ -113,7 +138,7 @@
 
 .history-exercise-name {
   color: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
 }
 

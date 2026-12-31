@@ -4,6 +4,9 @@ import { useEffect, useRef, useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
+// Utils
+import { prefersReducedMotion } from "../../../utils/motion"
+
 // Styles
 import "./BackToTop.css"
 
@@ -13,9 +16,6 @@ const SCROLL_DURATION_MS = 500
 
 // Accelerate, then decelerate.
 const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2)
-
-const prefersReducedMotion = () =>
-  Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
 
 /**
  * Floating "back to top" button for the page scroll container (".app-main" —
@@ -77,11 +77,10 @@ export const BackToTop = () => {
       scroller.removeEventListener("touchstart", cancel)
       scroller.removeEventListener("pointerdown", cancel)
       window.removeEventListener("keydown", cancel)
-      if (cancelScrollRef.current === cancel) cancelScrollRef.current = null
+      cancelScrollRef.current = null
     }
 
     const cancel = () => {
-      if (cancelled) return
       cancelled = true
       if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current)
       scrollRafRef.current = 0

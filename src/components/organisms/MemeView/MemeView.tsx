@@ -5,10 +5,10 @@ import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 
 // Types
-import type { MemeReaction } from "../../../hooks/useMemeQueue"
+import type { MemeReaction } from "../../../hooks/index"
 
 // Components
-import { Button, MemeMedia } from "../../atoms/index"
+import { Button, MemeMedia } from "../../atoms"
 
 // Styles
 import "./MemeView.css"

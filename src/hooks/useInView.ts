@@ -1,7 +1,5 @@
 // React
-import { useEffect, useRef, useState } from "react"
-
-import type { RefObject } from "react"
+import { type RefObject, useEffect, useRef, useState } from "react";
 
 /**
  * True once the element has entered the viewport, and stays true afterwards.

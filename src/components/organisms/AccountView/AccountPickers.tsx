@@ -1,15 +1,15 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { OptionPickerSheet } from "../../molecules/index"
 import { LANGUAGE_OPTIONS } from "./accountOptions"
 import type { AccountEditor } from "./accountTypes"
+// Components
+import { OptionPickerSheet } from "../../molecules"
 
 // Utils
-import { normalizeTheme } from "../../../utils/themes"
+import { normalizeTheme } from "../../../utils/index"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 // Bottom pickers for every account preference row.
 /** What the preference pickers receive. */

@@ -1,6 +1,7 @@
-/* PresetCard styles — co-located. The card is the summary surface; the Peek
-   Tray below it is a separate, lighter surface that only shows one line until
-   it is opened. */
+/* PresetCard styles — co-located. A warm floating summary card sits over a
+   recessed Peek Tray; the tray shows one line until opened. Layout follows a
+   receipt-style card: tiny overline badges, a large title, chips, then a footer
+   with the goal tag on the left and the filled add button on the right. */
 
 .preset-card-shell {
   display: flex;
@@ -8,60 +9,70 @@
   min-width: 0;
 }
 
-/* The card floats on its own: full rounding, a wide soft halo that also falls
-   onto the tray below it. It never moves when the tray opens. */
+/* Main card: generous radius, no hard border, a soft layered drop shadow. */
 .preset-card {
   position: relative;
   z-index: var(--z-raised);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-5);
   background: var(--bg-elev);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  box-shadow: var(--card-shadow);
+  border: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+  border-radius: var(--r-lg);
+  box-shadow: var(--preset-card-shadow);
 }
 
+/* Tiny uppercase overline meta (equipment · level). */
 .preset-card-badges {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--font-size-overline);
+  line-height: var(--line-height-overline);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--letter-spacing-wider);
+  text-transform: uppercase;
 }
 
 .preset-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
-  color: var(--text-muted);
-  background: var(--bg-hover);
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  padding: var(--space-1) var(--space-3);
+  display: inline;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
   white-space: nowrap;
 }
 
-.preset-badge-goal {
-  color: var(--accent-strong);
-  background: var(--accent-soft);
-  border-color: transparent;
-  font-weight: 600;
+.preset-badge-sep {
+  opacity: 0.6;
 }
 
 .preset-card-name {
   margin: 0;
-  font-size: 17px;
-  font-weight: 700;
+  font-family: var(--font-family-display);
+  font-size: var(--font-size-display-md);
+  line-height: var(--line-height-snug);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--letter-spacing-tight);
   color: var(--text-strong);
 }
 
 .preset-card-desc {
   margin: 0;
-  font-size: var(--font-size-small); line-height: var(--line-height-small);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
   color: var(--text-muted);
 }
 
+/* Focus tags sit on the card as soft filled chips. */
 .preset-card-focus {
   display: flex;
   flex-wrap: wrap;
@@ -69,21 +80,82 @@
 }
 
 .preset-focus-chip {
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-4-3);
   color: var(--text-muted);
-  border: 1px dashed var(--border);
+  background: var(--bg-hover);
+  border: 0;
   border-radius: 999px;
-  padding: var(--space-1) 9px;
+  padding: var(--space-1) var(--space-3);
+  white-space: nowrap;
+}
+
+/* Footer row: status tag left, primary action right. */
+.preset-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+/* Goal status tag with a small filled dot, like a live status line. */
+.preset-card-foot .preset-badge-goal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--accent);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.preset-card-foot .preset-badge-goal::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 20%, transparent);
+}
+
+/* Filled pill button: high-contrast ink on the card, compact width. */
+.preset-card-add.primary-button {
+  flex: none;
+  padding: var(--space-2) var(--space-5);
+  background: var(--text-strong);
+  color: var(--bg-elev);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--bg) 90%, #000);
+}
+
+.preset-card-add.primary-button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--text-strong) 86%, var(--bg-elev));
+  color: var(--bg-elev);
+}
+
+.preset-card-add.primary-button.is-loading,
+.preset-card-add.primary-button.is-loading:disabled {
+  padding: 0;
+  cursor: default;
 }
 
 /* ---------- Peek Tray ---------- */
 
-/* The tray is its own floating surface: a step darker than the card, tucked
-   under it by --peek-overlap, with a tighter shadow of its own so its sides and
-   bottom also sit above the page. */
+/* Recessed tray under the card: one step warmer/darker than the card, tucked
+   under its bottom edge, with its own tighter shadow. */
 .preset-peek {
-  --peek-overlap: 12px;
-  --peek-reveal: 46px;
+  --peek-overlap: 16px;
+  --peek-reveal: 48px;
   position: relative;
   z-index: 0;
   display: flex;
@@ -91,9 +163,9 @@
   margin-top: calc(-1 * var(--peek-overlap));
   padding-top: var(--peek-overlap);
   background: var(--surface-peek);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--bg) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--border) 35%, transparent);
+  border-radius: var(--r-md) var(--r-md) var(--r-lg) var(--r-lg);
+  box-shadow: var(--preset-peek-shadow);
   transition: border-color 0.15s ease;
 }
 
@@ -107,17 +179,17 @@
   border-radius: var(--r-md) var(--r-md) 0 0;
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--bg) 55%, transparent),
+    var(--preset-seam),
     transparent
   );
   pointer-events: none;
 }
 
 .preset-card-shell.is-open .preset-peek {
-  border-color: var(--accent);
+  border-color: color-mix(in srgb, var(--border) 55%, transparent);
 }
 
-/* Closed: exactly one summary line, 46px tall, the whole row is the button. */
+/* Closed: exactly one summary line, the whole row is the button. */
 .preset-peek-toggle {
   position: relative;
   z-index: 1;
@@ -131,7 +203,8 @@
   background: none;
   border: 0;
   color: var(--text-muted);
-  font-size: var(--font-size-small); line-height: var(--line-height-small);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
   font-weight: var(--font-weight-semibold);
   letter-spacing: var(--letter-spacing-wide);
   text-align: left;
@@ -140,6 +213,10 @@
 }
 
 .preset-peek-toggle:hover { color: var(--text-strong); }
+
+.preset-card-shell:has(.preset-peek-toggle:hover) .preset-peek {
+  border-color: var(--accent);
+}
 
 .preset-peek-toggle:focus-visible {
   outline: 2px solid var(--accent);
@@ -155,9 +232,19 @@
 
 .preset-peek-chevron {
   flex: none;
-  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--space-4);
+  height: var(--space-4);
   color: var(--text-muted);
   transition: transform 260ms var(--tab-spring);
+}
+
+.preset-peek-chevron svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .preset-card-shell.is-open .preset-peek-chevron { transform: rotate(180deg); }
@@ -177,7 +264,7 @@
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4) var(--space-4);
-  border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+  border-top: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
   /* A long list scrolls inside the tray; the page never jumps. */
   max-height: min(60vh, 420px);
   overflow-y: auto;
@@ -199,13 +286,13 @@
   flex-direction: column;
 }
 
-/* Hairline rows: label on the left, value flush right and tabular. */
+/* Receipt-style rows: dashed hairline, label left, value bold and tabular. */
 .preset-slot {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
   padding: var(--space-2) 0;
-  border-top: 1px solid color-mix(in srgb, var(--border) 40%, transparent);
+  border-top: 1px dashed color-mix(in srgb, var(--border) 55%, transparent);
 }
 
 .preset-slot:first-child {
@@ -219,7 +306,8 @@
 .preset-slot-index {
   flex: 0 0 auto;
   width: 16px;
-  font-size: var(--font-size-overline); line-height: var(--line-height-overline);
+  font-size: var(--font-size-overline);
+  line-height: var(--line-height-overline);
   font-weight: var(--font-weight-bold);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -235,7 +323,8 @@
   border: none;
   padding: 0;
   color: var(--text);
-  font-size: var(--font-size-ui); line-height: var(--line-height-ui);
+  font-size: var(--font-size-ui);
+  line-height: var(--line-height-ui);
   text-align: left;
   cursor: pointer;
 }
@@ -248,35 +337,40 @@ button.preset-slot-name:hover {
 .preset-slot-rx {
   flex: 0 0 auto;
   margin-left: auto;
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-4-3);
   color: var(--text-strong);
+  font-weight: var(--font-weight-bold);
   text-align: right;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 
 .preset-slot-rest {
+  margin-left: var(--space-1);
   color: var(--text-muted);
+  font-weight: var(--font-weight-regular);
 }
 
 .preset-card-note {
   margin: 0;
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-4-3);
   color: var(--text-muted);
 }
 
-/* Saved state mirrors the movement card's "✓ Added" button. Override the
-   primary button's disabled opacity so the filled state stays visible. */
-.preset-card-add.is-added,
-.preset-card-add.is-added:disabled {
+/* Saved state mirrors the movement card's \"✓ Added\" button. Override the
+   filled ink pill so the added state stays accent-coloured. */
+.preset-card-add.primary-button.is-added,
+.preset-card-add.primary-button.is-added:disabled {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
   opacity: 1;
-  cursor: default;
+  cursor: pointer;
 }
 
-.preset-card-add.is-added:hover {
+.preset-card-add.primary-button.is-added:hover {
   background: var(--accent-strong);
   color: var(--on-accent);
   transform: none;

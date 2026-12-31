@@ -8,8 +8,7 @@ import { BODY_PART_TARGETS, PRESET_BODY_PARTS, QUESTIONNAIRE_FOCUS } from "./bod
 import { goalMeta, PRESET_EQUIPMENT, PRESET_GOALS } from "./goals"
 import type { PresetDef } from "./index"
 // Types
-import type { Localized } from "./localize"
-import { localizedText } from "./localize"
+import { type Localized, localizedText } from "./localize";
 
 /** Working movement names per focus area and equipment tier. */
 type CoveragePools = Record<string, Record<string, string[]>>

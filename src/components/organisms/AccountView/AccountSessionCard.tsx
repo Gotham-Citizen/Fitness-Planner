@@ -2,11 +2,11 @@
 import { useTranslation } from "react-i18next"
 import type { ChangeEvent, KeyboardEvent } from "react"
 
-// Components
-import { Button, HoldToDeleteButton, TextInput } from "../../atoms/index"
 import type { AccountEditor } from "./accountTypes"
+// Components
+import { Button, HoldToDeleteButton, TextInput } from "../../atoms"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 /** What the session card receives. */
 export type AccountSessionCardProps = {
@@ -26,7 +26,7 @@ export const AccountSessionCard = ({ user, editor, onLogout }: AccountSessionCar
           {t("account.logout")}
         </Button>
         {!editor.confirmingDelete && (
-          <Button variant="ghost" tone="danger" onClick={editor.startDelete}>
+          <Button variant="ghost" tone="danger" className="delete-button" onClick={editor.startDelete}>
             {t("account.deleteAccount")}
           </Button>
         )}

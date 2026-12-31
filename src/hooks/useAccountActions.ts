@@ -1,28 +1,15 @@
 // React
-import { useState } from "react"
-
-import type { MutableRefObject } from "react"
+import { type MutableRefObject, useState } from "react";
 
 import type { AppView, Setter, ShowError, Translate, ViewSetter, WorkoutListsSetter } from "./types"
 
 import type { AuthMode } from "../app/useAppUiState"
 
 // Utils
-import {
-  createWorkoutListWithExercises,
-  deleteAccount,
-  fetchExercises,
-  fetchWorkoutLists,
-  saveQuestionnaire,
-  updateProfile,
-} from "../lib/index"
-import { generatePlan } from "../lib/planGenerator"
+import { createWorkoutListWithExercises, deleteAccount, fetchExercises, fetchWorkoutLists, generatePlan, nextOccurrenceISO, saveQuestionnaire, updateProfile } from "../lib/index";
 import { toPlanAnswers } from "../lib/presets"
-import { nextOccurrenceISO } from "../lib/schedule"
 
-import type { Exercise } from "../types/exercise"
-import type { User, UserQuestionnaire } from "../types/user"
-import type { WorkoutList } from "../types/workout"
+import type { Exercise, User, UserQuestionnaire, WorkoutList } from "../types/index"
 
 /** Everything the account/auth flows read from the app shell. */
 export type AccountActionsArgs = {

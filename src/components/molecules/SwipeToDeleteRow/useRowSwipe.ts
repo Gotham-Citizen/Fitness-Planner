@@ -1,7 +1,5 @@
 // React
-import { useCallback, useEffect, useRef, useState } from "react"
-
-import type { PointerEvent as ReactPointerEvent } from "react"
+import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
 
 // Components
 import { ACTION_STRIP_SELECTOR, CLOSE_PX, COMMIT_MS, CONTENT_SELECTOR, OPEN_RATIO, REVEAL_RATIO, SPRING_MS, START_PX } from "./swipeToDeleteRowModel"
@@ -48,7 +46,7 @@ export const useRowSwipe = ({
 }: UseRowSwipeArgs) => {
   const rootRef = useRef<HTMLElement | null>(null)
   const gestureRef = useRef<RowSwipe | null>(null)
-  const settleRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const settleRef = useRef<number | null>(null)
   const busyRef = useRef(false)
   const openRef = useRef(false)
   const [busy, setBusy] = useState(false)

@@ -1,13 +1,11 @@
 // React
-import { useState } from "react"
+import { type ChangeEvent, type FocusEvent, type KeyboardEvent, useState } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent, FocusEvent, KeyboardEvent } from "react"
 
 // Components
-import { SegmentedToggle } from "../../atoms/index"
-import { BottomSheet } from "../BottomSheet/BottomSheet"
+import { SegmentedToggle } from "../../atoms"
 
 // Utils
 import {
@@ -20,9 +18,12 @@ import {
   RPE_PRESETS,
   RPE_STEP,
   rpeToRir,
-} from "../../../lib/effort"
+} from "../../../lib/index"
+import { applyCssStyle } from "../../../utils/index"
 
-import type { EffortScale, EffortScaleMode } from "../../../types/workout"
+import type { EffortScale, EffortScaleMode } from "../../../types/index"
+
+import { BottomSheet } from ".."
 
 const RIR_MIN = 0
 const RIR_MAX = 10
@@ -46,26 +47,18 @@ export type RirPickerSheetProps = {
   onClose?: () => void
 }
 
-const clampRir = (n: number): number | null => {
-  if (!Number.isFinite(n)) return null
-  return Math.min(RIR_MAX, Math.max(RIR_MIN, n))
-}
+const clampRir = (n: number): number => Math.min(RIR_MAX, Math.max(RIR_MIN, n))
 
-const clampRpe = (n: number): number | null => {
-  if (!Number.isFinite(n)) return null
-  return Math.min(RPE_MAX, Math.max(RPE_MIN, n))
-}
+const clampRpe = (n: number): number => Math.min(RPE_MAX, Math.max(RPE_MIN, n))
 
 const stepRir = (cur: number | null, dir: number): number | null => {
-  const base = cur == null ? (dir > 0 ? 0 : null) : cur
-  if (base == null) return dir > 0 ? 0 : null
-  return clampRir(Math.round((base + dir * RIR_STEP) * 10) / 10)
+  if (cur == null) return dir > 0 ? clampRir(RIR_STEP) : null
+  return clampRir(Math.round((cur + dir * RIR_STEP) * 10) / 10)
 }
 
 const stepRpe = (cur: number | null, dir: number): number | null => {
-  const base = cur == null ? (dir > 0 ? RPE_MAX : null) : cur
-  if (base == null) return dir > 0 ? RPE_MAX : null
-  return clampRpe(Math.round((base + dir * RPE_STEP) * 10) / 10)
+  if (cur == null) return dir > 0 ? clampRpe(RPE_MAX + RPE_STEP) : null
+  return clampRpe(Math.round((cur + dir * RPE_STEP) * 10) / 10)
 }
 
 const displayFor = (rir: number | null, scale: EffortScaleMode | null | undefined): string => {
@@ -93,7 +86,7 @@ export const RirPickerSheet = ({ value, scale, lockScale, onSelect, onClose }: R
   }
 
   const commitExact = (raw: string) => {
-    const text = String(raw ?? "").trim()
+    const text = String(raw).trim()
     if (text === "") {
       onSelect?.(null, tab)
       return
@@ -101,13 +94,9 @@ export const RirPickerSheet = ({ value, scale, lockScale, onSelect, onClose }: R
     const n = Number(text)
     if (!Number.isFinite(n)) return
     if (tab === "rpe") {
-      const clamped = clampRpe(n)
-      if (clamped == null) return
-      onSelect?.(rpeToRir(clamped), "rpe")
+      onSelect?.(rpeToRir(clampRpe(n)), "rpe")
     } else {
-      const clamped = clampRir(n)
-      if (clamped == null) return
-      onSelect?.(clamped, "rir")
+      onSelect?.(clampRir(n), "rir")
     }
   }
 
@@ -155,31 +144,28 @@ export const RirPickerSheet = ({ value, scale, lockScale, onSelect, onClose }: R
   const stepUp = () => {
     if (isRpe) {
       const cur = exactDraft === "" ? null : Number(exactDraft)
-      const next = stepRpe(Number.isFinite(cur) ? cur : null, 1)
-      if (next != null) {
-        setExactDraft(String(next))
-        onSelect?.(rpeToRir(next), "rpe")
-      }
+      const next = stepRpe(Number.isFinite(cur) ? cur : null, 1) as number
+      setExactDraft(String(next))
+      onSelect?.(rpeToRir(next), "rpe")
     } else {
       const cur = exactDraft === "" ? null : Number(exactDraft)
-      const next = stepRir(Number.isFinite(cur) ? cur : null, 1)
-      if (next != null) {
-        setExactDraft(String(next))
-        onSelect?.(next, "rir")
-      }
+      const next = stepRir(Number.isFinite(cur) ? cur : null, 1) as number
+      setExactDraft(String(next))
+      onSelect?.(next, "rir")
     }
   }
 
   const pickPreset = (p: RirPreset) => {
     if (isRpe) {
-      const preset = p.rpe ?? RPE_MIN
+      const preset = p.rpe as number
       const active = isRpeActive(preset)
       if (active) onSelect?.(null, "rpe")
       else onSelect?.(rpeToRir(preset), "rpe")
     } else {
-      const active = isRirActive(p.rir ?? 0)
+      const preset = p.rir as number
+      const active = isRirActive(preset)
       if (active) onSelect?.(null, "rir")
-      else onSelect?.(p.rir ?? 0, "rir")
+      else onSelect?.(preset, "rir")
     }
     onClose?.()
   }
@@ -191,47 +177,43 @@ export const RirPickerSheet = ({ value, scale, lockScale, onSelect, onClose }: R
           {isRpe ? t("effortPicker.subRpe") : t("effortPicker.subRir")}
         </div>
         {!locked && (
-          <div style={{ marginBottom: "10px" }}>
+          <div ref={(el) => applyCssStyle(el, { marginBottom: "var(--space-3)" })}>
             <SegmentedToggle
               options={["rir", "rpe"]}
               value={tab}
               onPick={switchTab}
               ariaLabel={t("effortPicker.scaleGroup")}
+              disableSelected={false}
               uppercase
             />
           </div>
         )}
         <div className="list menu-list effpick">
           {presets.map((p: RirPreset) => {
+            const presetRpe = p.rpe ?? RPE_MIN
+            const presetRir = p.rir as number
             const label = isRpe
-              ? ((p.rpe ?? RPE_MIN) <= RPE_MIN ? `${RPE_MIN}-` : String(p.rpe))
-              : ((p.rir ?? 0) >= 4 ? "4+" : String(p.rir))
-            const active = isRpe ? isRpeActive(p.rpe ?? RPE_MIN) : isRirActive(p.rir ?? 0)
+              ? (presetRpe <= RPE_MIN ? `${RPE_MIN}-` : String(presetRpe))
+              : (presetRir >= 4 ? "4+" : String(presetRir))
+            const active = isRpe ? isRpeActive(presetRpe) : isRirActive(presetRir)
             return (
-              <div
+              <button
                 key={label}
+                type="button"
+                ref={(el) => applyCssStyle(el, { "--bc": p.color })}
                 className={`item menu-item${active ? " is-active" : ""}`}
-                role="button"
-                tabIndex={0}
-                style={{ "--bc": p.color }}
                 aria-pressed={active}
                 aria-label={`${isRpe ? "RPE" : "RIR"} ${label}: ${t(p.feelKey)}`}
                 onClick={() => pickPreset(p)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault()
-                    pickPreset(p)
-                  }
-                }}
               >
                 <span className="lrow-i effpick-n">{label}</span>
-                <div className="grow"><div className="tt">{t(p.feelKey)}</div></div>
+                <span className="grow"><span className="tt">{t(p.feelKey)}</span></span>
                 <span className="menu-on" aria-hidden={!active}>
                   <svg className="icn" data-icon="check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                     <path d="m4.8 12.6 4.8 4.8L19.2 6.8"></path>
                   </svg>
                 </span>
-              </div>
+              </button>
             )
           })}
           <div className="item menu-item effpick-free">
@@ -269,7 +251,7 @@ export const RirPickerSheet = ({ value, scale, lockScale, onSelect, onClose }: R
             </div>
           </div>
         </div>
-        <div style={{ height: "4px" }}></div>
+        <div ref={(el) => applyCssStyle(el, { height: "var(--space-1)" })}></div>
     </BottomSheet>
   )
 }

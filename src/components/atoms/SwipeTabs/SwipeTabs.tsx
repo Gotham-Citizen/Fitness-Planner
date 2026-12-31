@@ -1,30 +1,18 @@
 // React
-import { useCallback, useEffect, useRef } from "react"
+import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useRef } from "react";
 import { flushSync } from "react-dom"
 
-import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react"
-
-// Hooks
-import { useMediaQuery } from "../../../hooks/useMediaQuery"
-
-import type { DragGesture } from "./swipeTabsModel"
-import {
-  BACK_EDGE_PX,
-  CANCEL_PX,
-  COMMIT_RATIO,
-  COMMIT_VELOCITY,
-  EDGE_DAMPING,
-  isSoftStep,
-  START_PX,
-} from "./swipeTabsModel"
+import { BACK_EDGE_PX, CANCEL_PX, COMMIT_RATIO, COMMIT_VELOCITY, type DragGesture, EDGE_DAMPING, isSoftStep, POINTER_HORIZONTAL_BIAS, START_PX } from "./swipeTabsModel";
 import { useSwipeTabsWheel } from "./useSwipeTabsWheel"
 
 // Utils
-import { springTo } from "../../../utils/spring"
-import { clearSwipeSurface, paintSwipeSurface, SETTLE_DAMPING, startsInHorizontalScroller, swipeProgress } from "../../../utils/swipeMotion"
+import { clearSwipeSurface, paintSwipeSurface, SETTLE_DAMPING, springTo, startsInHorizontalScroller, swipeProgress } from "../../../utils/index"
 
 // Styles
 import "./SwipeTabs.css"
+
+// Hooks
+import { useMediaQuery } from "../../../hooks"
 
 type SwipeTabsProps = {
   enabled?: boolean
@@ -111,9 +99,8 @@ export const SwipeTabs = ({
   }, [])
 
   const paint = useCallback((offset: number) => {
-    const panel = panelRef.current
-    const width = widthRef.current || 1
-    if (!panel) return
+    const panel = panelRef.current!
+    const width = widthRef.current
     paintSwipeSurface(panel, { offset, width, follow: 1, motionSign: motionSignRef.current })
     paintTabbar(swipeProgress(offset, width))
   }, [paintTabbar])
@@ -187,13 +174,19 @@ export const SwipeTabs = ({
         gestureRef.current = null
         return
       }
-      if (Math.abs(dx) < START_PX || Math.abs(dx) < Math.abs(dy)) return
+      if (Math.abs(dx) < START_PX || Math.abs(dx) < Math.abs(dy) * POINTER_HORIZONTAL_BIAS) return
       gesture.active = true
       try {
         rootRef.current?.setPointerCapture?.(event.pointerId)
       } catch {
         // Capture is optional; the drag keeps tracking without it.
       }
+    } else if (Math.abs(dy) > CANCEL_PX && Math.abs(dy) > Math.abs(dx) * POINTER_HORIZONTAL_BIAS) {
+      // A press that started diagonally can turn into a vertical scroll once
+      // it is under way; yield instead of dragging the page sideways.
+      gestureRef.current = null
+      rest()
+      return
     }
 
     const now = performance.now()

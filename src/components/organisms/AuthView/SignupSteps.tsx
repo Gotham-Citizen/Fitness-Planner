@@ -4,12 +4,12 @@ import { type Dispatch, type SetStateAction } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { FloatingField } from "../../molecules/index"
 import { type FieldErrorAria, STEP_COUNT } from "./authSignupConfig"
 import { SignupAccountStep } from "./SignupAccountStep"
 import { SignupProfileSteps } from "./SignupProfileSteps"
 import type { SignupForm } from "./useSignupForm"
+// Components
+import { FloatingField } from "../../molecules"
 
 /** What the wizard shell passes down to the current step. */
 export type SignupStepsProps = {

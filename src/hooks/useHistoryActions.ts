@@ -6,11 +6,9 @@ import type { AppView, SessionsSetter, Setter, ShowError, Translate, ViewSetter 
 import type { StreakSnapshot } from "../app/useSessionUiState"
 
 // Utils
-import { clearSessionsForList, deleteSession, fetchAllSessions, fetchSessionsForList } from "../lib/index"
-import { streakSnapshotFromSessions } from "../lib/journal"
+import { clearSessionsForList, deleteSession, fetchAllSessions, fetchSessionsForList, streakSnapshotFromSessions } from "../lib/index";
 
-import type { Exercise } from "../types/exercise"
-import type { Session, WorkoutList } from "../types/workout"
+import type { Exercise, Session, WorkoutList } from "../types/index"
 
 /** Everything the history/journal/PR pages read from the app shell. */
 export type HistoryActionsArgs = {
@@ -62,12 +60,15 @@ export const useHistoryActions = ({
 
   // Actions
   const handleShowHistory = async (list: WorkoutList) => {
+    // Open the page at once with the sessions already in memory, then replace
+    // them when the server answers, so the tap does not wait for the network.
+    setHistoryList(list)
+    setHistoryReturnView("workouts")
+    setHistorySessions(allSessions.filter((s) => s.listId === list.id))
+    setView("history")
     try {
       const sessions = await fetchSessionsForList(list.id)
       setHistorySessions(sessions)
-      setHistoryList(list)
-      setHistoryReturnView("workouts")
-      setView("history")
     } catch (err) {
       console.error(err)
       showError(translate("errors.loadSessions"))

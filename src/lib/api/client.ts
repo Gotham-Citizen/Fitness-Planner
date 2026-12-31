@@ -1,7 +1,6 @@
-import type { Exercise } from "../../types/exercise"
-import type { User } from "../../types/user"
+import type { Exercise, User } from "../../types/index"
 
-const API_BASE = import.meta.env.VITE_API_BASE ?? ""
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? ""
 const REQUEST_TIMEOUT_MS = 15000
 
 // Exposed for the Durable-Object websocket client. The API origin may be a
@@ -34,6 +33,30 @@ export const getCsrfToken = (): string | null => csrfToken
  * assignments, so every branch that reads `err.code` or `err.incompleteIds`
  * reads a declared field instead of a string-keyed guess.
  */
+/** Fields the API may send in an error body. Each one is checked at runtime. */
+export type ApiErrorBody = {
+  error?: string
+  existing?: unknown
+  code?: string
+  incompleteCount?: number
+  incompleteIds?: string[]
+}
+
+/** Keeps only the known error fields whose types match. Anything else is ignored. */
+export const readErrorBody = (value: unknown): ApiErrorBody => {
+  if (typeof value !== "object" || value === null) return {}
+  const data = value as Record<string, unknown>
+  const body: ApiErrorBody = {}
+  if (typeof data.error === "string") body.error = data.error
+  if (data.existing !== undefined) body.existing = data.existing
+  if (typeof data.code === "string") body.code = data.code
+  if (typeof data.incompleteCount === "number") body.incompleteCount = data.incompleteCount
+  if (Array.isArray(data.incompleteIds) && data.incompleteIds.every((id) => typeof id === "string")) {
+    body.incompleteIds = data.incompleteIds as string[]
+  }
+  return body
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly code?: string
@@ -127,12 +150,12 @@ export const request = async <T = unknown>(
     let incompleteCount: number | undefined
     let incompleteIds: string[] | undefined
     try {
-      const data = await res.json()
-      if (data?.error) message = data.error
-      if (data?.existing) existing = data.existing
-      if (data?.code) code = data.code
-      if (data?.incompleteCount !== undefined) incompleteCount = data.incompleteCount
-      if (data?.incompleteIds) incompleteIds = data.incompleteIds
+      const data = readErrorBody(await res.json())
+      if (data.error) message = data.error
+      if (data.existing) existing = data.existing
+      if (data.code) code = data.code
+      if (data.incompleteCount !== undefined) incompleteCount = data.incompleteCount
+      if (data.incompleteIds) incompleteIds = data.incompleteIds
     } catch {
       // keep default message
     }

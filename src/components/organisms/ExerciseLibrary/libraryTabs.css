@@ -6,7 +6,7 @@
   display: flex;
   gap: 0;
   background: var(--bg-hover);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 10px;
   padding: var(--space-1);
   margin-bottom: var(--space-4);
@@ -34,14 +34,14 @@
   border: 0;
   border-radius: 7px;
   color: var(--text-muted);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
-  font-weight: 700;
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-bold);
   padding: var(--space-2) var(--space-1);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  transition: color 200ms ease;
+  transition: color 200ms ease, background-color 150ms ease;
 }
 
 .panel-tab:focus-visible {
@@ -49,8 +49,9 @@
   outline-offset: 2px;
 }
 
-.panel-tab:hover {
+.panel-tab:hover:not(.is-selected) {
   color: var(--text-strong);
+  background: var(--bg-elev);
 }
 
 .panel-tab.is-selected {
@@ -81,14 +82,14 @@
 .recent-sub {
   display: block;
   color: var(--text-muted);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
-  font-weight: 400;
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-regular);
 }
 
 .recent-tag {
   flex: none;
   font-size: var(--font-size-overline); line-height: var(--line-height-overline);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   text-transform: uppercase;
   letter-spacing: 0.5px;
   border-radius: 999px;
@@ -149,7 +150,7 @@
 .muscle-count {
   flex: none;
   color: var(--text-muted);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
   background: var(--bg-hover);
   border-radius: 999px;
   padding: 1px var(--space-2);

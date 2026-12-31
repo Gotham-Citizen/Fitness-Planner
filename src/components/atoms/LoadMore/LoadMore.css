@@ -18,11 +18,11 @@
 
 .movement-load-retry {
   background: none;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
   color: var(--text-muted);
   font-size: var(--font-size-label); line-height: var(--line-height-label);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   padding: var(--space-2) var(--space-4);
   cursor: pointer;
 }

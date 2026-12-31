@@ -1,5 +1,5 @@
 // React
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 
 import type { ShowError, Translate } from "./types"
 // Hooks
@@ -18,7 +18,7 @@ import {
   respondPkMatch,
 } from "../lib/index"
 
-import type { PkClosedReason, PkMatch } from "../types/pk"
+import type { PkClosedReason, PkMatch } from "../types/index"
 
 /** A per-user realtime event: PK invitation, cancel, decline or friend request. */
 export type PkRealtimeEvent = {
@@ -34,13 +34,14 @@ const asMatches = (value: { matches?: PkMatch[] } | null | undefined): PkMatch[]
 const usePkRequest = (showError: ShowError | undefined, translate: Translate | undefined) => {
   const [busy, setBusy] = useState(false)
 
-  const run = useCallback(async <T,>(action: () => Promise<T>, fallbackKey: string): Promise<T> => {
+  const run = useCallback(async <T,>(action: () => Promise<T>, fallbackKey: string, conflictKey?: string): Promise<T> => {
     setBusy(true)
     try {
       return await action()
     } catch (err) {
       if (err?.status !== 401) {
-        showError?.(err?.message || translate?.(fallbackKey) || "PK request failed")
+        const key = err?.code === "PK_CONFLICT" && conflictKey ? conflictKey : fallbackKey
+        showError?.(translate?.(key) || err?.message || translate?.(fallbackKey) || "PK request failed")
       }
       throw err
     } finally {
@@ -81,6 +82,13 @@ export const usePkList = ({
   const [matches, setMatches] = useState<PkMatch[]>([])
   const [loading, setLoading] = useState(false)
   const { busy, run } = usePkRequest(showError, translate)
+  // Friends with a start request in flight: a second tap while the first is
+  // pending is ignored, so it cannot create a second open PK.
+  const startingRef = useRef(new Set<string>())
+
+  useEffect(() => {
+    startingRef.current.clear()
+  }, [authenticated])
 
   const refresh = useCallback(async () => {
     if (!authenticated) return []
@@ -120,15 +128,40 @@ export const usePkList = ({
   )
 
   const start = useCallback(async (friendId: string) => {
-    const data = await run(() => createPkMatch(friendId), "pk.startError")
-    await refresh()
-    return data?.match || null
-  }, [run, refresh])
+    // One open PK per friend: a second tap explains why nothing new is sent.
+    const existing = matches.find(
+      (item) =>
+        ["inviting", "planning", "waiting", "active"].includes(item.status ?? "") &&
+        String(item.opponent?.id ?? "") === String(friendId),
+    )
+    if (existing) {
+      showError?.(translate?.("pk.requestExists") || "You already sent a PK request to this friend.")
+      return null
+    }
+    if (startingRef.current.has(String(friendId))) return null
+    startingRef.current.add(String(friendId))
+    try {
+      const data = await run(() => createPkMatch(friendId), "pk.startError", "pk.requestExists")
+      await refresh()
+      return data?.match || null
+    } finally {
+      startingRef.current.delete(String(friendId))
+    }
+  }, [matches, refresh, run, showError, translate])
+
+  // Both actions return the changed match, so the row is patched from that
+  // reply. A second GET would repeat every match query and made the tap feel
+  // stuck.
+  const patchMatch = useCallback((matchId: string, next: PkMatch | null) => {
+    setMatches((prev) => next
+      ? prev.map((item) => (item.id === next.id ? { ...item, ...next } : item))
+      : prev.filter((item) => item.id !== matchId))
+  }, [])
 
   const cancel = useCallback(async (matchId: string) => {
-    await run(() => cancelPkMatch(matchId), "pk.cancelError")
-    await refresh()
-  }, [run, refresh])
+    const data = await run(() => cancelPkMatch(matchId), "pk.cancelError")
+    patchMatch(matchId, data?.match || null)
+  }, [patchMatch, run])
 
   // Removing a finished match from history drops it from both lists.
   const remove = useCallback(async (matchId: string) => {
@@ -139,9 +172,10 @@ export const usePkList = ({
   // Accept or decline an invitation straight from the Friends list.
   const respond = useCallback(async (matchId: string, accept: boolean) => {
     const data = await run(() => respondPkMatch(matchId, accept), "pk.requestError")
-    await refresh()
-    return data?.match || null
-  }, [run, refresh])
+    const next = data?.match || null
+    patchMatch(matchId, next)
+    return next
+  }, [patchMatch, run])
 
   return { matches, loading, busy, refresh, start, cancel, remove, respond }
 }
@@ -195,8 +229,10 @@ export const usePkMatch = ({
 
   const onRealtime = useCallback((event: PkRealtimeEvent) => {
     if (!event) return
+    // This client already applied its own write from the reply, so the echoed
+    // broadcast must not trigger a second GET.
+    if (event.by && event.by === selfId) return
     if (event.type === "pk-cancelled" || event.type === "pk-declined") {
-      if (event.by && event.by === selfId) return
       setMatch(null)
       setClosedReason({
         type: event.type === "pk-cancelled" ? "cancelled" : "declined",
@@ -227,17 +263,24 @@ export const usePkMatch = ({
     return data.match
   }, [matchId, run])
 
+  // Both proposal calls answer with the full match, so applying it is enough;
+  // the extra refetch doubled the wait before the row changed.
+  const applyMatch = useCallback((data: { match?: PkMatch } | null | undefined) => {
+    if (data?.match) setMatch(data.match)
+    return data?.match || null
+  }, [])
+
   const propose = useCallback(async (exerciseId: string) => {
     if (!matchId) return null
-    await run(() => proposePkExercise(matchId, exerciseId), "pk.proposeError")
-    return refresh()
-  }, [matchId, refresh, run])
+    const data = await run(() => proposePkExercise(matchId, exerciseId), "pk.proposeError", "pk.proposeExists")
+    return applyMatch(data)
+  }, [applyMatch, matchId, run])
 
   const respondProposal = useCallback(async (proposalId: string, approve: boolean) => {
     if (!matchId) return null
-    await run(() => respondPkExercise(matchId, proposalId, approve), "pk.proposeError")
-    return refresh()
-  }, [matchId, refresh, run])
+    const data = await run(() => respondPkExercise(matchId, proposalId, approve), "pk.proposeError")
+    return applyMatch(data)
+  }, [applyMatch, matchId, run])
 
   const ready = useCallback(() => {
     if (!matchId) return Promise.resolve(null)

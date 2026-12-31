@@ -1,6 +1,6 @@
 import type { RefObject } from "react"
 
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
 type ListRef = { id: string; name: string }
 

@@ -43,7 +43,8 @@ const allowlistedHosts = (): Set<string> => {
   return hosts
 }
 
-const isIpLiteral = (host: string): boolean => /^\[?[0-9a-f:.]+\]?$/i.test(host) && /[0-9a-f]/i.test(host)
+const isIpLiteral = (host: string): boolean =>
+  /^\[?[0-9a-f:.]+\]?$/i.test(host) && (host.includes(":") || /[0-9a-f]/i.test(host))
 
 const parseIpv4 = (host: string): number[] | null => {
   const parts = host.split('.')

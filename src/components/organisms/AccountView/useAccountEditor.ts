@@ -8,13 +8,12 @@ import { normalizeLanguageCode } from "./accountOptions"
 import { useAccountDeletion } from "./useAccountDeletion"
 import { useAccountLabels } from "./useAccountLabels"
 
+import { convertWeightValue } from "../../../lib/index"
 // Utils
-import { convertWeightValue } from "../../../lib/bodyweight"
 import { normalizeMemeMode } from "../../../lib/memes"
-import { persistLanguage } from "../../../utils/i18n"
-import { isValidEmail } from "../../../utils/validation"
+import { isValidEmail, persistLanguage } from "../../../utils/index"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 /** Which preference sheet is open; null when none is. */
 export type PickerKey =
