@@ -1,19 +1,14 @@
-import { useMemo, useState } from "react"
+import { type ReactNode, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next"
-import type { ReactNode } from "react"
 
-import { Button, HoldToDeleteButton } from "../../atoms/index"
-import { SetTags } from "../../molecules/index"
+import { Button, HoldToDeleteButton } from "../../atoms"
+import { SetTags } from "../../molecules"
 
-import { resolveShowEffort } from "../../../lib/effort"
-import { buildExerciseMeta, type ExerciseKey, type ExerciseMeta,keyVariants, lookupExercise } from "../../../lib/exerciseIds"
-import { exerciseName, mediaUrl } from "../../../lib/muscles"
-import { formatDateTime as formatDate } from "../../../utils/format"
-import { localeFromI18n, normalizeLang } from "../../../utils/locale"
+import { buildExerciseMeta, type ExerciseKey, type ExerciseMeta, exerciseName, keyVariants, lookupExercise, mediaUrl, resolveShowEffort } from "../../../lib/index"
+import { formatDateTime as formatDate, localeFromI18n, normalizeLang } from "../../../utils/index"
 
-import type { Exercise } from "../../../types/exercise"
-import type { Session, WorkoutList, WorkoutSet } from "../../../types/workout"
+import type { Exercise, Session, WorkoutList, WorkoutSet } from "../../../types/index"
 
 import "./WorkoutHistoryView.css"
 
@@ -22,8 +17,7 @@ import "./WorkoutHistoryView.css"
 type HistorySet = WorkoutSet & { exercise_name?: string; name?: string; image?: string }
 
 // 只输出时分，避免与标题区的日期重复。
-const formatTime = (iso?: string | null, locale = "en"): string => {
-  if (!iso) return ""
+const formatTime = (iso: string, locale = "en"): string => {
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return formatDate(iso, locale)
   return d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })
@@ -92,13 +86,11 @@ export const WorkoutHistoryView = ({
     return Infinity
   }
 
-
-
   return (
     <section className="history-view">
       <div className="history-header">
         <Button onClick={onBack}>
-          {t("common.back")}
+          {t("common.backPlain")}
         </Button>
         <h2 className="history-title">{title || t("history.title", { name: list?.name ?? "" })}</h2>
         {sessions.length > 0 && onClearAll && (
@@ -107,7 +99,6 @@ export const WorkoutHistoryView = ({
             tone="danger-text"
             size="detail-small"
             onConfirm={async () => {
-              if (clearing) return
               setClearing(true)
               try {
                 await onClearAll()
@@ -174,7 +165,7 @@ export const WorkoutHistoryView = ({
                   </button>
                   <button
                     type="button"
-                    className={`history-expand-icon ${isExpanded ? "is-open" : ""}`}
+                    className={`expand-chevron ${isExpanded ? "is-open" : ""}`}
                     onClick={() => toggle(session.id)}
                     aria-expanded={isExpanded}
                     aria-label={isExpanded ? t("history.hideDetail") : t("history.showDetail")}
@@ -250,7 +241,6 @@ export const WorkoutHistoryView = ({
           })}
         </div>
       )}
-
 
     </section>
   )

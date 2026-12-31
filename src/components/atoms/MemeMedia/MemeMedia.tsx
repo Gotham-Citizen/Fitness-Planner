@@ -34,8 +34,7 @@ export const MemeMedia = ({ src, alt = "", className = "", sound = false }: Meme
 
   useEffect(() => {
     if (!audible) return undefined
-    const video = videoRef.current
-    if (!video) return undefined
+    const video = videoRef.current!
     // PagePush re-mounts the leaving page for one exit animation; that copy is
     // inert and must stay silent.
     if (video.closest("[inert]")) return undefined
@@ -60,8 +59,7 @@ export const MemeMedia = ({ src, alt = "", className = "", sound = false }: Meme
   const shellClasses = ["meme-media-shell", className].filter(Boolean).join(" ")
 
   const enableSound = () => {
-    const video = videoRef.current
-    if (!video) return
+    const video = videoRef.current!
     video.muted = false
     setAudioBlocked(false)
     video.play()?.catch?.(() => setAudioBlocked(true))

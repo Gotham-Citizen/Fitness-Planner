@@ -1,20 +1,17 @@
 // React
-import { useCallback, useEffect, useRef } from "react"
+import { type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useRef } from "react";
 
-import type { PointerEvent as ReactPointerEvent, ReactNode } from "react"
-
-// Hooks
-import { useMediaQuery } from "../../../hooks/useMediaQuery"
-
-import type { DragGesture, LiveGroup } from "./swipeSwitchModel"
-import { CANCEL_PX, COMMIT_MAX_PX, COMMIT_RATIO, COMMIT_VELOCITY, START_PX } from "./swipeSwitchModel"
+import { CANCEL_PX, COMMIT_MAX_PX, COMMIT_RATIO, COMMIT_VELOCITY, type DragGesture, type LiveGroup, POINTER_HORIZONTAL_BIAS, START_PX } from "./swipeSwitchModel";
 import { useSwipeSwitchWheel } from "./useSwipeSwitchWheel"
 
 // Utils
-import { startsInHorizontalScroller } from "../../../utils/swipeMotion"
+import { startsInHorizontalScroller } from "../../../utils/index"
 
 // Styles
 import "./SwipeSwitch.css"
+
+// Hooks
+import { useMediaQuery } from "../../../hooks"
 
 type SwipeSwitchProps = {
   enabled?: boolean
@@ -121,7 +118,7 @@ export const SwipeSwitch = ({
         gestureRef.current = null
         return
       }
-      if (Math.abs(dx) < START_PX || Math.abs(dx) < Math.abs(dy)) return
+      if (Math.abs(dx) < START_PX || Math.abs(dx) < Math.abs(dy) * POINTER_HORIZONTAL_BIAS) return
       const nextIndex = index + (dx < 0 ? 1 : -1)
       // No step that way: let the rest of the gesture reach the page pager
       // (and PagePush's back edge) instead of consuming it for nothing.
@@ -135,6 +132,9 @@ export const SwipeSwitch = ({
       } catch {
         // Capture is optional; the drag keeps tracking without it.
       }
+    } else if (Math.abs(dy) > CANCEL_PX && Math.abs(dy) > Math.abs(dx) * POINTER_HORIZONTAL_BIAS) {
+      gestureRef.current = null
+      return
     }
 
     // A drag the group took is the group's alone: the page-level SwipeTabs

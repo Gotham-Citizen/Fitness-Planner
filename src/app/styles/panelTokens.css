@@ -15,11 +15,11 @@
      sits just under the header. --panel-fab-reserve keeps search fields
      clear of whichever panel FAB is visible. */
   --panel-fab-width: 120px;
-  --panel-fab-gap: 27px;
-  --panel-fab-top: 90px;
-  --panel-fab-right: 17px;
+  --panel-fab-gap: var(--space-7);
+  --panel-fab-top: 88px;
+  --panel-fab-right: 16px;
   --panel-fab-reserve: calc(var(--panel-fab-width) + var(--panel-fab-right) + var(--panel-fab-gap));
-  --panel-fab-recovery-top: 25px;
+  --panel-fab-recovery-top: 24px;
   --panel-fab-recovery-right: 16px;
 }
 
@@ -27,8 +27,8 @@
 @media (min-width: 640px) {
   :root {
     --panel-fab-top: 92px;
-    --panel-fab-right: 31px;
-    --panel-fab-recovery-top: 25px;
+    --panel-fab-right: 32px;
+    --panel-fab-recovery-top: 24px;
     --panel-fab-recovery-right: 20px;
   }
 }
@@ -45,9 +45,9 @@
 /* Narrow desktop 900–1023px */
 @media (min-width: 900px) and (max-width: 1023px) {
   :root {
-    --panel-fab-top: 83px;
-    --panel-fab-right: 30px;
-    --panel-fab-recovery-top: 15px;
+    --panel-fab-top: 84px;
+    --panel-fab-right: 32px;
+    --panel-fab-recovery-top: 16px;
     --panel-fab-recovery-right: 120px;
   }
 }
@@ -56,8 +56,8 @@
 @media (min-width: 1024px) {
   :root {
     --panel-fab-top: 84px;
-    --panel-fab-right: 31px;
-    --panel-fab-recovery-top: 13px;
+    --panel-fab-right: 32px;
+    --panel-fab-recovery-top: 12px;
     --panel-fab-recovery-right: 280px;
   }
 }
@@ -65,7 +65,7 @@
 /* Wide ≥1440px */
 @media (min-width: 1440px) {
   :root {
-    --panel-fab-top: 85px;
+    --panel-fab-top: 84px;
     --panel-fab-right: 32px;
     --panel-fab-recovery-top: 16px;
     --panel-fab-recovery-right: 360px;

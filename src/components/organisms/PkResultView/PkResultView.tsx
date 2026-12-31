@@ -1,27 +1,24 @@
 // React
-import { useRef } from "react"
+import { type RefObject, useRef } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { RefObject } from "react"
 
 // Components
-import { Button, Card } from "../../atoms/index"
-import { PageCarousel, PkScoreBreakdown, ThrowItemButtons } from "../../molecules/index"
+import { Button, Card } from "../../atoms"
+import { PageCarousel, PkScoreBreakdown, ThrowItemButtons } from "../../molecules"
 
 // Types
-import type { PkMatch, PkOpponent } from "../../../types/pk"
-import type { ThrowRequest, ThrowType } from "../../../types/throw"
-import type { User } from "../../../types/user"
+import type { PkMatch, PkOpponent, ThrowRequest, ThrowType, User } from "../../../types/index"
 
 // Styles
 import "./PkResultView.css"
 
-type AvatarBadgeProps = { name?: string | null; winner: boolean }
+type AvatarBadgeProps = { name: string; winner: boolean }
 
 const AvatarBadge = ({ name, winner }: AvatarBadgeProps) => (
   <span className={`pk-result-avatar${winner ? " is-winner" : ""}`} aria-hidden="true">
-    {String(name || "?").charAt(0).toUpperCase()}
+    {name.charAt(0).toUpperCase()}
   </span>
 )
 
@@ -34,6 +31,7 @@ type ResultSummaryProps = {
   selfWon: boolean
   opponentCellRef: RefObject<HTMLDivElement | null>
   opponentId?: string | null
+  tieBreak?: "draw" | "score" | "duration" | "volume"
   busy: boolean
   onThrow: (type: ThrowType, count: number, buttonEl: HTMLElement | null) => void
 }
@@ -47,10 +45,18 @@ const ResultSummary = ({
   selfWon,
   opponentCellRef,
   opponentId,
+  tieBreak,
   busy,
   onThrow,
 }: ResultSummaryProps) => {
   const { t } = useTranslation()
+  const tieBreakNote = tieBreak === "duration"
+    ? t("pk.tieBreakDuration")
+    : tieBreak === "volume"
+      ? t("pk.tieBreakVolume")
+      : tieBreak === "draw"
+        ? t("pk.tieBreakDraw")
+        : null
 
   return (
     <div className="pk-result-summary">
@@ -77,6 +83,8 @@ const ResultSummary = ({
               ? t("pk.youWon")
               : t("pk.opponentWon", { name: opponentName })}
         </p>
+
+        {tieBreakNote ? <p className="pk-result-tiebreak">{tieBreakNote}</p> : null}
       </div>
 
       {opponentId ? (
@@ -122,9 +130,8 @@ export const PkResultView = ({
   const target = { id: opponent.id ?? "", name: opponentName }
 
   const handleThrow = (type: ThrowType, count: number, buttonEl: HTMLElement | null) => {
-    const toEl = opponentCellRef.current?.querySelector<HTMLElement>(".pk-result-avatar") ?? null
-    if (!match) return
-    onThrow?.({ toUser: target, type, count, source: "pk", matchId: match.id, fromEl: buttonEl, toEl })
+    const toEl = opponentCellRef.current!.querySelector<HTMLElement>(".pk-result-avatar")
+    onThrow?.({ toUser: target, type, count, source: "pk", matchId: match!.id, fromEl: buttonEl, toEl })
   }
 
   const summary = (
@@ -137,6 +144,7 @@ export const PkResultView = ({
       selfWon={selfWon}
       opponentCellRef={opponentCellRef}
       opponentId={opponent.id}
+      tieBreak={result?.tieBreak}
       busy={busy}
       onThrow={handleThrow}
     />

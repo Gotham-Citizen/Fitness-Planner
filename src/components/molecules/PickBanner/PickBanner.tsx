@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import { Button, WorkoutListIcon } from "../../atoms/index"
+import { Button, WorkoutListIcon } from "../../atoms"
 
 import "./PickBanner.css"
 

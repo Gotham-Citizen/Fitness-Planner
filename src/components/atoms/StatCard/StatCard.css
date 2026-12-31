@@ -34,15 +34,15 @@
 
 .stat-card-value {
   color: var(--text-strong);
-  font-size: var(--stat-value-size, 18px);
-  font-weight: 700;
+  font-size: var(--stat-value-size, var(--font-size-display-xs));
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-display);
 }
 
 .stat-card-label {
   color: var(--text-muted);
-  font-size: var(--stat-label-size, 11px);
-  font-weight: 700;
+  font-size: var(--stat-label-size, var(--font-size-overline));
+  font-weight: var(--font-weight-bold);
   text-transform: uppercase;
   letter-spacing: var(--letter-spacing-wide);
 }

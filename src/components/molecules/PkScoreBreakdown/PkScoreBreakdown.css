@@ -11,7 +11,7 @@
   margin: 0 0 var(--space-3);
   color: var(--text-strong);
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 /* Summary comparison — a real table so row labels stay attached to values. */
@@ -37,7 +37,7 @@
 .pk-breakdown-table thead th {
   color: var(--text-muted);
   font-size: var(--font-size-overline); line-height: var(--line-height-overline);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: var(--letter-spacing-wide);
   text-transform: uppercase;
   overflow-wrap: anywhere;
@@ -45,13 +45,13 @@
 
 .pk-breakdown-table tbody th {
   color: var(--text-muted);
-  font-weight: 500;
+  font-weight: var(--font-weight-semibold);
   text-align: start;
 }
 
 .pk-breakdown-table tbody td {
   color: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-variant-numeric: tabular-nums;
 }
 
@@ -72,7 +72,7 @@
   padding-block: 0 var(--space-3);
   color: var(--text-muted);
   font-size: var(--font-size-overline);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: var(--letter-spacing-wide);
   line-height: var(--line-height-overline);
   text-transform: uppercase;
@@ -120,7 +120,7 @@
   gap: var(--space-2);
   min-width: 0;
   color: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   overflow-wrap: anywhere;
 }
 
@@ -138,14 +138,14 @@
 .pk-breakdown-points {
   padding-inline-start: var(--space-3);
   color: var(--text-strong);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
   text-align: end;
 }
 
 .pk-breakdown-points.is-empty {
   color: var(--text-muted);
-  font-weight: 500;
+  font-weight: var(--font-weight-semibold);
 }
 
 .pk-breakdown-detail {
@@ -168,14 +168,14 @@
 .pk-breakdown-detail-label {
   color: var(--text-muted);
   font-size: var(--font-size-overline); line-height: var(--line-height-overline);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   letter-spacing: var(--letter-spacing-wide);
   text-transform: uppercase;
 }
 
 .pk-breakdown-detail-value {
   color: var(--text-strong);
-  font-size: var(--font-size-small); line-height: var(--line-height-small);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }

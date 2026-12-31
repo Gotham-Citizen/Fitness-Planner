@@ -38,7 +38,7 @@
   background: var(--bg-hover);
   color: var(--accent);
   font-size: var(--font-size-label);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-label);
 }
 
@@ -75,7 +75,7 @@
    mint on the dark palettes, deep green on the light ones. */
 .pk-approved-mark {
   color: var(--ready-strong, var(--ready));
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 /* The name keeps the leftover width; the two controls never shrink below their
@@ -135,7 +135,7 @@
   margin-top: var(--space-3);
 }
 
-@media (max-width: 375px) {
+@media (max-width: 360px) {
   .pk-actions {
     gap: var(--space-2);
   }

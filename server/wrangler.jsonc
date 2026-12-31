@@ -6,20 +6,24 @@
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
-	// GitHub Pages frontend: the custom domain and the github.io project URL.
-	// Cross-site fetch needs an exact allowlist and a None cookie so the
-	// HttpOnly session is replayed.
+	// Frontend origins allowed to call the API: the Cloudflare frontend Worker
+	// (Next.js via vinext on workers.dev) and the custom domain. Cross-site
+	// fetch needs an exact allowlist and a None cookie so the HttpOnly session
+	// is replayed.
 	"vars": {
-		"CORS_ORIGIN": "https://gotham-citizen.github.io,https://fitness-planner.fit",
+		"CORS_ORIGIN": "https://fitness-planner-web.myenglishnameisbennie.workers.dev,https://fitness-planner.fit",
 		"SESSION_SAME_SITE": "None",
 		"PUBLIC_API_ORIGIN": "https://fitness-planner.myenglishnameisbennie.workers.dev"
 	},
-	"d1_databases": [
+	// Neon PostgreSQL through Hyperdrive. This config uses the production
+	// branch's direct (unpooled) connection string; Hyperdrive does the pooling
+	// for the Worker.
+	// For local dev, set CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE
+	// to a local PostgreSQL URL or a direct Neon URL (see .env.example).
+	"hyperdrive": [
 		{
-			"binding": "DB",
-			"database_name": "fitness-db",
-			"database_id": "f0f31aaf-8b9a-40f8-b2db-cd432b152f1a",
-			"remote": false
+			"binding": "HYPERDRIVE",
+			"id": "4b7360fe77794c3180403e28fd68fbed"
 		}
 	],
 	// Ephemeral websocket rooms for PK changes and throw effects. Room names are

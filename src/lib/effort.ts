@@ -11,7 +11,7 @@ import { startOfWeekSundayMs } from "./dates"
 import { resolveNowMs,trailingCutoffMs } from "./timeWindow"
 
 // Types
-import type { SessionLike, SetLike } from "../types/workout"
+import type { SessionLike, SetLike } from "../types/index"
 
 import { normalizeEffortScale } from "../../shared/normalize"
 import { hasReps } from "../../shared/setRules"
@@ -113,8 +113,7 @@ export const effortTagForSet = (set: EffortSet): string | null => {
   const rir = rirOf(set)
   if (rir == null) return null
   const scale = effortScaleOf(set)
-  const val = effortDisplayValue(rir, scale)
-  if (val == null) return null
+  const val = effortDisplayValue(rir, scale)!
   return `${effortScaleLabel(scale)} ${val}`
 }
 
@@ -148,7 +147,7 @@ export const sessionEffortBadge = (
 /** Band index (0-5) for a rated value; null stays null (neutral control, no tint). */
 export const rirBand = (rir: number | null | undefined): number | null => {
   if (rir == null) return null
-  for (let i = 0; i < RIR_BANDS.length; i += 1) {
+  for (let i = 0; i < RIR_BANDS.length - 1; i += 1) {
     if (rir <= RIR_BANDS[i].max) return i
   }
   return RIR_BANDS.length - 1

@@ -7,17 +7,11 @@ import type { InactiveNudge } from "./useSessionData"
 
 import type { StreakSnapshot } from "../app/useSessionUiState"
 
+import { classifySets, completeSession, createSession, firstScheduledWorkout, rankUpForSession, streakSnapshotFromSessions, todayEntry } from "../lib/index";
 // Utils
-import { completeSession, createSession } from "../lib/index"
-import { streakSnapshotFromSessions } from "../lib/journal"
-import { buildFinishReaction, buildRankUpReaction } from "../lib/memes"
-import { rankUpForSession } from "../lib/ranks"
-import { firstScheduledWorkout, todayEntry } from "../lib/schedule"
-import { classifySets } from "../lib/setValidation"
+import { buildFinishReaction, buildRankUpReaction } from "../lib/memes";
 
-import type { Exercise } from "../types/exercise"
-import type { User } from "../types/user"
-import type { Session, SetLike, WorkoutList } from "../types/workout"
+import type { Exercise, Session, SetLike, User, WorkoutList } from "../types/index"
 
 /** Everything the workout flow reads from the app shell. */
 export type SessionActionsArgs = {
@@ -168,7 +162,7 @@ export const useSessionActions = ({
       console.error(err)
       if (err?.code === "INCOMPLETE_SETS" || err?.code === "EMPTY_SESSION") {
         setFinishAttempted(true)
-        showError(err.message || translate("errors.incompleteSets"))
+        showError(err.message)
       } else {
         showError(translate("errors.finishSession"))
       }

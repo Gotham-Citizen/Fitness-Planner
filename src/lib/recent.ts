@@ -2,7 +2,7 @@ import type { HierarchyCategory } from "./muscles"
 import { loadJsonKey } from "./storage"
 
 // Types
-import type { SessionLike } from "../types/workout"
+import type { SessionLike } from "../types/index"
 
 /** One entry of the locally stored "recently viewed" log. */
 export type ViewedTarget = { category: string; target: string; at: string }
@@ -81,8 +81,7 @@ export const buildRecentRows = ({
 
   for (const session of allSessions || []) {
     if (!session || !session.completedAt) continue
-    const at = session.completedAt || session.startedAt
-    if (!at) continue
+    const at = session.completedAt
     for (const set of session.sets || []) {
       const id = set?.exercise_id || set?.exerciseId
       if (!id) continue

@@ -4,8 +4,7 @@
 import { LBS_TO_KG } from "./units"
 
 // Types
-import type { Exercise } from "../types/exercise"
-import type { SessionLike } from "../types/workout"
+import type { Exercise, SessionLike } from "../types/index"
 
 /** One exercise's aggregate record. */
 export type PersonalRecord = {
@@ -33,17 +32,13 @@ const toKg = (weight: unknown, unit?: string | null): number | null => {
 }
 
 // Epley: 1RM = weight * (1 + reps / 30). A single rep is the weight itself.
-const estimate1RM = (kg: number, reps: unknown): number | null => {
-  if (!Number.isFinite(kg) || kg <= 0) return null
-  const r = Number(reps)
-  if (!Number.isFinite(r) || r <= 0) return null
-  return r === 1 ? kg : kg * (1 + r / 30)
+const estimate1RM = (kg: number, reps: number): number => {
+  return reps === 1 ? kg : kg * (1 + reps / 30)
 }
 
 // Normalize an exercise id so "0025", 25, " 25 " all resolve to the same key.
 // Non-numeric ids (e.g. "ex_25") are trimmed and left as-is.
-const normalizeId = (id: unknown): string | null => {
-  if (id == null) return null
+const normalizeId = (id: unknown): string => {
   const s = String(id).trim()
   return /^-?\d+$/.test(s) ? String(Number(s)) : s
 }
@@ -86,7 +81,7 @@ export const computePersonalRecords = (
 ): PersonalRecordRow[] => {
   const metaById = new Map<string, Exercise>()
   for (const ex of exercises ?? []) {
-    if (ex?.id != null) metaById.set(normalizeId(ex.id) ?? String(ex.id), ex)
+    if (ex?.id != null) metaById.set(normalizeId(ex.id), ex)
   }
 
   const byExercise = new Map<string, PersonalRecord>()
@@ -104,7 +99,7 @@ export const computePersonalRecords = (
       const est = estimate1RM(kg, reps)
 
       // Key by normalized id so "0025" / "25" / 25 collapse into one record.
-      const key = normalizeId(rawId) ?? String(rawId)
+      const key = normalizeId(rawId)
       // Keep the raw id for display fallback, so we don't reformat user data.
       const displayId = String(rawId)
 
@@ -129,7 +124,7 @@ export const computePersonalRecords = (
   }
 
   const list = [...byExercise.values()].map((r) => {
-    const meta = metaById.get(normalizeId(r.exerciseId) ?? r.exerciseId) || null
+    const meta = metaById.get(normalizeId(r.exerciseId)) || null
     const name = pickName(meta) || `Exercise #${r.exerciseId}`
     return { ...r, name, meta }
   })

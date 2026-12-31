@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 // Components
-import { BackToTop, ScrollArea } from "../../atoms/index"
+import { BackToTop, ScrollArea } from "../../atoms"
 
 /**
  * Workouts layout (template): main content + recovery sidebar + pending-add

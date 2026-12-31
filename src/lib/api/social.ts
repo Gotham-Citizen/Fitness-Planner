@@ -1,8 +1,6 @@
 import { request } from "./client"
 
-import type { PkMatch, PkReadyPayload } from "../../types/pk"
-import type { PointsState } from "../../types/points"
-import type { FriendsState, SocialProfile } from "../../types/social"
+import type { FriendsState, PkMatch, PkReadyPayload, PointsState, SocialProfile } from "../../types/index"
 
 /** An id as either spelling the app passes around (route params are strings). */
 type Id = string | number

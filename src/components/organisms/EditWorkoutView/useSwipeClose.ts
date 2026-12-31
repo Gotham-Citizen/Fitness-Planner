@@ -1,10 +1,10 @@
 // React
-import { useRef } from "react"
+import { type PointerEvent, useRef } from "react";
 
-import type { PointerEvent } from "react"
+import { SWIPE_CANCEL_PX, SWIPE_EDGE_PX, SWIPE_SETTLE_MS, SWIPE_START_PX } from "./editWorkoutModel"
 
 // Components
-import { SWIPE_CANCEL_PX, SWIPE_EDGE_PX, SWIPE_SETTLE_MS, SWIPE_START_PX } from "./editWorkoutModel"
+import { prefersReducedMotion } from "../../../utils/motion"
 
 /** One edge swipe, from pointerdown until it is released or cancelled. */
 type SwipeDrag = {
@@ -25,8 +25,7 @@ export const useSwipeClose = (onClose: () => void) => {
   const pageRef = useRef<HTMLDivElement | null>(null)
   const dragRef = useRef<SwipeDrag | null>(null)
 
-  const resetDragStyles = (page: HTMLDivElement | null) => {
-    if (!page) return
+  const resetDragStyles = (page: HTMLDivElement) => {
     page.classList.remove("is-swiping")
     page.style.transition = ""
     page.style.transform = ""
@@ -74,8 +73,7 @@ export const useSwipeClose = (onClose: () => void) => {
     if (!drag.active || !page) return
     const width = page.clientWidth || window.innerWidth || 1
     const commit = drag.dx > width / 2 && event?.type !== "pointercancel"
-    const reduced = typeof window.matchMedia === "function"
-      && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    const reduced = prefersReducedMotion()
     page.classList.remove("is-swiping")
     if (reduced) {
       resetDragStyles(page)

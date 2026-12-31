@@ -1,4 +1,4 @@
-import { Button, DragHandle } from "../../atoms/index"
+import { Button, DragHandle } from "../../atoms"
 
 import "./ReorderControls.css"
 

@@ -1,21 +1,21 @@
 import { useTranslation } from "react-i18next"
 import type { ChangeEvent } from "react"
 
-import type { CreateListFromSaveResult, CreateListResult } from "../../../hooks/useWorkoutLists"
+import type { CreateListFromSaveResult, CreateListResult } from "../../../hooks/index"
 
-import { Button, GifFrame, TextInput } from "../../atoms/index"
 import { RenameConfirm } from "./RenameConfirm"
 import { useSavePanel } from "./useSavePanel"
-import { ModalShell } from "../ModalShell/ModalShell"
+import { Button, GifFrame, TextInput } from "../../atoms"
 
-import { exerciseName, mediaUrl } from "../../../lib/muscles"
-import { normalizeLang } from "../../../utils/locale"
+import { exerciseName, mediaUrl } from "../../../lib/index"
+import { normalizeLang } from "../../../utils/index"
 
-import type { Exercise } from "../../../types/exercise"
-import type { WorkoutList, WorkoutListExercise } from "../../../types/workout"
+import type { Exercise, WorkoutList, WorkoutListExercise } from "../../../types/index"
 
 // Styles
 import "./SavePanel.css"
+
+import { ModalShell } from ".."
 
 /** What the save-to-list sheet receives from the app shell. */
 export type SavePanelProps = {

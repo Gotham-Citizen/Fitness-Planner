@@ -1,12 +1,11 @@
 import type { ReactNode } from "react"
 
-import { AuthView } from "../../components/organisms/index"
-import { AuthTemplate } from "../../components/templates/index"
+import { AuthTemplate, AuthView } from "../../components/index"
 import type { AuthMode } from "../useAppUiState"
 
 import type { PlanAnswers } from "../../lib/presets"
 
-import type { User } from "../../types/user"
+import type { User } from "../../types/index"
 
 /** What the shell hands the auth gate. */
 export type AuthPageProps = {

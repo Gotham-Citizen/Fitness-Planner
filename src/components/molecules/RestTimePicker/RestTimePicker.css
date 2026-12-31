@@ -10,7 +10,7 @@
 .rest-time-picker {
   --rtd-rows: 5;
   --rtd-item-h: 44px;
-  --rtd-item-font: 15px;
+  --rtd-item-font: var(--font-size-ui-lg);
   --rtd-width: 132px;
 
   --rtd-list-h: calc(var(--rtd-item-h) * var(--rtd-rows));
@@ -45,8 +45,8 @@
 /* ---------- 中心高亮带 ---------- */
 .rest-time-picker__band {
   position: absolute;
-  left: 4px;
-  right: 4px;
+  left: var(--space-1);
+  right: var(--space-1);
   top: 50%;
   height: var(--rtd-band-h);
   transform: translateY(-50%);
@@ -92,7 +92,7 @@
 
 .rest-time-picker__item.is-active {
   color: var(--accent-strong);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .rest-time-picker__list:focus-visible {
@@ -119,8 +119,8 @@
 .rest-time-picker--sheet .rest-time-picker__item.is-active {
   /* 18px needs its own 4px-gridded line box (24px); the row is 44px. */
   font-size: var(--font-size-h4);
-  line-height: var(--line-height-h4);
-  font-weight: 700;
+  line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-bold);
 }
 
 /* ---------- 动画共用 styles/wheel-sheet.css ---------- */

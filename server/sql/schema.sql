@@ -1,18 +1,29 @@
--- Fitness Planner — Cloudflare D1 (SQLite) schema.
+-- Fitness Planner — Neon PostgreSQL schema.
 --
--- DESTRUCTIVE RESET: the DROP block below wipes every table. Only run this
--- against fresh/disposable databases — local Miniflare via
--- `npm run db:schema:local`, or a brand-new remote D1 via
--- `npm run db:schema:remote`. Existing remote databases already carry every
--- column and keep working unchanged; never re-run this against them.
+-- DESTRUCTIVE RESET: the DROP block below wipes every table. Run it against a
+-- fresh database only (or before seeding a disposable one):
+--   npm run db:schema   (uses DATABASE_URL_UNPOOLED, then DATABASE_URL — your Neon connection strings)
+--   npm run db:data     (after `npm run db:gen` to load the 1,325 exercises)
 --
 -- Layout rules:
 --   * Tables appear in dependency order (referenced tables first); the DROP
 --     block is the exact reverse, so a re-apply always cleans up.
---   * CHECK constraints mirror the app-side normalizers (shared/normalize.js
---     and server/db.js) so bad rows fail loudly at the database too.
+--   * CHECK constraints mirror the app-side normalizers (shared/normalize.ts
+--     and server/db.ts) so bad rows fail loudly at the database too.
+--   * Booleans stay INTEGER 0/1 (the API and client read them as numbers) and
+--     timestamps stay ISO-8601 TEXT (lexicographic order = chronological order).
 
 -- ---------- reset (reverse dependency order) ----------
+DROP TABLE IF EXISTS point_events;
+DROP TABLE IF EXISTS user_throw_items;
+DROP TABLE IF EXISTS point_accounts;
+DROP TABLE IF EXISTS realtime_tickets;
+DROP TABLE IF EXISTS throws;
+DROP TABLE IF EXISTS pk_exercise_proposals;
+DROP TABLE IF EXISTS pk_participants;
+DROP TABLE IF EXISTS pk_matches;
+DROP TABLE IF EXISTS monthly_report_log;
+DROP TABLE IF EXISTS friendships;
 DROP TABLE IF EXISTS workout_session_sets;
 DROP TABLE IF EXISTS workout_sessions;
 DROP TABLE IF EXISTS workout_list_exercises;
@@ -20,15 +31,13 @@ DROP TABLE IF EXISTS workout_lists;
 DROP TABLE IF EXISTS bodyweight_log;
 DROP TABLE IF EXISTS exercise_media;
 DROP TABLE IF EXISTS exercises;
-DROP TABLE IF EXISTS monthly_report_log;
-DROP TABLE IF EXISTS friendships;
 DROP TABLE IF EXISTS users;
 
 -- ---------- users ----------
 -- Identity + preferences. `questionnaire` holds the normalized registration
--- answers as JSON ({ goal, experience, daysPerWeek, equipment, sessionMinutes? },
--- see normalizeQuestionnaire in server/db.js); `bodyweight` mirrors the latest
--- weigh-in while the trend itself lives in bodyweight_log.
+-- answers as JSON; `plan` holds the goal-questionnaire answers as JSON text;
+-- `bodyweight` mirrors the latest weigh-in while the trend itself lives in
+-- bodyweight_log.
 CREATE TABLE users (
   id TEXT PRIMARY KEY,
   email TEXT NOT NULL UNIQUE,
@@ -37,13 +46,16 @@ CREATE TABLE users (
   gender TEXT CHECK (gender IS NULL OR gender IN ('male', 'female', 'other')),
   name TEXT,
   language TEXT NOT NULL DEFAULT 'en' CHECK (language IN ('en', 'zh', 'es')),
-  bodyweight REAL CHECK (bodyweight IS NULL OR bodyweight >= 0),
+  bodyweight DOUBLE PRECISION CHECK (bodyweight IS NULL OR bodyweight >= 0),
   bodyweight_unit TEXT NOT NULL DEFAULT 'kg' CHECK (bodyweight_unit IN ('kg', 'lbs')),
   -- Increment on logout to invalidate every JWT issued before the bump.
   token_version INTEGER NOT NULL DEFAULT 0,
   unit TEXT NOT NULL DEFAULT 'kg' CHECK (unit IN ('kg', 'lbs')),
-  target_weight REAL CHECK (target_weight IS NULL OR target_weight >= 0),
+  target_weight DOUBLE PRECISION CHECK (target_weight IS NULL OR target_weight >= 0),
   effort_scale TEXT NOT NULL DEFAULT 'rir' CHECK (effort_scale IN ('rir', 'rpe', 'off')),
+  -- Legacy side column (effort scale "off" on migrated rows); kept for
+  -- migrated data, always 0 on new rows.
+  effort_scale_off INTEGER NOT NULL DEFAULT 0,
   timer_sound TEXT NOT NULL DEFAULT 'beep' CHECK (timer_sound IN ('off', 'beep', 'chime', 'bell')),
   timer_sound_on INTEGER NOT NULL DEFAULT 1 CHECK (timer_sound_on IN (0, 1)),
   timer_vibrate INTEGER NOT NULL DEFAULT 1 CHECK (timer_vibrate IN (0, 1)),
@@ -58,9 +70,10 @@ CREATE TABLE users (
   questionnaire_updated_at TEXT,
   -- Plan & schedule: { mode: 'fixed'|'rotation', weekStartsOn: 0-6,
   -- fixed: { <0-6 weekday>: listId|null }, rotation: [ { type:'workout',
-  -- listId } | { type:'rest' } ], rotationStartedAt: 'YYYY-MM-DD' } — see
-  -- normalizeSchedule in server/db.js.
-  schedule TEXT
+  -- listId } | { type:'rest' } ], rotationStartedAt: 'YYYY-MM-DD' }.
+  schedule TEXT,
+  -- Goal questionnaire answers, stored as JSON text.
+  plan TEXT
 );
 
 CREATE UNIQUE INDEX idx_users_friend_code ON users (friend_code);
@@ -82,8 +95,8 @@ CREATE TABLE friendships (
 CREATE INDEX idx_friendships_addressee ON friendships (addressee_id);
 
 -- ---------- monthly report deliveries ----------
--- Idempotency ledger: a retried cron run never emails the same user twice for
--- the same calendar month.
+-- Idempotency ledger: a retried job never emails the same user twice for the
+-- same calendar month.
 CREATE TABLE monthly_report_log (
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   year_month TEXT NOT NULL,
@@ -95,8 +108,7 @@ CREATE TABLE monthly_report_log (
 -- Shared seed library (user_id NULL) + per-user custom exercises. Text fields
 -- secondary_muscles / instructions / instruction_steps hold JSON; the zh
 -- name/pinyin/initials columns power Chinese search and name_es holds the
--- curated Spanish display name. `difficulty` is the 1–3 easy/medium/hard band
--- shown in the library.
+-- curated Spanish display name. `difficulty` is the 1–3 easy/medium/hard band.
 CREATE TABLE exercises (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -121,10 +133,8 @@ CREATE INDEX idx_exercises_category ON exercises (category);
 CREATE INDEX idx_exercises_target ON exercises (target);
 CREATE INDEX idx_exercises_user ON exercises (user_id);
 
--- Uploaded custom-exercise GIFs. GIF bytes live base64-encoded in `data`
--- (raw uploads capped at 1.4 MB so the row stays under D1's 2 MB row limit
--- after base64 inflation). `exercises.gif_url` references a row through the
--- public /api/media/<id> route; the row is deleted with the exercise.
+-- Uploaded custom-exercise GIFs. GIF bytes live base64-encoded in `data`.
+-- `exercises.gif_url` references a row through the public /api/media/<id> route.
 CREATE TABLE exercise_media (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -149,8 +159,9 @@ CREATE TABLE workout_lists (
 
 CREATE INDEX idx_wl_user ON workout_lists (user_id);
 
--- One live list per (user, name); deleted lists free the name up again.
-CREATE UNIQUE INDEX idx_wl_user_name_nocase ON workout_lists (user_id, name COLLATE NOCASE) WHERE deleted_at IS NULL;
+-- One live list per (user, name), compared case-insensitively; deleted lists
+-- free the name up again.
+CREATE UNIQUE INDEX idx_wl_user_name_nocase ON workout_lists (user_id, lower(name)) WHERE deleted_at IS NULL;
 
 -- Exercises placed in a list, with per-exercise settings. prescribed_sets /
 -- prescribed_reps carry preset-plan guidance (e.g. 4 × "6-8"); both stay NULL
@@ -164,10 +175,7 @@ CREATE TABLE workout_list_exercises (
   rir_enabled INTEGER NOT NULL DEFAULT 0 CHECK (rir_enabled IN (0, 1)),
   prescribed_sets INTEGER CHECK (prescribed_sets IS NULL OR prescribed_sets > 0),
   prescribed_reps TEXT,
-  -- Manual ordering (drag-to-reorder in Edit workout). 1-based sequential ints,
-  -- never 0 once assigned. Fresh databases get it here; existing ones receive
-  -- it from ensureListExercisePosition() in server/db.js, which backfills every
-  -- row's position from the legacy `added_at` insertion order.
+  -- Manual ordering (drag-to-reorder in Edit workout). 1-based sequential ints.
   position INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (list_id, exercise_id)
 );
@@ -177,14 +185,13 @@ CREATE INDEX idx_wle_exercise ON workout_list_exercises (exercise_id);
 -- ---------- workout sessions (history) ----------
 -- `list_name` / `bodyweight` are intentional snapshots: history keeps the
 -- list's name after renames and the user's weight at training time.
--- Sessions are hard-deleted with their list (workout_lists ON DELETE CASCADE).
 CREATE TABLE workout_sessions (
   id TEXT PRIMARY KEY,
   list_id TEXT NOT NULL REFERENCES workout_lists (id) ON DELETE CASCADE,
   list_name TEXT,
   started_at TEXT NOT NULL,
   completed_at TEXT,
-  bodyweight REAL CHECK (bodyweight IS NULL OR bodyweight >= 0),
+  bodyweight DOUBLE PRECISION CHECK (bodyweight IS NULL OR bodyweight >= 0),
   bodyweight_unit TEXT NOT NULL DEFAULT 'kg' CHECK (bodyweight_unit IN ('kg', 'lbs'))
 );
 
@@ -200,9 +207,9 @@ CREATE TABLE workout_session_sets (
   exercise_id TEXT NOT NULL REFERENCES exercises (id) ON DELETE CASCADE,
   set_number INTEGER NOT NULL CHECK (set_number >= 1),
   reps INTEGER CHECK (reps IS NULL OR reps >= 0),
-  weight REAL CHECK (weight IS NULL OR weight >= 0),
+  weight DOUBLE PRECISION CHECK (weight IS NULL OR weight >= 0),
   weight_unit TEXT NOT NULL DEFAULT 'kg' CHECK (weight_unit IN ('kg', 'lbs')),
-  rir REAL CHECK (rir IS NULL OR (rir >= 0 AND rir <= 10)),
+  rir DOUBLE PRECISION CHECK (rir IS NULL OR (rir >= 0 AND rir <= 10)),
   effort_scale TEXT CHECK (effort_scale IS NULL OR effort_scale IN ('rir', 'rpe'))
 );
 
@@ -213,7 +220,7 @@ CREATE INDEX idx_wss_exercise ON workout_session_sets (exercise_id);
 CREATE TABLE bodyweight_log (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-  weight REAL NOT NULL CHECK (weight >= 0),
+  weight DOUBLE PRECISION NOT NULL CHECK (weight >= 0),
   unit TEXT NOT NULL DEFAULT 'kg' CHECK (unit IN ('kg', 'lbs')),
   logged_at TEXT NOT NULL
 );
@@ -221,8 +228,7 @@ CREATE TABLE bodyweight_log (
 CREATE INDEX idx_bw_user_date ON bodyweight_log (user_id, logged_at);
 
 -- ---------- PK matches, throws, realtime tickets ----------
--- Appended with IF NOT EXISTS so re-applying this file to an existing database
-CREATE TABLE IF NOT EXISTS pk_matches (
+CREATE TABLE pk_matches (
   id TEXT PRIMARY KEY,
   creator_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   status TEXT NOT NULL CHECK (status IN ('inviting', 'planning', 'waiting', 'active', 'finished', 'declined', 'cancelled')),
@@ -232,9 +238,9 @@ CREATE TABLE IF NOT EXISTS pk_matches (
   finished_at TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_pk_matches_creator ON pk_matches (creator_id, created_at);
+CREATE INDEX idx_pk_matches_creator ON pk_matches (creator_id, created_at);
 
-CREATE TABLE IF NOT EXISTS pk_participants (
+CREATE TABLE pk_participants (
   match_id TEXT NOT NULL REFERENCES pk_matches (id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   role TEXT NOT NULL CHECK (role IN ('creator', 'opponent')),
@@ -247,9 +253,9 @@ CREATE TABLE IF NOT EXISTS pk_participants (
   PRIMARY KEY (match_id, user_id)
 );
 
-CREATE INDEX IF NOT EXISTS idx_pk_participants_user ON pk_participants (user_id);
+CREATE INDEX idx_pk_participants_user ON pk_participants (user_id);
 
-CREATE TABLE IF NOT EXISTS pk_exercise_proposals (
+CREATE TABLE pk_exercise_proposals (
   id TEXT PRIMARY KEY,
   match_id TEXT NOT NULL REFERENCES pk_matches (id) ON DELETE CASCADE,
   exercise_id TEXT NOT NULL REFERENCES exercises (id) ON DELETE CASCADE,
@@ -259,9 +265,9 @@ CREATE TABLE IF NOT EXISTS pk_exercise_proposals (
   responded_at TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_pk_proposals_match ON pk_exercise_proposals (match_id, created_at);
+CREATE INDEX idx_pk_proposals_match ON pk_exercise_proposals (match_id, created_at);
 
-CREATE TABLE IF NOT EXISTS throws (
+CREATE TABLE throws (
   id TEXT PRIMARY KEY,
   from_user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   to_user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -274,10 +280,10 @@ CREATE TABLE IF NOT EXISTS throws (
   played_at TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_throws_inbox ON throws (to_user_id, played_at, created_at);
-CREATE INDEX IF NOT EXISTS idx_throws_daily_limit ON throws (from_user_id, to_user_id, created_at);
+CREATE INDEX idx_throws_inbox ON throws (to_user_id, played_at, created_at);
+CREATE INDEX idx_throws_daily_limit ON throws (from_user_id, to_user_id, created_at);
 
-CREATE TABLE IF NOT EXISTS realtime_tickets (
+CREATE TABLE realtime_tickets (
   id TEXT PRIMARY KEY,
   ticket TEXT NOT NULL UNIQUE,
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -287,12 +293,10 @@ CREATE TABLE IF NOT EXISTS realtime_tickets (
   used_at TEXT
 );
 
-CREATE INDEX IF NOT EXISTS idx_realtime_tickets_expiry ON realtime_tickets (expires_at);
+CREATE INDEX idx_realtime_tickets_expiry ON realtime_tickets (expires_at);
 
 -- ---------- points & shop ----------
--- Point tables postdate the original schema; the server also creates them
--- lazily (see ensurePointsSchema) so existing databases migrate themselves.
-CREATE TABLE IF NOT EXISTS point_accounts (
+CREATE TABLE point_accounts (
   user_id TEXT PRIMARY KEY REFERENCES users (id) ON DELETE CASCADE,
   balance INTEGER NOT NULL DEFAULT 0,
   last_visit_on TEXT,
@@ -300,7 +304,7 @@ CREATE TABLE IF NOT EXISTS point_accounts (
   updated_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS point_events (
+CREATE TABLE point_events (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   amount INTEGER NOT NULL,
@@ -309,9 +313,9 @@ CREATE TABLE IF NOT EXISTS point_events (
   created_at TEXT NOT NULL
 );
 
-CREATE INDEX IF NOT EXISTS idx_point_events_user ON point_events (user_id, created_at);
+CREATE INDEX idx_point_events_user ON point_events (user_id, created_at);
 
-CREATE TABLE IF NOT EXISTS user_throw_items (
+CREATE TABLE user_throw_items (
   user_id TEXT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   type TEXT NOT NULL,
   count INTEGER NOT NULL DEFAULT 0 CHECK (count >= 0),

@@ -4,8 +4,7 @@
 import type { Dispatch, SetStateAction } from "react"
 
 // Types
-import type { Exercise } from "../types/exercise"
-import type { EffortScale, Session, WorkoutList } from "../types/workout"
+import type { EffortScale, Exercise, Session, WorkoutList } from "../types/index"
 
 /** A top-level route id (see `src/app/appViews.ts`). */
 export type AppView = string

@@ -54,7 +54,7 @@
   font-size: var(--font-size-h2);
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-h2);
-  letter-spacing: var(--letter-spacing-tight);
+
   text-align: start;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -89,7 +89,7 @@
   border-radius: 4px;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 479px) {
   /* The grid keeps one row; only the title absorbs the squeeze. */
   .edit-workout-title-group {
     max-width: 100%;

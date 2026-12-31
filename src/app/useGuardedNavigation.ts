@@ -1,10 +1,10 @@
 // Utils
-import type { AppView, Setter, ViewSetter } from "../hooks/types"
+import type { AppView, Setter, ViewSetter } from "../hooks/index"
 
 import { SWIPE_PLANNER_MODES } from "./appViews"
 import type { PlannerTab } from "./useAppUiState"
 
-import type { Exercise } from "../types/exercise"
+import type { Exercise } from "../types/index"
 
 /** Everything the guarded navigation wrappers read off the shell. */
 export type GuardedNavigationArgs = {

@@ -1,10 +1,10 @@
 // React
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import type { AppView } from "../hooks/types"
+import type { AppView } from "../hooks/index"
 
 // Utils
-import { todayKeyLocal } from "../lib/journal"
+import { todayKeyLocal } from "../lib/index"
 
 /** Which auth form the auth screen shows. */
 export type AuthMode = "login" | "signup"

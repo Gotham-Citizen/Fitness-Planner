@@ -6,11 +6,11 @@
 // stops being exhaustive fails to compile.
 //
 // Import from this module instead of repeating string literals in the API
-// layer (src/types/api.ts) or in D1 row types (server/db.ts).
+// layer (src/types/api.ts) or in PostgreSQL row types (server/db.ts).
 
-export type { Activity, MovementLike, SessionSetLike } from "./calories.js"
-export type { EffortScale, Gender, MemeMode, ThemeId } from "./normalize.js"
-export type { SetRuleInput } from "./setRules.js"
+export type { Activity, MovementLike, SessionSetLike } from "./calories"
+export type { EffortScale, Gender, MemeMode, ThemeId } from "./normalize"
+export type { SetRuleInput } from "./setRules"
 
 /** Weight unit a user can pick for logging and display. */
 export type WeightUnit = "kg" | "lbs"

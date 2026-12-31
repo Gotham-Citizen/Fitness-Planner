@@ -4,7 +4,7 @@ import { useEffect } from "react"
 // Utils
 import { normalizeLang, persistLanguage, storedLanguage } from "../utils/index"
 
-import type { User } from "../types/user"
+import type { User } from "../types/index"
 
 /** The i18next surface this hook touches. */
 export type LanguageSwitch = {

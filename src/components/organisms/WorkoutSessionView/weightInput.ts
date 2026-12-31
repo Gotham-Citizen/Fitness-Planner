@@ -5,7 +5,7 @@
 // "110 lbs", " 85 ". The unit suffix is returned separately so the caller can
 // flip the kg/lbs button while the text input keeps showing only the number.
 
-import type { WeightUnit } from "../../../types/workout"
+import type { WeightUnit } from "../../../types/index"
 
 const WEIGHT_INPUT_RE = /^\s*(\d*\.?\d+|\d+\.?)\s*(kg|kgs|lb|lbs)?\s*$/i
 

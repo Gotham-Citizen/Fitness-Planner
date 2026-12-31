@@ -3,8 +3,7 @@ import { emptyMuscleMap, sessionStartMs } from "./recoveryCompute"
 import { halfLifeDecay, STRENGTH_FLOOR, STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS } from "./recoveryMetrics"
 
 // Types
-import type { Exercise } from "../types/exercise"
-import type { SessionLike } from "../types/workout"
+import type { Exercise, SessionLike } from "../types/index"
 
 /** The session/exercise inputs both strength helpers take. */
 export type StrengthArgs = {

@@ -9,7 +9,7 @@ import { useTranslation } from "react-i18next"
 import { useDialogFocus, useDialogMotion } from "../../../hooks/index"
 
 // Components
-import { Button, MemeMedia } from "../../atoms/index"
+import { Button, MemeMedia } from "../../atoms"
 
 // Styles
 import "./LeavePrompt.css"

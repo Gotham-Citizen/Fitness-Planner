@@ -1,14 +1,35 @@
 // Libraries
+import type { BackendModule } from "i18next"
 import i18n from "i18next"
 import { initReactI18next } from "react-i18next"
 
 // Utils
 import en from "./locales/en/translation"
-import es from "./locales/es/translation"
-import zh from "./locales/zh/translation"
 
 export const LANG_KEY = "fitplan-lang"
 export const SUPPORTED_LANGUAGES = ["en", "zh", "es"]
+
+// English stays in the main bundle (the fallback language). Other languages
+// are separate chunks loaded the first time the user switches to them.
+// Exported so tests can drive the loader directly.
+export const lazyLanguageBackend: BackendModule = {
+  type: "backend",
+  init: () => {},
+  read: (language, _namespace, callback) => {
+    const load = language === "zh"
+      ? () => import("./locales/zh/translation")
+      : language === "es"
+        ? () => import("./locales/es/translation")
+        : null
+    if (!load) {
+      callback(null, null)
+      return
+    }
+    load()
+      .then((m) => callback(null, m.default))
+      .catch((error: unknown) => callback(error as Error, null))
+  },
+}
 
 // Maps any BCP-47 tag (es-ES, es-MX, zh-Hant-TW, en-GB, ...) to one of
 // our supported UI languages. Anything unknown falls back to English.
@@ -46,6 +67,8 @@ export const persistLanguage = (lng?: string | null): void => {
   try {
     const v = normalizeLanguage(lng)
     localStorage.setItem(LANG_KEY, v)
+    // The root layout reads this cookie for the server-rendered <html lang>.
+    document.cookie = `${LANG_KEY}=${v}; path=/; max-age=31536000; SameSite=Lax`
     try {
       document.documentElement.lang = htmlLangFor(v)
     } catch {
@@ -60,17 +83,17 @@ export const persistLanguage = (lng?: string | null): void => {
 export const clearStoredLanguage = () => {
   try {
     localStorage.removeItem(LANG_KEY)
+    document.cookie = `${LANG_KEY}=; path=/; max-age=0; SameSite=Lax`
   } catch {
     // ignore
   }
 }
 
-i18n.use(initReactI18next).init({
+i18n.use(lazyLanguageBackend).use(initReactI18next).init({
   resources: {
     en: { translation: en },
-    zh: { translation: zh },
-    es: { translation: es },
   },
+  partialBundledLanguages: true,
   lng: storedLanguage(),
   fallbackLng: "en",
   supportedLngs: SUPPORTED_LANGUAGES,

@@ -22,14 +22,20 @@
   min-width: 44px;
   min-height: 44px;
   padding: 0 var(--space-3);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
   background: var(--bg-elev);
   color: var(--text-strong);
   font: inherit;
   font-size: var(--font-size-label); line-height: var(--line-height-label);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.meme-sound-toggle:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 
 .meme-sound-toggle:focus-visible {

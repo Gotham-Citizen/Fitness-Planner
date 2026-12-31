@@ -92,7 +92,7 @@
 
 .day-wheel-item.is-active {
   color: var(--text-strong);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   opacity: 1;
   transform: scale(1.04);
 }
@@ -105,7 +105,7 @@
 
 .day-wheel-note {
   font-size: var(--font-size-overline); line-height: var(--line-height-overline);
-  font-weight: 500;
+  font-weight: var(--font-weight-semibold);
   /* No extra opacity: the row already dims it, and a second step took the
      11px note under 4.5:1. Size and weight keep it second to the label. */
 }

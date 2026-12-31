@@ -3,17 +3,16 @@ import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
 // Hooks
-import { useExercisePages } from "../../../hooks/index"
-import type { ExercisePagesArgs } from "../../../hooks/useExercisePages"
+import { type ExercisePagesArgs, useExercisePages } from "../../../hooks/index"
 
 // Components
-import { LoadMore } from "../../atoms/index"
-import { MovementCard } from "../../molecules/index"
+import { LoadMore } from "../../atoms"
+import { MovementCard } from "../../molecules"
 
 // Utils
-import { localizedCategory, localizedTarget } from "../../../lib/muscles"
+import { localizedCategory, localizedTarget } from "../../../lib/index"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 const PAGE_SIZE = 48
 

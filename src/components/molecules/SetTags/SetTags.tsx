@@ -1,8 +1,8 @@
 import type { ReactNode } from "react"
 
-import { effortTagForSet } from "../../../lib/effort"
+import { effortTagForSet } from "../../../lib/index"
 
-import type { SetLike } from "../../../types/workout"
+import type { SetLike } from "../../../types/index"
 
 /** What one row of set tags needs; the caller owns the label format. */
 export type SetTagsProps<S extends SetLike = SetLike> = {

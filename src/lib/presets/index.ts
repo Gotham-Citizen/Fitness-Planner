@@ -21,7 +21,7 @@ import {
   PRESET_GOALS,
   PRESET_LEVELS,
 } from "./goals"
-import type { Localized } from "./localize"
+import { type Localized, localizedText } from "./localize"
 import { SLIM_PRESETS } from "./slim"
 import { STRENGTH_PRESETS } from "./strength"
 import { titleCase } from "../muscles"
@@ -32,6 +32,8 @@ import { normalizeLang } from "../../utils/locale"
 // Types
 import type { Exercise } from "../../types/exercise"
 import type { UserQuestionnaire } from "../../types/user"
+
+export { localizedText }
 
 export {
   BODY_PART_TARGETS,
@@ -181,18 +183,13 @@ export const groupPresetsByBodyPart = (
     groups.get(presetBodyPart(preset))?.push(preset)
   }
   return PRESET_BODY_PARTS
-    .map((part) => ({ part: part.id, presets: groups.get(part.id) || [] }))
+    .map((part) => ({ part: part.id, presets: groups.get(part.id)! }))
     .filter((group) => group.presets.length > 0)
 }
 
 // --- Localization helpers -------------------------------------------------
 // Curated preset content is inline multilingual ({ en, zh, es }); dataset
 // taxonomy (focus targets) reuses the shared muscles.target dictionary.
-
-const localizedText = (value: Localized | undefined, lang?: string): string => {
-  const l = normalizeLang(lang)
-  return value?.[l] || value?.en || value?.zh || ""
-}
 
 /** The text a preset carries, whether it is a raw def or already resolved. */
 type PresetText = { name: Localized; desc?: Localized }
@@ -217,9 +214,10 @@ export const equipmentName = (equipmentId: string, lang?: string): string => {
 
 // A preset may carry no level at all; the badge then stays empty.
 export const levelName = (levelId?: string | null, lang?: string): string => {
-  const meta = levelId ? (levelMeta(levelId) as { name?: Localized } | null | undefined) : null
-  if (!meta) return levelId || ""
-  return localizedText(meta.name, lang) || levelId || ""
+  if (!levelId) return ""
+  const meta = levelMeta(levelId) as { name?: Localized } | null | undefined
+  if (!meta) return levelId
+  return localizedText(meta.name, lang) || levelId
 }
 
 // Localized dataset target label ("pectorals" -> 胸大肌 / pectorales).

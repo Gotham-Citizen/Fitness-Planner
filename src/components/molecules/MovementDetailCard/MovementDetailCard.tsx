@@ -2,10 +2,10 @@ import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
 import { gifCoverUrl } from "../../../lib/api"
-import { exerciseName, mediaUrl, movementInstructions } from "../../../lib/muscles"
-import { normalizeLang } from "../../../utils/locale"
+import { exerciseName, mediaUrl, movementInstructions } from "../../../lib/index"
+import { normalizeLang } from "../../../utils/index"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 import "./MovementDetailCard.css"
 
@@ -43,9 +43,12 @@ export const MovementDetailCard = ({ exercise, children }: MovementDetailCardPro
   const { steps, prose } = movementInstructions(exercise, lang)
   const hasRx = exercise.prescribedSets != null || Boolean(exercise.prescribedReps)
   // gif_url goes through mediaUrl so sub-path deployments (VITE_BASE) resolve
-  // correctly; the worker's /api/gif-cover endpoint needs the absolute path.
+  // correctly. Local library GIFs are served directly; only absolute external
+  // URLs go through the worker's cover endpoint (it rejects local addresses).
   const gifUrl = exercise.gif_url ? mediaUrl(exercise.gif_url) : null
-  const imgSrc = gifUrl ? gifCoverUrl(gifUrl) : null
+  const imgSrc = gifUrl
+    ? (/^https?:\/\//i.test(gifUrl) ? gifCoverUrl(gifUrl) : gifUrl)
+    : null
 
   return (
     <article className="movement-detail-card">
@@ -67,18 +70,15 @@ export const MovementDetailCard = ({ exercise, children }: MovementDetailCardPro
             alt={name}
             loading="lazy"
             onError={(e) => {
-              // imgSrc only exists when there is a raw GIF to fall back to.
-              if (!gifUrl) {
-                e.currentTarget.style.display = "none"
-                return
-              }
-              // If the worker cannot decode a cover, fall back to the raw GIF.
-              if (e.currentTarget.dataset.fallback) {
-                e.currentTarget.style.display = "none"
+              // If the worker cannot decode an external cover, fall back to the
+              // raw GIF. A local GIF that fails has no further fallback.
+              if (gifUrl && imgSrc !== gifUrl && !e.currentTarget.dataset.fallback) {
+                e.currentTarget.dataset.fallback = "1"
+                e.currentTarget.src = gifUrl
                 return
               }
               e.currentTarget.dataset.fallback = "1"
-              e.currentTarget.src = gifUrl
+              e.currentTarget.style.display = "none"
             }}
           />
         ) : (

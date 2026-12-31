@@ -1,13 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
+import { prefersReducedMotion } from "../utils/motion"
+
 /** Exit animation length; matches `dialog-card-out` / `dialog-mask-out`. */
 const CLOSE_MS = 180
-
-const prefersReducedMotion = () => (
-  typeof window !== "undefined"
-  && typeof window.matchMedia === "function"
-  && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-)
 
 /**
  * Shared dialog motion. The entry animation lives on the base classes

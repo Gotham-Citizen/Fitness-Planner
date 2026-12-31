@@ -6,8 +6,7 @@ import type { Setter, ShowError, Translate } from "./types"
 // Utils
 import { deleteWeighIn, fetchWeighIns, logWeighIn, setTargetWeight } from "../lib/index"
 
-import type { User } from "../types/user"
-import type { WeighIn } from "../types/workout"
+import type { User, WeighIn } from "../types/index"
 
 /** Everything the weigh-in journal reads from the app shell. */
 export type WeighInsArgs = {

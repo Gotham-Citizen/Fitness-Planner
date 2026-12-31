@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 // Utils
 import { fetchExercisePage } from "../lib/index"
 
-import type { Exercise } from "../types/exercise"
+import type { Exercise } from "../types/index"
 
 const DEFAULT_PAGE_SIZE = 48
 
@@ -30,6 +30,8 @@ export type ExercisePagesArgs = {
   pageSize?: number
   initialLimit?: number
   storageKey?: string | null
+  /** Already-loaded in-memory rows to render while the first page is in flight. */
+  fallbackItems?: Exercise[] | null
 }
 
 // Last settled page per query. A list remounts whenever a movement detail opens
@@ -67,6 +69,7 @@ export const useExercisePages = ({
   pageSize = DEFAULT_PAGE_SIZE,
   initialLimit = 0,
   storageKey = null,
+  fallbackItems = null,
 }: ExercisePagesArgs = {}) => {
   const queryKey = useMemo(
     () => JSON.stringify({ target, category, equipment, custom: Boolean(custom), difficulty, sort, lang }),
@@ -81,26 +84,26 @@ export const useExercisePages = ({
   // Refs
   const sentinelRef = useRef<HTMLDivElement | null>(null)
   const requestIdRef = useRef(0)
-  const loadMoreRef = useRef(() => {})
+  const loadMoreRef = useRef<(() => void) | null>(null)
   // Synchronous guard: state updates are async, so two observer callbacks in
   // the same tick could otherwise both start a request for the same offset.
   const loadingMoreRef = useRef(false)
 
   const settled = page.key === queryKey
   const loading = enabled && !settled
+  // Re-fetch at least as many rows as the remount is already showing, so a
+  // round-trip from a scrolled list does not shrink it under the user.
+  const firstLimit = Math.max(
+    pageSize,
+    Number(initialLimit) || 0,
+    pageCache.get(queryKey)?.items.length ?? 0,
+  )
 
   // Load the first (or restored) page whenever a filter changes.
   useEffect(() => {
     if (!enabled) return undefined
     const requestId = requestIdRef.current + 1
     requestIdRef.current = requestId
-    // Re-fetch at least as many rows as the remount is already showing, so a
-    // round-trip from a scrolled list does not shrink it under the user.
-    const firstLimit = Math.max(
-      pageSize,
-      Number(initialLimit) || 0,
-      pageCache.get(queryKey)?.items.length ?? 0,
-    )
     fetchExercisePage({ target, category, equipment, custom, difficulty, sort, lang, limit: firstLimit, offset: 0 })
       .then((next) => {
         if (requestId !== requestIdRef.current) return
@@ -118,11 +121,11 @@ export const useExercisePages = ({
       })
     return () => {
       // Ignore responses from a superseded page/filter.
-      if (requestIdRef.current === requestId) requestIdRef.current += 1
+      requestIdRef.current += 1
     }
     // queryKey captures every filter; reloadKey forces an initial retry.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, queryKey, pageSize, initialLimit, reloadKey])
+  }, [enabled, queryKey, firstLimit, reloadKey])
 
   // Keep the cache in step with what is on screen (initial page and load-more).
   useEffect(() => {
@@ -131,8 +134,7 @@ export const useExercisePages = ({
     pageCache.set(page.key, page)
     while (pageCache.size > CACHE_LIMIT) {
       const oldest = pageCache.keys().next().value
-      if (oldest == null) break
-      pageCache.delete(oldest)
+      pageCache.delete(oldest as string)
     }
   }, [settled, page])
 
@@ -152,12 +154,11 @@ export const useExercisePages = ({
     const offset = page.items.length
     loadingMoreRef.current = true
     setLoadingMore(true)
-    setPage((prev) => (prev.key === queryKey ? { ...prev, error: null } : prev))
+    setPage((prev) => ({ ...prev, error: null }))
     fetchExercisePage({ target, category, equipment, custom, difficulty, sort, lang, limit: pageSize, offset })
       .then((next) => {
         if (requestId !== requestIdRef.current) return
         setPage((prev) => {
-          if (prev.key !== queryKey) return prev
           const seen = new Set(prev.items.map((ex) => ex.id))
           return {
             ...prev,
@@ -170,13 +171,13 @@ export const useExercisePages = ({
       })
       .catch((error) => {
         if (requestId !== requestIdRef.current) return
-        setPage((prev) => (prev.key === queryKey ? { ...prev, error } : prev))
+        setPage((prev) => ({ ...prev, error }))
       })
       .finally(() => {
         loadingMoreRef.current = false
         setLoadingMore(false)
       })
-  }, [enabled, settled, page.hasMore, page.items.length, queryKey, target, category, equipment, custom, difficulty, sort, lang, pageSize])
+  }, [enabled, settled, page.hasMore, page.items.length, target, category, equipment, custom, difficulty, sort, lang, pageSize])
 
   // Keep the observer callback current without re-observing on each state change.
   useEffect(() => {
@@ -191,7 +192,7 @@ export const useExercisePages = ({
     const root = node.closest(".app-main")
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) loadMoreRef.current()
+        if (entries.some((entry) => entry.isIntersecting)) loadMoreRef.current?.()
       },
       { root, rootMargin: "0px 0px 200px 0px", threshold: 0 },
     )
@@ -210,8 +211,10 @@ export const useExercisePages = ({
     }
   }, [settled, page.items.length, loadMore])
 
+  const fallback = fallbackItems?.slice(0, firstLimit) ?? []
+
   return {
-    items: settled ? page.items : [],
+    items: settled ? (page.error && fallback.length ? fallback : page.items) : fallback,
     total: settled ? page.total : 0,
     hasMore,
     loading,

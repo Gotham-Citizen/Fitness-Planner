@@ -23,19 +23,26 @@ import type {
   UpdateExerciseInput,
   UserProfileUpdates,
 } from './db.js'
+import { getDatabase } from './pg.js'
 import { broadcastRoom } from './realtime.js'
 import { configuredApiOrigin, fetchSafe, validateFetchUrl } from './ssrf.js'
 import { GENDERS, isPositiveNumber, isValidEmail } from './validate.js'
 
-/** The Worker bindings and vars the API reads. */
-interface WorkerEnv {
-  DB: D1Database
-  CORS_ORIGIN?: string
+// Database queries run on the request-scoped Neon client (server/pg.ts);
+// realtime binding and vars come from the Worker env.
+type RealtimeEnv = NonNullable<Parameters<typeof broadcastRoom>[0]>
+const runtimeEnv = workerEnv as unknown as Record<string, string | undefined>
+const env = {
+  get DB() {
+    return getDatabase()
+  },
+  get CORS_ORIGIN() {
+    return runtimeEnv.CORS_ORIGIN ?? process.env.CORS_ORIGIN
+  },
+  get PK_REALTIME() {
+    return (workerEnv as unknown as RealtimeEnv).PK_REALTIME
+  },
 }
-
-// realtime.ts types only its own slice of env, so the intersection keeps both
-// call styles (`env.DB` here, `broadcastRoom(env, …)` there) typed.
-const env = workerEnv as unknown as WorkerEnv & NonNullable<Parameters<typeof broadcastRoom>[0]>
 
 const GOALS = ['strength', 'muscle', 'fat_loss', 'general'] // 按你的问卷选项改
 const EXPERIENCE = ['beginner', 'intermediate', 'advanced']
@@ -79,11 +86,8 @@ const storedRow = <T>(row: T | null): T => {
 
 // authMiddleware sets these on the request. They are not part of Express's
 // Request type, so each route reads them through one narrowing helper.
-const authedUserId = (req: ExpressRequest): string => {
-  const { userId } = req as ExpressRequest & { userId?: string }
-  if (!userId) throw new Error('requireAuth must run before this handler')
-  return userId
-}
+const authedUserId = (req: ExpressRequest): string =>
+  (req as ExpressRequest & { userId: string }).userId
 
 const optionalUserId = (req: ExpressRequest): string | null => {
   const { userId } = req as ExpressRequest & { userId?: string }
@@ -121,7 +125,8 @@ const sendFeatureError = (res: ExpressResponse, err: unknown): ExpressResponse |
   return res.status(status).json(body)
 }
 
-const broadcastPkChange = (matchId: string): void => broadcastRoom(env, `pk:${matchId}`, { type: 'changed', matchId })
+const broadcastPkChange = (matchId: string, by: string): void =>
+  broadcastRoom(env, `pk:${matchId}`, { type: 'changed', matchId, by })
 
 const setSessionCookies = (req: ExpressRequest, res: ExpressResponse, token: string, csrfToken: string): void => {
   const options = { maxAge: SESSION_MAX_AGE_SECS, httpOnly: true, secure: isSecureRequest(req), sameSite: cookieSameSite() }
@@ -136,17 +141,28 @@ const clearSessionCookies = (req: ExpressRequest, res: ExpressResponse): void =>
   res.setHeader('Set-Cookie', [clearCookie(SESSION_COOKIE, secure), clearCookie(CSRF_COOKIE, secure)])
 }
 
+// A Host header is trusted only when it points at a local dev server, so a
+// spoofed Host can never end up in a stored media URL.
+const isLocalMediaHost = (req: ExpressRequest): boolean =>
+  /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(String(req.get('host') ?? '').toLowerCase())
+
+// An absolute media URL needs a configured origin or a local Host. Checked
+// before the upload body is read, so a misconfigured origin answers 500 and
+// stores nothing.
+const hasMediaUrlOrigin = (req: ExpressRequest, configured: URL | null): boolean =>
+  Boolean(configured) || isLocalMediaHost(req)
+
 // Build absolute media URLs from configured origin, never from client-controlled
 // Host / X-Forwarded-Proto headers. Local dev falls back to a localhost Host.
-const buildMediaUrl = (req: ExpressRequest, id: string): string => {
+const buildMediaUrl = (
+  req: ExpressRequest,
+  id: string,
+  configured: URL | null = configuredApiOrigin(),
+): string => {
   const path = `/api/media/${encodeURIComponent(id)}`
-  const configured = configuredApiOrigin()
   if (configured) return new URL(path, configured).toString()
-  const host = String(req.get('host') ?? '').toLowerCase()
-  if (/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) {
-    return new URL(path, `${req.protocol}://${host}`).toString()
-  }
-  throw new Error('PUBLIC_API_ORIGIN must be configured to serve uploaded media URLs')
+  const host = String(req.get('host')).toLowerCase()
+  return new URL(path, `${req.protocol}://${host}`).toString()
 }
 
 const isValidBodyweightForProfile = (value: unknown): boolean => {
@@ -221,7 +237,7 @@ export function createApp() {
       const gender = genderRaw === null ? null : String(genderRaw).trim().toLowerCase()
       const displayName = typeof body.name === 'string' ? body.name.trim().slice(0, 30) : ''
       if (!isValidEmail(email)) return res.status(400).json({ error: 'Valid email is required' })
-      if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' })
+      if (password.length < 8) return res.status(400).json({ error: 'Password must be at least 8 characters' })
       if (displayName.length < 2) return res.status(400).json({ error: 'Please enter your name (2-30 characters)' })
       if (gender !== null && !GENDERS.includes(gender)) {
         return res.status(400).json({ error: 'Gender must be male, female, or other' })
@@ -287,7 +303,9 @@ export function createApp() {
       const token = await createToken(user.id, version)
       const csrfToken = createCsrfToken()
       setSessionCookies(req, res, token, csrfToken)
-      const safeUser = { id: user.id, email: user.email, name: user.name ?? null, createdAt: user.createdAt, gender: user.gender ?? null, bodyweight: user.bodyweight ?? null, bodyweightUnit: user.bodyweightUnit || 'kg', unit: user.unit || 'kg', targetWeight: user.targetWeight ?? null, effortScale: user.effortScale || 'rir', timerSound: user.timerSound || 'beep', timerPlaySound: user.timerPlaySound ?? 1, timerVibrate: user.timerVibrate ?? 1, timerFlash: user.timerFlash ?? 0, showMuscleBubbles: user.showMuscleBubbles ?? 1, memeMode: user.memeMode || 'off', theme: user.theme || 'dark', friendCode: user.friendCode ?? null, language: user.language || 'en', schedule: user.schedule ?? null, questionnaire: user.questionnaire ?? null, questionnaireUpdatedAt: user.questionnaireUpdatedAt ?? null }
+      // Same backfill as /auth/me: an old account may still have no code.
+      const friendCode = user.friendCode ?? await db.ensureFriendCode(user.id)
+      const safeUser = { id: user.id, email: user.email, name: user.name ?? null, createdAt: user.createdAt, gender: user.gender ?? null, bodyweight: user.bodyweight ?? null, bodyweightUnit: user.bodyweightUnit || 'kg', unit: user.unit || 'kg', targetWeight: user.targetWeight ?? null, effortScale: user.effortScale || 'rir', timerSound: user.timerSound || 'beep', timerPlaySound: user.timerPlaySound ?? 1, timerVibrate: user.timerVibrate ?? 1, timerFlash: user.timerFlash ?? 0, showMuscleBubbles: user.showMuscleBubbles ?? 1, memeMode: user.memeMode || 'off', theme: user.theme || 'dark', friendCode: friendCode ?? null, language: user.language || 'en', schedule: user.schedule ?? null, questionnaire: user.questionnaire ?? null, questionnaireUpdatedAt: user.questionnaireUpdatedAt ?? null }
       res.json({ user: safeUser, csrfToken })
     } catch (err) {
       next(err)
@@ -326,6 +344,8 @@ export function createApp() {
 
   app.get('/api/auth/me', requireAuth, async (req, res, next) => {
     try {
+      // Older accounts have no friend code yet; the invite card needs one.
+      await db.ensureFriendCode(authedUserId(req))
       const user = await db.getUserById(authedUserId(req))
       if (!user) return res.status(404).json({ error: 'User not found' })
       res.json({ user })
@@ -579,10 +599,10 @@ export function createApp() {
       if (!code && !email) return res.status(400).json({ error: 'A friend code or email is required' })
       if (email && !isValidEmail(email)) return res.status(400).json({ error: 'Valid email is required' })
       const user = code ? await db.getUserByFriendCode(code) : await db.getUserByEmail(email)
-      if (!user || user.id === userId) {
-        return res.status(404).json({ error: 'User not found', code: 'FRIEND_NOT_FOUND' })
-      }
-      res.json({ user: { id: user.id, name: user.name || user.email, friendCode: user.friendCode, gender: normalizeGender(user.gender) ?? null } })
+      const notFound = !user || user.id === userId
+      return notFound
+        ? res.status(404).json({ error: 'User not found', code: 'FRIEND_NOT_FOUND' })
+        : res.json({ user: { id: user.id, name: user.name || user.email, friendCode: user.friendCode, gender: normalizeGender(user.gender) ?? null } })
     } catch (err) {
       next(err)
     }
@@ -597,11 +617,14 @@ export function createApp() {
       if (!email && !code) return res.status(400).json({ error: 'An email or friend code is required' })
       if (email && !isValidEmail(email)) return res.status(400).json({ error: 'Valid email is required' })
       const target = email ? await db.getUserByEmail(email) : await db.getUserByFriendCode(code)
-      if (!target) return res.status(404).json({ error: 'No user found for that email or code', code: 'FRIEND_NOT_FOUND' })
-      const list = await db.createFriendRequest(userId, target.id)
-      // Wake the addressee's header badge instead of waiting for a refetch.
-      broadcastRoom(env, `pk-user:${target.id}`, { type: 'friend-request' })
-      res.status(201).json(list)
+      if (target) {
+        const list = await db.createFriendRequest(userId, target.id)
+        // Wake the addressee's header badge instead of waiting for a refetch.
+        broadcastRoom(env, `pk-user:${target.id}`, { type: 'friend-request' })
+        res.status(201).json(list)
+      } else {
+        res.status(404).json({ error: 'No user found for that email or code', code: 'FRIEND_NOT_FOUND' })
+      }
     } catch (caught) {
       const err = routeError(caught)
       if (err.code && FRIEND_ERROR_STATUS[err.code]) {
@@ -643,8 +666,11 @@ export function createApp() {
       const result = pending.requester_id === userId
         ? await db.cancelFriendRequest(userId, req.params.id)
         : await db.respondFriendRequest(userId, req.params.id, false)
-      if (!result) return res.status(404).json({ error: 'Friend request not found' })
-      res.json(result)
+      if (result) {
+        res.json(result)
+      } else {
+        res.status(404).json({ error: 'Friend request not found' })
+      }
     } catch (err) {
       next(err)
     }
@@ -664,16 +690,26 @@ export function createApp() {
 
   app.get('/api/exercises', optionalAuth, async (req, res, next) => {
     try {
+      const userId = optionalUserId(req)
+      const publicOnly = req.query.public === '1' || !userId
+      const customOnly = req.query.custom === '1' || req.query.custom === 'true'
+      const effectiveUserId = publicOnly ? null : userId
+      // Public rows never vary by user: let the browser and Cloudflare edge
+      // cache them for a minute (and serve stale while revalidating). Any
+      // response that can include private custom rows stays no-store.
+      if (publicOnly && !customOnly) {
+        res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300')
+      }
       // No `limit` → legacy full array (search, sidebar, Programs, PK).
       // `limit` present → paginated object for the infinite-scroll lists.
       if (req.query.limit === undefined) {
-        return res.json(await db.getExercises(optionalUserId(req)))
+        return res.json(await db.getExercises(effectiveUserId, { publicOnly, customOnly }))
       }
       const queryLang = typeof req.query.lang === 'string' ? req.query.lang : ''
       const lang = queryLang === 'en' || queryLang === 'zh' || queryLang === 'es' ? queryLang : 'en'
       const querySort = typeof req.query.sort === 'string' ? req.query.sort : ''
       const sort = querySort === 'alpha' || querySort === 'difficulty' ? querySort : 'default'
-      res.json(await db.listExercisesPage(optionalUserId(req), {
+      res.json(await db.listExercisesPage(effectiveUserId, {
         limit: req.query.limit,
         offset: req.query.offset,
         target: req.query.target,
@@ -780,36 +816,51 @@ export function createApp() {
   })
 
   // --- Exercise media (uploaded custom-exercise GIFs) ---
-  // GIF bytes are stored base64 in D1 (exercise_media) and served back through
-  // the public GET /api/media/:id so <img> tags can load them without auth
-  // headers. Ids are unguessable UUIDs — same trust model as pasted URLs.
+  // GIF bytes are stored base64 in PostgreSQL (exercise_media) and served back
+  // through the public GET /api/media/:id so <img> tags can load them without
+  // auth headers. Ids are unguessable UUIDs — same trust model as pasted URLs.
 
-  // Raw bytes must fit a D1 row after base64 inflation (~x4/3); D1 caps rows
-  // at 2,000,000 bytes, so uploads are capped well below that.
+  // Base64 inflation is about 4/3; uploads are capped at 1.4 MB so each stored
+  // row stays small.
   const MAX_GIF_BYTES = 1400000
 
-  app.post('/api/media', requireAuth, express.raw({ type: 'image/*', limit: '4mb' }), async (req, res, next) => {
-    try {
-      const rawBody: unknown = req.body
-      const buf = toBytes(rawBody)
-      if (!buf || buf.length === 0) {
-        return res.status(400).json({ error: 'GIF file body is required (Content-Type image/gif)' })
+  app.post(
+    '/api/media',
+    requireAuth,
+    // Fail before the body is read: a rejected Host must not answer a body
+    // error (400) or store a row whose URL can never be built.
+    (req, res, next) => {
+      // Resolved once here so the stored URL uses the same origin it validated.
+      const origin = configuredApiOrigin()
+      res.locals.mediaOrigin = origin
+      if (hasMediaUrlOrigin(req, origin)) return next()
+      next(new Error('PUBLIC_API_ORIGIN must be configured to serve uploaded media URLs'))
+    },
+    express.raw({ type: 'image/*', limit: '4mb' }),
+    async (req, res, next) => {
+      try {
+        const rawBody: unknown = req.body
+        const buf = toBytes(rawBody)
+        if (!buf || buf.length === 0) {
+          return res.status(400).json({ error: 'GIF file body is required (Content-Type image/gif)' })
+        }
+        if (buf.length > MAX_GIF_BYTES) {
+          return res.status(413).json({ error: 'GIF is too large (max 1.4 MB)' })
+        }
+        // Magic bytes gate: renamed non-GIF uploads are rejected.
+        const magic = String.fromCharCode(...buf.subarray(0, 6))
+        if (magic !== 'GIF87a' && magic !== 'GIF89a') {
+          return res.status(400).json({ error: 'Only GIF files are supported' })
+        }
+        const media = storedRow(await db.createMedia(authedUserId(req), 'image/gif', buf.toString('base64')))
+        // Absolute http(s) URL keeps exercises.gif_url validation/display untouched.
+        const origin = (res.locals.mediaOrigin ?? null) as URL | null
+        res.status(201).json({ id: media.id, url: buildMediaUrl(req, media.id, origin) })
+      } catch (err) {
+        next(err)
       }
-      if (buf.length > MAX_GIF_BYTES) {
-        return res.status(413).json({ error: 'GIF is too large (max 1.4 MB)' })
-      }
-      // Magic bytes gate: renamed non-GIF uploads are rejected.
-      const magic = String.fromCharCode(...buf.subarray(0, 6))
-      if (magic !== 'GIF87a' && magic !== 'GIF89a') {
-        return res.status(400).json({ error: 'Only GIF files are supported' })
-      }
-      const media = storedRow(await db.createMedia(authedUserId(req), 'image/gif', buf.toString('base64')))
-      // Absolute http(s) URL keeps exercises.gif_url validation/display untouched.
-      res.status(201).json({ id: media.id, url: buildMediaUrl(req, media.id) })
-    } catch (err) {
-      next(err)
-    }
-  })
+    },
+  )
 
   app.get('/api/media/:id', async (req, res, next) => {
     try {
@@ -838,7 +889,7 @@ export function createApp() {
   app.get('/api/gif-cover', async (req, res, next) => {
     try {
       const now = Date.now()
-      const ip = String(req.get('cf-connecting-ip') ?? req.ip ?? 'unknown')
+      const ip = String(req.get('cf-connecting-ip') ?? req.ip)
       const recent = (coverRequests.get(ip) ?? []).filter((at) => now - at < COVER_WINDOW_MS)
       if (recent.length >= COVER_LIMIT) {
         return res.status(429).json({ error: 'Too many cover requests' })
@@ -846,8 +897,7 @@ export function createApp() {
       recent.push(now)
       coverRequests.set(ip, recent)
       if (coverRequests.size > 1000) {
-        const oldest = coverRequests.keys().next().value
-        if (oldest !== undefined) coverRequests.delete(oldest)
+        coverRequests.delete(coverRequests.keys().next().value as string)
       }
 
       const rawUrl = String(req.query.url ?? '').trim()
@@ -1306,7 +1356,7 @@ export function createApp() {
       const friendId = typeof friendIdRaw === 'string' ? friendIdRaw : ''
       if (!friendId) return res.status(400).json({ error: 'friendId is required' })
       const match = storedRow(await db.createPkMatch(userId, friendId))
-      broadcastPkChange(match.id)
+      broadcastPkChange(match.id, userId)
       // The invited friend is not in the match room yet: their user room carries
       // the invitation to the Friends list and the header badge.
       broadcastRoom(env, `pk-user:${friendId}`, { type: 'pk-invited', matchId: match.id })
@@ -1373,7 +1423,7 @@ export function createApp() {
         return res.json({ match: null })
       }
       const changed = storedRow(match)
-      broadcastPkChange(changed.id)
+      broadcastPkChange(changed.id, userId)
       res.json({ match: changed })
     } catch (caught) {
       if (sendFeatureError(res, caught)) return
@@ -1396,7 +1446,7 @@ export function createApp() {
         return res.json({ match: null })
       }
       const changed = storedRow(match)
-      broadcastPkChange(changed.id)
+      broadcastPkChange(changed.id, userId)
       res.json({ match: changed })
     } catch (caught) {
       if (sendFeatureError(res, caught)) return
@@ -1406,10 +1456,11 @@ export function createApp() {
 
   app.post('/api/pk/matches/:id/exercises', requireAuth, async (req, res, next) => {
     try {
+      const userId = authedUserId(req)
       const exerciseId = typeof bodyOf(req).exerciseId === 'string' ? String(bodyOf(req).exerciseId) : ''
       if (!exerciseId) return res.status(400).json({ error: 'exerciseId is required' })
-      const match = storedRow(await db.proposePkExercise(authedUserId(req), req.params.id, exerciseId))
-      broadcastPkChange(match.id)
+      const match = storedRow(await db.proposePkExercise(userId, req.params.id, exerciseId))
+      broadcastPkChange(match.id, userId)
       res.json({ match })
     } catch (caught) {
       if (sendFeatureError(res, caught)) return
@@ -1423,10 +1474,11 @@ export function createApp() {
       if (typeof body.approve !== 'boolean') {
         return res.status(400).json({ error: 'approve must be a boolean' })
       }
+      const userId = authedUserId(req)
       const match = storedRow(
-        await db.respondPkExercise(authedUserId(req), req.params.id, req.params.proposalId, body.approve),
+        await db.respondPkExercise(userId, req.params.id, req.params.proposalId, body.approve),
       )
-      broadcastPkChange(match.id)
+      broadcastPkChange(match.id, userId)
       res.json({ match })
     } catch (caught) {
       if (sendFeatureError(res, caught)) return
@@ -1436,8 +1488,9 @@ export function createApp() {
 
   app.post('/api/pk/matches/:id/ready', requireAuth, async (req, res, next) => {
     try {
-      const result = await db.readyPkMatch(authedUserId(req), req.params.id)
-      broadcastPkChange(result.match.id)
+      const userId = authedUserId(req)
+      const result = await db.readyPkMatch(userId, req.params.id)
+      broadcastPkChange(result.match.id, userId)
       res.json(result)
     } catch (caught) {
       if (sendFeatureError(res, caught)) return
@@ -1449,8 +1502,9 @@ export function createApp() {
     try {
       const sessionId = typeof bodyOf(req).sessionId === 'string' ? String(bodyOf(req).sessionId) : ''
       if (!sessionId) return res.status(400).json({ error: 'sessionId is required' })
-      const match = storedRow(await db.finishPkMatch(authedUserId(req), req.params.id, sessionId))
-      broadcastPkChange(match.id)
+      const userId = authedUserId(req)
+      const match = storedRow(await db.finishPkMatch(userId, req.params.id, sessionId))
+      broadcastPkChange(match.id, userId)
       res.json({ match })
     } catch (caught) {
       if (sendFeatureError(res, caught)) return
@@ -1533,9 +1587,9 @@ export function createApp() {
     }
   })
 
-  // GitHub Pages is the only frontend. This Worker serves API routes only, so
-  // opening the workers.dev origin directly gets a clean 404 instead of a
-  // second copy of the app.
+  // The frontend is a separate Cloudflare Worker (Next.js via vinext). This
+  // Worker serves API routes only, so opening the API origin directly gets a
+  // clean 404 instead of a second copy of the app.
   app.use((req, res) => {
     res.status(404).json({ error: 'Not found', path: req.path })
   })

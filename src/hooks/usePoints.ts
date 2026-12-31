@@ -6,7 +6,7 @@ import type { ShowToast, Translate } from "./types"
 // Utils
 import { fetchPoints, redeemShopItem } from "../lib/index"
 
-import type { PointsToday } from "../types/points"
+import type { PointsToday } from "../types/index"
 
 /** Everything the points/shop page reads from the app shell. */
 export type PointsArgs = {

@@ -1,7 +1,5 @@
 // React
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react"
-
-import type { KeyboardEvent as ReactKeyboardEvent } from "react"
+import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 
 // Styles
 import "./RoutineSelect.css"
@@ -26,7 +24,7 @@ type IconProps = { name: keyof typeof ICONS; className?: string }
 
 const Icon = ({ name, className = "" }: IconProps) => (
   <svg
-    className={className || undefined}
+    className={className}
     viewBox="0 0 24 24"
     aria-hidden="true"
     focusable="false"
@@ -55,6 +53,7 @@ type RoutineSelectProps = {
   ariaLabel?: string
   disabled?: boolean
   className?: string
+  showIcons?: boolean
 }
 
 export const RoutineSelect = ({
@@ -64,6 +63,7 @@ export const RoutineSelect = ({
   ariaLabel,
   disabled = false,
   className = "",
+  showIcons = true,
 }: RoutineSelectProps) => {
   const baseId = useId()
   const listId = `${baseId}-list`
@@ -114,9 +114,8 @@ export const RoutineSelect = ({
   // below (the page scrolls inside .app-main, not the window).
   useLayoutEffect(() => {
     if (!open) return
-    const trigger = triggerRef.current
-    const list = listRef.current
-    if (!trigger || !list) return
+    const trigger = triggerRef.current!
+    const list = listRef.current!
     const rect = trigger.getBoundingClientRect()
     let portTop = 0
     let portBottom = window.innerHeight
@@ -237,7 +236,9 @@ export const RoutineSelect = ({
         onClick={() => (open ? closeMenu() : openMenu())}
         onKeyDown={handleTriggerKeyDown}
       >
-        <Icon name={selected?.icon === "rest" ? "rest" : "routine"} className="routine-select-icon" />
+        {showIcons ? (
+          <Icon name={selected?.icon === "rest" ? "rest" : "routine"} className="routine-select-icon" />
+        ) : null}
         <span className="routine-select-value">{triggerText}</span>
         <Icon name="chevron" className="routine-select-chevron" />
       </button>
@@ -273,9 +274,11 @@ export const RoutineSelect = ({
                 onPointerEnter={() => setActiveIndex(index)}
                 onClick={() => choose(option)}
               >
-                <Icon name={option.icon === "rest" ? "rest" : "routine"} className="routine-select-item-icon" />
+                {showIcons ? (
+                  <Icon name={option.icon === "rest" ? "rest" : "routine"} className="routine-select-item-icon" />
+                ) : null}
                 <span className="routine-select-item-label">{option.label}</span>
-                {isSelected ? <Icon name="check" className="routine-select-check" /> : null}
+                {showIcons && isSelected ? <Icon name="check" className="routine-select-check" /> : null}
               </div>
             )
           })}

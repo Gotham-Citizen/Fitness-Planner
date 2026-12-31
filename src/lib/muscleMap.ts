@@ -5,12 +5,10 @@
 import { startOfWeekSundayMs } from "./dates"
 import { resolveNowMs,trailingCutoffMs } from "./timeWindow"
 
-import i18n from "../utils/i18n"
-import { normalizeLang } from "../utils/locale"
+import { i18n, normalizeLang } from "../utils/index";
 
 // Types
-import type { Exercise } from "../types/exercise"
-import type { SessionLike, SetLike } from "../types/workout"
+import type { Exercise, SessionLike, SetLike } from "../types/index"
 
 /** Effective sets per muscle slug. */
 export type MuscleLoad = Record<string, number>

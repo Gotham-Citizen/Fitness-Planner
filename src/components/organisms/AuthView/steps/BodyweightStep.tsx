@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { FloatingField } from "../../../molecules/index"
+import { FloatingField } from "../../../molecules"
 import { optionButton, optionField } from "../authOptionParts"
 import type { FieldErrorAria } from "../authSignupConfig"
 import type { SignupForm } from "../useSignupForm"

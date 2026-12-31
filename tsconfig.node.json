@@ -6,13 +6,12 @@
     "moduleResolution": "bundler",
     "strict": true,
     "noEmit": true,
-    // `vite.config.ts` is the only file in this project and it is TypeScript:
-    // no .js file is included, so `allowJs`/`checkJs` had nothing to act on.
+    // Config files only: vite.config.ts, vitest.config.ts and cloudflare.config.ts.
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "esModuleInterop": true,
     "types": ["node"]
   },
-  "include": ["vite.config.ts"],
+  "include": ["vite.config.ts", "vitest.config.ts", "cloudflare.config.ts"],
   "exclude": ["node_modules", "dist"]
 }

@@ -1,14 +1,12 @@
 // Utils
-import type { AppView, SessionSetter, Setter, ShowError, Translate, ViewSetter } from "../hooks/types"
+import type { AppView, SessionSetter, Setter, ShowError, Translate, ViewSetter } from "../hooks/index"
 
 import type { PlannerTab } from "./useAppUiState"
 import type { StreakSnapshot } from "./useSessionUiState"
 
-import { proposePkExercise, readyPkMatch } from "../lib/index"
+import { keyVariants, proposePkExercise, readyPkMatch } from "../lib/index"
 
-import type { Exercise } from "../types/exercise"
-import type { PkMatch } from "../types/pk"
-import type { Session, WorkoutList } from "../types/workout"
+import type { Exercise, PkMatch, Session, WorkoutList } from "../types/index"
 
 /** The slots a PK session needs to open the normal workout screen. */
 export type PkSessionOpen = {
@@ -26,8 +24,8 @@ export type PkFlowArgs = {
   pkResultReturnView: AppView
   setPkResultReturnView: Setter<AppView>
   setPkSessionId: Setter<string | null>
-  pkPick: { matchId: string } | null
-  setPkPick: Setter<{ matchId: string } | null>
+  pkPick: { matchId: string; addedIds?: string[] } | null
+  setPkPick: Setter<{ matchId: string; addedIds?: string[] } | null>
   startPk: (friendId: string) => Promise<PkMatch | null>
   cancelPk: (matchId: string) => Promise<unknown>
   removePkMatch: (matchId: string) => Promise<unknown>
@@ -88,8 +86,8 @@ export const usePkFlow = ({
   }
   // Choosing a PK's exercises opens the normal planner browser; tapping a
   // card's add button proposes that movement and goes straight back to the PK.
-  const handleOpenPkExercisePicker = (matchId: string) => {
-    setPkPick({ matchId })
+  const handleOpenPkExercisePicker = (matchId: string, addedIds?: string[]) => {
+    setPkPick(addedIds?.length ? { matchId, addedIds } : { matchId })
     setPlannerTab("exercises")
     setSelectedExercise(null)
     setView("planner")
@@ -97,10 +95,28 @@ export const usePkFlow = ({
   const handleSavePkPick = async (exercise: Exercise | null | undefined) => {
     const matchId = pkPick?.matchId
     if (!matchId || !exercise?.id) return
+    // Already proposed or approved in this match: explain it and stay on the
+    // page the user is on (usually the search results).
+    const exerciseKeys = keyVariants(exercise.id).map(String)
+    const alreadyAdded = (pkPick?.addedIds ?? []).some((id) =>
+      keyVariants(id).map(String).some((key) => exerciseKeys.includes(key)),
+    )
+    if (alreadyAdded) {
+      showError(translate("pk.proposeExists"))
+      setSelectedExercise(null)
+      return
+    }
     try {
       await proposePkExercise(matchId, exercise.id)
     } catch (err) {
       console.error(err)
+      if (err?.code === "PK_CONFLICT") {
+        // The exercise is already proposed in this match: explain it and stay
+        // on the planner so the user can pick another movement.
+        showError(translate("pk.proposeExists"))
+        setSelectedExercise(null)
+        return
+      }
       showError(translate("pk.proposeError"))
       return
     }

@@ -1,17 +1,16 @@
 // React
-import { useState } from "react"
+import { type ChangeEvent, type FormEvent, useState } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent, FormEvent } from "react"
 
 // Components
-import { Button, TextInput } from "../../atoms/index"
+import { Button, TextInput } from "../../atoms"
 
 // Utils
 import { isValidEmail } from "../../../utils/index"
 
-import type { FriendContact } from "../../../types/social"
+import type { FriendContact } from "../../../types/index"
 
 // Styles
 import "./AddFriendForm.css"

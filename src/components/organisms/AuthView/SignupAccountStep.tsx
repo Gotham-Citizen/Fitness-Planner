@@ -4,11 +4,11 @@ import { type Dispatch, type SetStateAction } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { FloatingField } from "../../molecules/index"
 import { optionButton, optionField } from "./authOptionParts"
 import type { FieldErrorAria } from "./authSignupConfig"
 import type { SignupForm } from "./useSignupForm"
+// Components
+import { FloatingField } from "../../molecules"
 
 /** The account fields plus the wizard state step 9 reads. */
 export type SignupAccountStepProps = {

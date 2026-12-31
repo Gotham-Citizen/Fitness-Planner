@@ -1,19 +1,9 @@
 // Hooks
-import {
-  useJournalScroll,
-  useSessionData,
-  useSessionMutations,
-  useWeighIns,
-  useWorkoutLists,
-} from "../hooks/index"
-import type { AppView, GoLogin, SessionSetter, Setter, ShowError, Translate } from "../hooks/types"
+import { type AppView, type GoLogin, type SessionSetter, type Setter, type ShowError, type Translate, useJournalScroll, useSessionData, useSessionMutations, useWeighIns, useWorkoutLists } from "../hooks/index";
 
-import type { HierarchyCategory } from "../lib/muscles"
-import type { ViewedTarget } from "../lib/recent"
+import type { HierarchyCategory, ViewedTarget } from "../lib/index"
 
-import type { Exercise } from "../types/exercise"
-import type { User } from "../types/user"
-import type { Session } from "../types/workout"
+import type { Exercise, Session, User } from "../types/index"
 
 /** Everything the workout data hooks read from the shell. */
 export type WorkoutDataArgs = {
@@ -78,6 +68,7 @@ export const useWorkoutData = ({
   // Session writes are serialized here so stale responses cannot overwrite
   // newer edits, and failures block Finish.
   const mutations = useSessionMutations({
+    activeSession,
     setActiveSession,
     showError,
     translate,

@@ -3,14 +3,13 @@ import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
 // Hooks
-import { usePkMatch } from "../../hooks/index"
-import type { ShowError, Translate } from "../../hooks/types"
+import { type ShowError, type Translate, usePkMatch } from "../../hooks/index"
 
-// Components
 import { AuthTemplate, PkResultView } from "../../components/index"
+// Components
 import type { ThrowRequest } from "../useSocialFlow"
 
-import type { User } from "../../types/user"
+import type { User } from "../../types/index"
 
 /** What the shell hands the PK result page. */
 export type PkResultPageProps = {

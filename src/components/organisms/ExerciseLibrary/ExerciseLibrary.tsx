@@ -6,20 +6,20 @@ import { createPortal } from "react-dom"
 import { useTranslation } from "react-i18next"
 
 // Hooks
-import { usePanelDrawer } from "../../../hooks/index"
+import { useDialogFocus, usePanelDrawer } from "../../../hooks/index"
 
-// Components
-import { TabSlide } from "../../atoms/index"
 import { ExerciseLibraryPanels } from "./ExerciseLibraryPanels"
 import { TABS } from "./libraryModel"
 import { buildPartCards, lastTrainedByPart, sortLibraryExercises } from "./libraryParts"
 import type { ExerciseLibraryProps, LibraryTab } from "./libraryTypes"
 import { useForgottenBubble } from "./useForgottenBubble"
 import { useLibraryTabs } from "./useLibraryTabs"
+// Components
+import { TabSlide } from "../../atoms"
+
+import { applyCssStyle, normalizeLang } from "../../../utils/index"
 
 // Utils
-import { normalizeLang } from "../../../utils/locale"
-
 // Styles
 import "./ExerciseLibrary.css"
 
@@ -85,6 +85,7 @@ export const ExerciseLibrary = ({
     libraryOpen,
     drawerOpen,
   })
+  useDialogFocus(panelRef, { enabled: isSmall && drawerOpen })
 
   // Part card: hand the scope to the main page and close the drawer;
   // clicking the active part again clears the selection.
@@ -243,7 +244,7 @@ export const ExerciseLibrary = ({
         ? createPortal(
             <span
               className="part-card-bubble part-card-bubble--portal"
-              style={bubblePos}
+              ref={(el) => applyCssStyle(el, bubblePos)}
               aria-hidden="true"
             >
               {bubbleText}

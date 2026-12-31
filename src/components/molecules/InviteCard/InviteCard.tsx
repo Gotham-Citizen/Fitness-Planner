@@ -5,16 +5,34 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button, Card } from "../../atoms/index"
+import { Button, Card } from "../../atoms"
 
 // Styles
 import "./InviteCard.css"
 
 const buildInviteUrl = (code: string) => {
-  const origin = typeof window === "undefined" ? "http://localhost" : window.location.origin
-  const url = new URL(import.meta.env.BASE_URL || "/", origin)
+  const url = new URL(import.meta.env.BASE_URL, window.location.origin)
   url.searchParams.set("friendCode", code)
   return url.toString()
+}
+
+// The Clipboard API only works in a secure context (https or localhost), so a
+// plain-http page falls back to the old textarea copy instead of failing.
+const copyText = async (text: string) => {
+  if (navigator.clipboard?.writeText) {
+    await navigator.clipboard.writeText(text)
+    return
+  }
+  const area = document.createElement("textarea")
+  area.value = text
+  area.setAttribute("readonly", "")
+  area.style.position = "fixed"
+  area.style.opacity = "0"
+  document.body.appendChild(area)
+  area.select()
+  const ok = document.execCommand("copy")
+  document.body.removeChild(area)
+  if (!ok) throw new Error("copy failed")
 }
 
 /**
@@ -47,9 +65,8 @@ export const InviteCard = ({ code }: InviteCardProps) => {
   }, [code])
 
   const copyCode = async () => {
-    if (!code || !navigator.clipboard?.writeText) return
     try {
-      await navigator.clipboard.writeText(code)
+      await copyText(code ?? "")
       setCopied(true)
     } catch {
       setCopied(false)
@@ -66,7 +83,9 @@ export const InviteCard = ({ code }: InviteCardProps) => {
           : <span className="invite-qr-placeholder" aria-hidden="true">QR</span>}
       </div>
       <code className="invite-code">{code || "—"}</code>
-      <Button variant="secondary" onClick={copyCode} disabled={!code}>
+      {/* aria-live: the label swaps to "Copied", and screen readers only hear
+          that change inside a live region. */}
+      <Button variant="secondary" onClick={copyCode} disabled={!code} aria-live="polite">
         {copied ? t("friends.copied") : t("friends.copyCode")}
       </Button>
     </Card>

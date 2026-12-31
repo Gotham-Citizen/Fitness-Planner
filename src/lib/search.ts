@@ -76,7 +76,6 @@ export const approximateScore = (query: unknown, text: unknown): number | null =
 
   const queryTokens = normalizedQuery.split(" ").filter(Boolean)
   const textTokens = normalizedText.split(" ").filter(Boolean)
-  if (!textTokens.length) return null
 
   const scores = queryTokens.map((queryToken) => {
     let best = 0

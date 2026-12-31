@@ -4,14 +4,12 @@
 // S = { sessions, exercises, bodyweightKg, gender }
 
 import { isBodyweightExercise } from "./muscleMap"
-import { DEFAULT_FORMULA,estimate1RM, FORMULAS, loadAtReps } from "./onerm"
-import type { BalanceRole, BalanceTemplate } from "./structuralBalanceTemplates"
-import { BALANCE_STATUSES, BORDERLINE_BAND_PCT, EVALUATION_MODES } from "./structuralBalanceTemplates"
+import { DEFAULT_FORMULA, FORMULAS, loadAtReps } from "./onerm"
+import { BALANCE_STATUSES, type BalanceRole, type BalanceTemplate, BORDERLINE_BAND_PCT, EVALUATION_MODES } from "./structuralBalanceTemplates";
 import { LBS_TO_KG } from "./units"
 
 // Types
-import type { Exercise } from "../types/exercise"
-import type { SessionLike, SetLike } from "../types/workout"
+import type { Exercise, SessionLike, SetLike } from "../types/index"
 
 /** The best completed set found for one role. */
 export type BestReading = {
@@ -54,7 +52,7 @@ type ComputeBalanceArgs = {
 }
 
 const kgOf = (n: number | string | null | undefined, unit?: string | null): number =>
-  Number(n) * (/^lb/i.test(String(unit || "")) ? LBS_TO_KG : 1)
+  Number(n) * (/^lb/i.test(String(unit)) ? LBS_TO_KG : 1)
 
 const byExercise = (exercises: Exercise[] | null | undefined): Map<Exercise["id"], Exercise> =>
   new Map((exercises || []).map((ex) => [ex.id, ex]))
@@ -76,8 +74,7 @@ const setLoadKg = (
   return body !== null && body > 0 ? body + logged : null
 }
 
-const unrounded1RM = (loadKg: number, reps: number): number | null => {
-  if (estimate1RM(loadKg, reps) === null) return null
+const unrounded1RM = (loadKg: number, reps: number): number => {
   const w = Number(loadKg)
   const r = Number(reps)
   if (r === 1) return w
@@ -105,9 +102,8 @@ export const resolveCurrent = (
         if (!(r >= 1)) continue
         const loadKg = setLoadKg(session, ex || ({ id: exId } as Exercise), set, bodyweightKg)
         if (loadKg === null || !(loadKg > 0)) continue
-        const kg = targetReps > 1 ? loadAtReps(loadKg, r, targetReps) : unrounded1RM(loadKg, r)
-        if (kg === null) continue
-        const previous = best ? (targetReps > 1 ? best.repsKg : best.estKg) ?? 0 : 0
+        const kg = targetReps > 1 ? loadAtReps(loadKg, r, targetReps)! : unrounded1RM(loadKg, r)
+        const previous = best ? (targetReps > 1 ? best.repsKg! : best.estKg!) : 0
         if (!best || kg > previous) {
           best = targetReps > 1
             ? { repsKg: kg, w: Number(set?.weight) || 0, r, d: session.completedAt, exId }

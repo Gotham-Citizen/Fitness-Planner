@@ -5,8 +5,7 @@ import type { BalanceMode } from "./balanceModel"
  * Per-muscle display strings for the active mode: readiness/strength
  * percentages, level badges and the row's detail line.
  */
-import type { MuscleLevels, MuscleLoad } from "../../../lib/muscleMap"
-import { fatigueStateFor, fatigueStateOf } from "../../../lib/recovery"
+import { fatigueStateFor, fatigueStateOf, type MuscleLevels, type MuscleLoad } from "../../../lib/index"
 
 /** What the formatters read from the page. */
 export type BalanceFormattersArgs = {
@@ -51,7 +50,6 @@ export const createBalanceFormatters = ({
   }
 
   const strengthBandFor = (slug: string): string => {
-    if (!strengthTrained[slug]) return t("balance.notTrained")
     const p = strengthPercentFor(slug)
     if (p >= 90) return t("balance.strong")
     if (p >= 75) return t("balance.developing")

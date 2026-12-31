@@ -7,10 +7,9 @@ import type { RestTimerApi, UseWorkoutSessionArgs } from "./sessionTypes"
 import { useSetDrafts } from "./useSetDrafts"
 
 // Utils
-import { normalizeEffortScale } from "../../../lib/effort"
+import { normalizeEffortScale } from "../../../lib/index"
 
-import type { Exercise } from "../../../types/exercise"
-import type { WorkoutSet } from "../../../types/workout"
+import type { Exercise, WorkoutSet } from "../../../types/index"
 
 /** The movement a running rest timer belongs to, captured when it starts. */
 type RestOwner = {
@@ -130,9 +129,15 @@ export const useWorkoutSession = ({
   const handleAddSet = useCallback(
     async (exerciseId: string) => {
       const existing = setsByExercise[exerciseId] || []
-      const updated = await onLogSet(session.id, exerciseId, existing.length + 1, null, null, defaultWeightUnit, null, userScale)
-      if (!updated) return
+      // Open the new set before the write lands, so the button flips at once.
       setOpenEx((prev) => ({ ...prev, [exerciseId]: true }))
+      const updated = await onLogSet(session.id, exerciseId, existing.length + 1, null, null, defaultWeightUnit, null, userScale)
+      if (updated) return
+      setOpenEx((prev) => {
+        const next = { ...prev }
+        delete next[exerciseId]
+        return next
+      })
     },
     [defaultWeightUnit, onLogSet, setsByExercise, session.id, userScale],
   )
@@ -147,9 +152,14 @@ export const useWorkoutSession = ({
       }
       const reps = repsFor(last)
       if (last.id in repDrafts) commitReps(last.id)
-      const updated = await onLogSet(session.id, exerciseId, existing.length + 1, reps, last.weight ?? null, last.weight_unit || "kg", last.rir ?? null, userScale)
-      if (!updated) return
       setOpenEx((prev) => ({ ...prev, [exerciseId]: true }))
+      const updated = await onLogSet(session.id, exerciseId, existing.length + 1, reps, last.weight ?? null, last.weight_unit || "kg", last.rir ?? null, userScale)
+      if (updated) return
+      setOpenEx((prev) => {
+        const next = { ...prev }
+        delete next[exerciseId]
+        return next
+      })
     },
     [commitReps, handleAddSet, onLogSet, repDrafts, repsFor, setsByExercise, session.id, userScale],
   )

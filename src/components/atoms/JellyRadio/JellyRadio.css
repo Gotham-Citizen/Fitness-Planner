@@ -8,10 +8,10 @@
   --jr-active: var(--accent);
   --jr-text: var(--text);
   --jr-active-text: var(--on-accent);
-  --jr-gap: 8px;
+  --jr-gap: var(--space-2);
   --jr-radius: 18px;
   --jr-h: 36px;
-  --jr-font: 13px;
+  --jr-font: var(--font-size-label);
   --jr-px: 16px;
   --jr-pad-x: 16px;
   --jr-pad-y: 6px;
@@ -76,7 +76,7 @@
   background: var(--jr-chip);
   color: var(--jr-text);
   font-size: var(--jr-font);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-none);
   white-space: nowrap;
   transition:

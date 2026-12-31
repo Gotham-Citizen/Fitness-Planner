@@ -1,4 +1,4 @@
-import type { ThrowType } from "../lib/throwItems"
+import type { ThrowType } from "../lib/index"
 
 export type { ThrowType } from "../lib/throwItems"
 
