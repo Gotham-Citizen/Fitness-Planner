@@ -6,14 +6,17 @@
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
+	"routes": [
+		{ "pattern": "fitness-planner.fit/api/*", "zone_name": "fitness-planner.fit" }
+	],
 	// Frontend origins allowed to call the API: the Cloudflare frontend Worker
 	// (Next.js via vinext on workers.dev) and the custom domain. Cross-site
 	// fetch needs an exact allowlist and a None cookie so the HttpOnly session
 	// is replayed.
 	"vars": {
 		"CORS_ORIGIN": "https://fitness-planner-web.myenglishnameisbennie.workers.dev,https://fitness-planner.fit",
-		"SESSION_SAME_SITE": "None",
-		"PUBLIC_API_ORIGIN": "https://fitness-planner.myenglishnameisbennie.workers.dev"
+		"SESSION_SAME_SITE": "Lax",
+		"PUBLIC_API_ORIGIN": "https://fitness-planner.fit"
 	},
 	// Neon PostgreSQL through Hyperdrive. This config uses the production
 	// branch's direct (unpooled) connection string; Hyperdrive does the pooling
