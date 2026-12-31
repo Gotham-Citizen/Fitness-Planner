@@ -2,7 +2,7 @@
 import { ScrollArea } from "../components/index"
 
 // Bare shell shown until the auth bootstrap answers, so the document keeps the
-// app's background and its skip-link target exists on first paint.
+// app's background and the main landmark exists on first paint.
 export const LoadingScreen = ({ label }: { label: string }) => (
   <ScrollArea id="main-content">
     <section className="loading">

@@ -10,12 +10,12 @@ import {
   createWorkoutListWithExercises,
   deleteWorkoutList,
   fetchWorkoutLists,
+  presetName,
   renameWorkoutList,
 } from "../lib/index"
 import { normalizeLang } from "../utils/index"
 
-import type { Exercise } from "../types/exercise"
-import type { WorkoutList } from "../types/workout"
+import type { Exercise, WorkoutList } from "../types/index"
 
 /** The little a conflict response needs to know about an existing list. */
 export type ExistingList = { id: string; name: string }
@@ -123,8 +123,7 @@ export const useWorkoutLists = ({
     if (!trimmed) return { status: "empty" }
     const clientExisting = findListByNameInsensitive(trimmed)
     if (clientExisting) {
-      const conflict = resolveCreateConflict(trimmed, null)
-      if (conflict) return conflict
+      return resolveCreateConflict(trimmed, null) as CreateConflict
     }
     try {
       const list = await createWorkoutList(trimmed)
@@ -151,8 +150,7 @@ export const useWorkoutLists = ({
     const clientExisting = findListByNameInsensitive(trimmed)
     if (clientExisting) {
       // Save flow: exact duplicates auto-add silently (no toast, no question).
-      const conflict = resolveCreateConflict(trimmed, null, { silentExact: true })
-      if (conflict) return conflict
+      return resolveCreateConflict(trimmed, null, { silentExact: true }) as CreateConflict
     }
     try {
       const list = await createWorkoutList(trimmed, saveTarget?.id)
@@ -184,6 +182,16 @@ export const useWorkoutLists = ({
         lang: normalizeLang(language),
       })
       if (!name || seeded.length === 0) return null
+      // Toggle: tapping an added program removes the list it created.
+      const presetNames = new Set(["en", "zh", "es"].map((locale) => presetName(preset, locale).trim().toLowerCase()))
+      const existing = workoutLists.find((l) => presetNames.has(String(l.name).trim().toLowerCase()))
+      if (existing) {
+        await deleteWorkoutList(existing.id)
+        setWorkoutLists((prev) => prev.filter((l) => l.id !== existing.id))
+        setEditingListId((prev) => (prev === existing.id ? null : prev))
+        setJournalFilterListId((prev) => (prev === existing.id ? "all" : prev))
+        return existing
+      }
       const list = await createWorkoutListWithExercises(name, seeded)
       setWorkoutLists((prev) => [list, ...prev])
       return list

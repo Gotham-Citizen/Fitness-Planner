@@ -1,9 +1,8 @@
 import { useState } from "react"
 
-import type { AppView } from "../hooks/types"
+import type { AppView } from "../hooks/index"
 
-import type { Exercise } from "../types/exercise"
-import type { Session, WorkoutList } from "../types/workout"
+import type { Exercise, Session, WorkoutList } from "../types/index"
 
 /** Weeks trained and total workout days, as the streak card reads them. */
 export type StreakSnapshot = { weeks: number; totalDays: number }

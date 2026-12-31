@@ -1,14 +1,12 @@
 // React
-import { useState } from "react"
+import { type ReactNode, useState } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { ReactNode } from "react"
 
+import { EXPERIENCE_OPTIONS, LOOP_MAX, LOOP_MIN, type LoopPreviewCell, type QuestionnaireDraft, SCHEDULE_MODES } from "./questionnaireConfig";
 // Components
-import { NumberWheelSheet } from "../../molecules/index"
-import type { LoopPreviewCell, QuestionnaireDraft } from "./questionnaireConfig"
-import { EXPERIENCE_OPTIONS, LOOP_MAX, LOOP_MIN, SCHEDULE_MODES } from "./questionnaireConfig"
+import { NumberWheelSheet } from "../../molecules"
 
 // Utils
 import {

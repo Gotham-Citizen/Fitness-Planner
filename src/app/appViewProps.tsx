@@ -1,8 +1,5 @@
 // Components
-import type { ShowError, Translate } from "../hooks/types"
-import type { useAccountActions } from "../hooks/useAccountActions"
-import type { MemeReaction } from "../hooks/useMemeQueue"
-import type { usePoints } from "../hooks/usePoints"
+import type { MemeReaction, ShowError, Translate } from "../hooks/index"
 
 import { ExerciseLibrary, PickBanner } from "../components/index"
 import type { useAppNavigation } from "./useAppNavigation"
@@ -17,9 +14,9 @@ import type { useSocialData } from "./useSocialData"
 import type { useSocialFlow } from "./useSocialFlow"
 import type { useSocialState } from "./useSocialState"
 import type { useWorkoutData } from "./useWorkoutData"
+import type { useAccountActions, usePoints } from "../hooks"
 
-import type { User } from "../types/user"
-import type { Session, WorkoutList } from "../types/workout"
+import type { Session, User, WorkoutList } from "../types/index"
 
 /** The shell state and callbacks the view list is built from. */
 export type BuildAppViewPropsArgs = {
@@ -202,6 +199,7 @@ export const buildAppViewProps = ({
     handleOpenPkHistory: pkFlow.handleOpenPkHistory,
     handleDeletePkMatch: pkFlow.handleDeletePkMatch,
     handleOpenPkExercisePicker: pkFlow.handleOpenPkExercisePicker,
+    handleSavePkPick: pkFlow.handleSavePkPick,
     handleBackFromPkHistory: pkFlow.handleBackFromPkHistory,
     handleOpenPkResultFromHistory: pkFlow.handleOpenPkResultFromHistory,
     handleBackFromPk: pkFlow.handleBackFromPk,
@@ -210,6 +208,7 @@ export const buildAppViewProps = ({
     handleOpenPkResult: pkFlow.handleOpenPkResult,
     handleDonePkResult: pkFlow.handleDonePkResult,
     pkPick: Boolean(pkPick),
+    pkPickAddedIds: pkPick?.addedIds ?? null,
     handleThrowTo,
     invalidFinishIds,
     handleLogSet,

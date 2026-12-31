@@ -4,11 +4,10 @@ import { useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-import type { LoopPreviewCell, QuestionnaireAnswers, QuestionnaireDraft } from "./questionnaireConfig"
-import { LOOP_MAX, LOOP_MIN, STEP_COUNT } from "./questionnaireConfig"
+import { LOOP_MAX, LOOP_MIN, type LoopPreviewCell, type QuestionnaireAnswers, type QuestionnaireDraft, STEP_COUNT } from "./questionnaireConfig";
 
 // Utils
-import { isValidBodyweight } from "../../../lib/bodyweight"
+import { isValidBodyweight } from "../../../lib/index"
 
 // Answers state for the training-goals survey retake.
 /** What the wizard needs from the account page. */
@@ -35,8 +34,8 @@ export const useQuestionnaireWizard = ({ initialAnswers, onSave }: UseQuestionna
     focus: initialAnswers?.focus?.length ? initialAnswers.focus : ["full-body"],
     scheduleMode: initialAnswers?.scheduleMode === "rotation" ? "rotation" : "fixed",
     daysPerWeek: numberOf(initialAnswers?.daysPerWeek, null),
-    workoutDays: numberOf(initialAnswers?.workoutDays, 2) ?? 2,
-    restDays: numberOf(initialAnswers?.restDays, 1) ?? 1,
+    workoutDays: numberOf(initialAnswers?.workoutDays, 2)!,
+    restDays: numberOf(initialAnswers?.restDays, 1)!,
     equipment: initialAnswers?.equipment || null,
     sessionMinutes: numberOf(initialAnswers?.sessionMinutes, null),
     bodyweight: initialAnswers?.bodyweight != null ? String(initialAnswers.bodyweight) : "",

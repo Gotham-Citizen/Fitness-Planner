@@ -10,8 +10,7 @@ import type { ExerciseNames } from "./muscles"
 import { LBS_TO_KG } from "./units"
 
 // Types
-import type { Exercise } from "../types/exercise"
-import type { SessionLike, SetLike } from "../types/workout"
+import type { Exercise, SessionLike, SetLike } from "../types/index"
 
 type RankExercise = ExerciseNames & { equipment?: string | null; category?: string | null }
 
@@ -128,19 +127,20 @@ export const rankForWeight = (
   const table = matchTableForExercise(exercise, gender)
   const resolvedGender = isMaleGender(gender) ? "male" : "female"
   const t = table.thresholds
-  if (kg < t[0]) {
-    return { tier: RANKS[0], tierIndex: 0, tableKey: table.key, tableLabel: table.label, gender: resolvedGender, min: 0, nextAt: t[0], progress: Math.max(0, Math.min(1, kg / t[0])) }
-  }
+  let tierIndex = 0
   for (let i = t.length - 1; i >= 0; i--) {
     if (kg >= t[i]) {
-      const tierIndex = i + 1
-      const nextAt = tierIndex < RANKS.length - 1 ? t[i + 1] ?? null : null
-      const min = t[i]
-      const progress = nextAt === null ? 1 : Math.max(0, Math.min(1, (kg - min) / (nextAt - min)))
-      return { tier: RANKS[tierIndex], tierIndex, tableKey: table.key, tableLabel: table.label, gender: resolvedGender, min, nextAt, progress }
+      tierIndex = i + 1
+      break
     }
   }
-  return { tier: RANKS[0], tierIndex: 0, tableKey: table.key, gender: resolvedGender, nextAt: t[0], progress: 0 }
+  if (tierIndex === 0) {
+    return { tier: RANKS[0], tierIndex: 0, tableKey: table.key, tableLabel: table.label, gender: resolvedGender, min: 0, nextAt: t[0], progress: Math.max(0, Math.min(1, kg / t[0])) }
+  }
+  const min = t[tierIndex - 1]
+  const nextAt = tierIndex < RANKS.length - 1 ? t[tierIndex] : null
+  const progress = nextAt === null ? 1 : Math.max(0, Math.min(1, (kg - min) / (nextAt - min)))
+  return { tier: RANKS[tierIndex], tierIndex, tableKey: table.key, tableLabel: table.label, gender: resolvedGender, min, nextAt, progress }
 }
 
 // Highest rank tier gained by any exercise in a finished session. Only counts

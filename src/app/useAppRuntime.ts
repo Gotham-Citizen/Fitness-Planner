@@ -1,6 +1,5 @@
 // Hooks
-import { useAccountActions } from "../hooks/index"
-import type { AppView, Setter, ShowError, ShowToast, Translate } from "../hooks/types"
+import { type AppView, type Setter, type ShowError, type ShowToast, type Translate, useAccountActions } from "../hooks/index";
 
 // Modules
 import { useAppNavigation } from "./useAppNavigation"
@@ -15,7 +14,7 @@ import { useWorkoutData } from "./useWorkoutData"
 import { logout } from "../lib/index"
 import { clearStoredLanguage } from "../utils/index"
 
-import type { User } from "../types/user"
+import type { User } from "../types/index"
 
 /** The session-level state and callbacks the runtime is built from. */
 export type AppRuntimeArgs = {
@@ -79,7 +78,9 @@ export const useAppRuntime = ({
   })
 
   const goLogin = (tab: AppView | null = null) => {
-    setAuthMode("login")
+    // Already on the auth gate: keep the current form (and any signup progress)
+    // instead of resetting it to the login page.
+    if (view !== "auth") setAuthMode("login")
     catalog.setSelectedExercise(null)
     setAuthGateTab(tab)
     setView("auth")

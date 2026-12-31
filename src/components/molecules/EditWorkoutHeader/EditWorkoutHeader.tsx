@@ -4,15 +4,14 @@ import { useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Styles
-import type { RenameOptions, RenameResult } from "../RenameDialog/RenameDialog"
 // Components
-import { RenameDialog } from "../RenameDialog/RenameDialog"
-
-import type { WorkoutList } from "../../../types/workout"
+import type { WorkoutList } from "../../../types/index"
 
 // Styles
 import "./EditWorkoutHeader.css"
+
+// Styles
+import { RenameDialog, type RenameOptions, type RenameResult } from ".."
 
 /** What the plan editor's header receives. */
 export type EditWorkoutHeaderProps = {

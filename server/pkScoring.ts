@@ -2,11 +2,12 @@
 // sessions; the client never sends scores. Shared rank tables live in src/lib
 // (pure data helpers, no React) so benchmarks stay in sync with the UI.
 
-import { lookupExercise, buildExerciseMeta } from '../src/lib/exerciseIds.js'
-import { matchTableForExercise, weightToKg } from '../src/lib/ranks.js'
+import { lookupExercise, buildExerciseMeta } from '../src/lib/exerciseIds'
+import { matchTableForExercise, weightToKg } from '../src/lib/ranks'
+import { clamp } from '../src/utils/math'
 
-// Loosely typed rows: D1 returns snake_case columns, some legacy paths read the
-// camelCase aliases, and ids have historically been string or number.
+// Loosely typed rows: queries return snake_case columns, some legacy paths read
+// the camelCase aliases, and ids have historically been string or number.
 interface PkSet {
   exercise_id?: string | number | null
   exerciseId?: string | number | null
@@ -99,7 +100,6 @@ interface ScoreSideInput {
   exercisesById: Map<string | number, PkExercise>
 }
 
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value))
 
 const numeric = (value: unknown): number => {
   const n = Number(value)
@@ -201,11 +201,15 @@ export const scorePkMatch = ({ participants = [], sessions = {}, exercises = [] 
   if (first && second) {
     const firstKey = String(first)
     const secondKey = String(second)
+    // Compare duration in whole seconds, matching what the result screen shows.
+    // Millisecond differences must never decide a match the user sees as tied.
+    const firstSeconds = Math.floor(breakdown[firstKey].durationMs / 1000)
+    const secondSeconds = Math.floor(breakdown[secondKey].durationMs / 1000)
     if (scores[firstKey] !== scores[secondKey]) {
       winnerId = scores[firstKey] > scores[secondKey] ? first : second
       tieBreak = 'score'
-    } else if (breakdown[firstKey].durationMs !== breakdown[secondKey].durationMs) {
-      winnerId = breakdown[firstKey].durationMs < breakdown[secondKey].durationMs ? first : second
+    } else if (firstSeconds !== secondSeconds) {
+      winnerId = firstSeconds < secondSeconds ? first : second
       tieBreak = 'duration'
     } else if (normalizedVolumes[firstKey] !== normalizedVolumes[secondKey]) {
       winnerId = normalizedVolumes[firstKey] > normalizedVolumes[secondKey] ? first : second

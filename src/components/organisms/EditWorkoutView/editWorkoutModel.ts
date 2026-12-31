@@ -1,6 +1,6 @@
-import type { WorkoutExerciseSettings } from "../../../hooks/useListExercises"
+import type { WorkoutExerciseSettings } from "../../../hooks/index"
 
-import type { WorkoutListExercise } from "../../../types/workout"
+import type { WorkoutListExercise } from "../../../types/index"
 
 export const EMPTY: never[] = []
 export const NO_PROPS = {}

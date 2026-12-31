@@ -1,10 +1,9 @@
 // Types
 import type { RefObject } from "react"
 
-import type { HierarchyCategory } from "../../../lib/muscles"
-import type { RecentRow } from "../../../lib/recent"
+import type { HierarchyCategory, RecentRow } from "../../../lib/index"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 /** The three browser tabs of the library drawer. */
 export type LibraryTab = "parts" | "equipment" | "recent"

@@ -1,8 +1,11 @@
 import type { AppViewProps } from "../../appViewProps"
-// Components
-import { PkHistoryPage } from "../../PkHistoryPage/PkHistoryPage"
-import { PkPage } from "../../PkPage/PkPage"
-import { PkResultPage } from "../../PkResultPage/PkResultPage"
+import {
+  PkHistoryPage,
+  PkPage,
+  PkResultPage,
+} from "../lazyPages"
+
+
 
 export const pkRenderers = {
   "pk-history": (p: AppViewProps) => (

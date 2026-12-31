@@ -2,12 +2,12 @@ import { useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { Button, SegmentedToggle } from "../../atoms/index"
-import { SoundPickerSheet } from "../../molecules/index"
+import { Button, SegmentedToggle } from "../../atoms"
+import { SoundPickerSheet } from "../../molecules"
 
-import { normalizeTimerSound, playTimerSound, resolveAlertSound, vibrateTimerAlert } from "../../../lib/timerAlert"
+import { normalizeTimerSound, playTimerSound, resolveAlertSound, vibrateTimerAlert } from "../../../lib/index"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 /** The profile patch the timer controls write. */
 type TimerProfilePatch = {
@@ -117,7 +117,7 @@ export const TimerAlertsView = ({ user, onUpdateProfile, onBack }: TimerAlertsVi
           >
             <span className="account-label">{t("timer.sound")}</span>
             <span className="account-value">{soundLabel(currentSound)}</span>
-            <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+            <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
           </button>
         </div>
         <ToggleRow

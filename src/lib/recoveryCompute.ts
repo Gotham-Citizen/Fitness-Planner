@@ -4,8 +4,7 @@ import { BODYWEIGHT_REF_KG, FATIGUE_REF_VOLUME, RECOVERY_HOURS } from "./recover
 import { LBS_TO_KG } from "./units"
 
 // Types
-import type { Exercise } from "../types/exercise"
-import type { SessionLike, SetLike } from "../types/workout"
+import type { Exercise, SessionLike, SetLike } from "../types/index"
 
 // A typical solid session lands around this total stimulus; scales the 0-100% bar.
 const FATIGUE_SCALE = 3000
@@ -36,10 +35,6 @@ const weightKg = (set: SetLike | null | undefined): number => {
 const repsOf = (set: SetLike | null | undefined): number => {
   const raw = typeof set?.reps === "number" ? set.reps : parseInt(String(set?.reps ?? ""), 10)
   return Number.isFinite(raw) && raw > 0 ? raw : 1
-}
-
-const sessionTime = (session: SessionLike | null | undefined): string | null => {
-  return session?.completedAt || session?.startedAt || null
 }
 
 const stateFor = (percent: number): string => {
@@ -98,8 +93,8 @@ export const computeRecovery = ({
 
   for (const session of allSessions || []) {
     if (!session || !session.completedAt) continue
-    const at = sessionTime(session)
-    const atMs = at ? new Date(at).getTime() : NaN
+    const at = session.completedAt
+    const atMs = new Date(at).getTime()
     if (!Number.isFinite(atMs) || atMs > nowMs) continue
     const elapsed = nowMs - atMs
     if (elapsed >= windowMs) continue
@@ -187,7 +182,6 @@ export const session1RMs = (
     const load = loadKgFor(ex, set, session, bodyweightKg)
     if (!(load > 0)) continue
     const est = epley1RM(load, reps)
-    if (!id) continue
     const previous = best.get(id)
     if (previous === undefined || est > previous) best.set(id, est)
   }
@@ -216,7 +210,7 @@ export const sessionTonnages = (
     if (!(tonnage > 0)) tonnage = FATIGUE_REF_VOLUME / 3 / 10
     const weights = musclesOf(ex)
     for (const [slug, w] of Object.entries(weights) as [string, number][]) {
-      if (slug in sums) (sums as Record<string, number>)[slug] += tonnage * w
+      (sums as Record<string, number>)[slug] += tonnage * w
     }
   }
   return sums

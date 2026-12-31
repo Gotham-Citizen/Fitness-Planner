@@ -1,6 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react"
-
-import type { ReactNode } from "react"
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 
 import "./TabSlide.css"
 
@@ -66,7 +64,7 @@ export const TabSlide = ({ activeKey, activeIndex, children, className = "" }: T
       setLayers((ls) =>
         ls
           .filter((l) => l.state !== "exit")
-          .map((l) => (l.state === "enter" ? { ...l, state: "idle" } : l)),
+          .map((l) => ({ ...l, state: "idle" as const })),
       )
     }, SLIDE_MS)
 

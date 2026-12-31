@@ -23,6 +23,7 @@
   position: absolute;
   inset: 0;
   background-color: var(--scrim);
+  opacity: 0;
   pointer-events: none;
   will-change: opacity;
 }
@@ -62,9 +63,8 @@
    the same 8px gap before the picker's content. */
 .rir-sheet-title {
   color: var(--text-strong);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: var(--font-size-sheet);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-sheet);
   text-align: left;
   margin: 0 0 var(--space-2);
@@ -72,14 +72,14 @@
 
 .rir-sheet-subtitle {
   color: var(--text-muted);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-normal);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-body);
   margin: 0 0 var(--space-3);
 }
 
 .rir-sheet .muted { color: var(--text-muted); }
 
-.rir-sheet .small { font-size: var(--font-size-small); line-height: var(--line-height-normal); }
+.rir-sheet .small { font-size: var(--font-size-label); line-height: var(--line-height-body); }
 
 .rir-sheet .list { list-style: none; margin: 0; padding: 0; }
 
@@ -92,7 +92,7 @@
   width: 100%;
   text-align: left;
   background: var(--bg-hover);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 12px;
   padding: var(--padding-sm);
   color: var(--text);
@@ -121,7 +121,7 @@
   height: 36px;
   border-radius: 50%;
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   color: var(--bc, var(--accent));
   border: 1.5px solid var(--bc, var(--accent));
   background: color-mix(in srgb, var(--bc, var(--accent)) 14%, var(--bg-elev));
@@ -135,9 +135,10 @@
 .rir-sheet .grow { flex: 1; min-width: 0; }
 
 .rir-sheet .tt {
+  display: block;
   color: var(--text-strong);
   font-size: var(--font-size-ui);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-ui);
 }
 
@@ -157,7 +158,7 @@
 
 .rir-sheet .effpick-free { cursor: default; }
 
-.rir-sheet .effpick-free:hover { border-color: var(--border); }
+.rir-sheet .effpick-free:hover { border-color: var(--border-strong); }
 
 .rir-sheet .stp.effcell-stp {
   flex: none;
@@ -165,7 +166,7 @@
   align-items: center;
   gap: var(--space-1);
   background: var(--bg-elev);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: 8px;
   padding: var(--space-1);
 }
@@ -203,12 +204,10 @@
   border: 0;
   color: var(--text-strong);
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   text-align: center;
   padding: var(--space-1) var(--space-1);
 }
-
-.rir-sheet .effcell-stp .num:focus { outline: none; }
 
 .rir-sheet .effcell-stp .num::placeholder { color: var(--text-muted); }
 

@@ -57,8 +57,3 @@ export const cloneForPreview = (node: Element): Element => {
   return clone
 }
 
-export const prefersReducedMotion = () => (
-  typeof window !== "undefined"
-  && typeof window.matchMedia === "function"
-  && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-)

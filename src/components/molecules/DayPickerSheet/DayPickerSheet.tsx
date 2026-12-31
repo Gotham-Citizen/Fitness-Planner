@@ -1,14 +1,14 @@
 // React
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom"
 
-import type { KeyboardEvent as ReactKeyboardEvent } from "react"
-
 // Hooks
-import { useEscapeToClose } from "../../../hooks/index"
+import { useDialogFocus, useEscapeToClose } from "../../../hooks/index"
 
 // Utils
-import { weekdayName } from "../../../lib/schedule"
+import { weekdayName } from "../../../lib/index"
+import { applyCssStyle } from "../../../utils/index"
+import { clamp } from "../../../utils/math"
 
 // Styles
 import "../../../styles/wheel-sheet.css"
@@ -27,7 +27,6 @@ const SHEET_CHROME = 76
 const COPIES = 5
 const MIDDLE_COPY = Math.floor(COPIES / 2)
 
-const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n))
 const mod = (n: number, m: number) => ((n % m) + m) % m
 
 /**
@@ -74,8 +73,10 @@ export const DayPickerSheet = ({
   // list visible (7 rows) option 0 is on screen from the start.
   const [rows, setRows] = useState(DEFAULT_ROWS)
   const listRef = useRef<HTMLUListElement | null>(null)
+  const sheetRef = useRef<HTMLDivElement | null>(null)
 
   useEscapeToClose(onClose)
+  useDialogFocus(sheetRef)
 
   // Lock the page behind the modal, like every other sheet.
   useEffect(() => {
@@ -88,8 +89,6 @@ export const DayPickerSheet = ({
 
   // Fit the list to the sheet height (runs again on resize).
   useLayoutEffect(() => {
-    if (typeof window === "undefined") return undefined
-
     const compute = () => {
       const usable = Math.max(ITEM_HEIGHT * MIN_ROWS, window.innerHeight * 0.5 - SHEET_CHROME)
       const raw = Math.floor(usable / ITEM_HEIGHT)
@@ -107,9 +106,7 @@ export const DayPickerSheet = ({
   // The padding above the items cancels the centring offset, so the row
   // offset is just the copy start + index * item height.
   useLayoutEffect(() => {
-    const el = listRef.current
-    if (!el) return
-    el.scrollTop = MIDDLE_COPY * copyHeight + valueIndex * ITEM_HEIGHT
+    listRef.current!.scrollTop = MIDDLE_COPY * copyHeight + valueIndex * ITEM_HEIGHT
   }, [copyHeight, valueIndex])
 
   // Take focus once the list exists so the keyboard works immediately.
@@ -179,6 +176,7 @@ export const DayPickerSheet = ({
   return createPortal(
     <div className="wheel-sheet-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={sheetRef}
         className="wheel-sheet"
         role="dialog"
         aria-modal="true"
@@ -190,13 +188,15 @@ export const DayPickerSheet = ({
         <div className="wheel-sheet-body">
           <div className="wheel-sheet-band" aria-hidden="true" />
           <ul
-            ref={listRef}
+            ref={(el) => {
+              listRef.current = el
+              applyCssStyle(el, { "--wheel-sheet-rows": String(rows) })
+            }}
             className="wheel-sheet-list"
             role="listbox"
             tabIndex={0}
             aria-label={label}
             aria-activedescendant={`wheel-sheet-option-${index}`}
-            style={{ "--wheel-sheet-rows": String(rows) }}
             onScroll={handleScroll}
           >
             {wheelDays.map(({ copy, day }) => {

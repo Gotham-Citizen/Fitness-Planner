@@ -34,7 +34,7 @@
 
 .invite-qr-placeholder {
   color: var(--text-muted);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .invite-code {

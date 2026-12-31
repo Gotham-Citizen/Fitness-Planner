@@ -1,10 +1,10 @@
 // React
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { type KeyboardEvent as ReactKeyboardEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
-import type { KeyboardEvent as ReactKeyboardEvent } from "react"
+import { advance, ARROW_KEYS, restState, SIZES, type SpringState,toItem } from "./jellyRadioModel"
 
 // Components
-import { advance, ARROW_KEYS, restState, SIZES, type SpringState,toItem } from "./jellyRadioModel"
+import { prefersReducedMotion } from "../../../utils/motion"
 
 /** One option as the caller passes it; `toItem` normalizes it. */
 export type JellyChipInput = Parameters<typeof toItem>[0]
@@ -149,8 +149,7 @@ export const useJellyChips = ({
         lastRef.current = frameNow
         let moving = false
         for (let i = 0; i < count; i += 1) {
-          const st = statesRef.current[i]
-          if (!st) continue
+          const st = statesRef.current[i]!
           const mx = advance(st, "x", dt, frameNow)
           const msx = advance(st, "sx", dt, frameNow)
           const msy = advance(st, "sy", dt, frameNow)
@@ -201,8 +200,7 @@ export const useJellyChips = ({
   }, [at])
 
   useEffect(() => {
-    reduceMotion.current = typeof window.matchMedia === "function"
-      && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    reduceMotion.current = prefersReducedMotion()
   }, [])
 
   useEffect(() => () => {
@@ -242,15 +240,15 @@ export const useJellyChips = ({
 
   const handleKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, i: number) => {
     if (!ARROW_KEYS.includes(event.key)) return
-    let next: number | null = null
+    let next: number | null
     if (event.key === "ArrowRight" || event.key === "ArrowDown") next = stepFrom(i, 1)
     else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = stepFrom(i, -1)
     else if (event.key === "Home") next = stepFrom(-1, 1)
-    else if (event.key === "End") next = stepFrom(list.length, -1)
-    if (next === null) return
+    // ARROW_KEYS leaves only End here.
+    else next = stepFrom(list.length, -1)
     event.preventDefault()
-    commit(next, true)
-    chipRefs.current[next]?.focus()
+    commit(next!, true)
+    chipRefs.current[next!]?.focus()
   }
 
   return { list, at, groupRef, chipRefs, chipHeight, fontSize, padX, commit, handleKeyDown }

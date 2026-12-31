@@ -5,7 +5,7 @@ import { resolveNowMs,trailingCutoffMs } from "./timeWindow"
 import { LBS_TO_KG,toKg } from "./units"
 
 // Types
-import type { SessionLike } from "../types/workout"
+import type { SessionLike } from "../types/index"
 
 /** Completed sessions grouped by their local date key (YYYY-MM-DD). */
 export type SessionDayGroups<S extends SessionLike = SessionLike> = Map<string, S[]>
@@ -213,7 +213,7 @@ export const trailing30dWeightDelta = (
   if (inWindow.length < 2) return null
   inWindow.sort((a, b) => a.t - b.t)
   const toDisplay = (raw: number, unit?: string | null): number => {
-    const u = String(unit || "kg").toLowerCase()
+    const u = String(unit).toLowerCase()
     const du = String(displayUnit || "kg").toLowerCase()
     const kg = (u === "lbs" || u === "lb") ? raw * LBS_TO_KG : raw
     const v = (du === "lbs" || du === "lb") ? kg / LBS_TO_KG : kg

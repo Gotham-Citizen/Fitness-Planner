@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 72px;
+  font-size: var(--font-size-glyph-xl);
 }
 
 .movement-detail-empty {
@@ -63,7 +63,7 @@
   flex: 1 1 0;
   min-height: 48px;
   padding: var(--space-3) var(--space-5);
-  font-size: var(--font-size-small); line-height: var(--line-height-small);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
 }
 
 .detail-manage .rename-confirm {
@@ -106,10 +106,10 @@
   max-width: 640px;
   margin: 0 auto;
   color: var(--text-strong);
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  font-weight: var(--font-weight-extrabold);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-h1);
-  letter-spacing: var(--letter-spacing-tight);
+
   text-align: center;
   view-transition-name: movement-title;
 }
@@ -201,7 +201,7 @@
   border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-size: var(--font-size-label); line-height: var(--line-height-label);
   display: flex;
   align-items: center;

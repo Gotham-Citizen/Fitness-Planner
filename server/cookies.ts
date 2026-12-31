@@ -82,8 +82,9 @@ export const isSecureRequest = (req: CookieRequest): boolean => {
   return Boolean(req.secure)
 }
 
-// SameSite=Lax is the secure default. Cross-origin frontends (e.g. GitHub
-// Pages + workers.dev) need None + Secure and an exact CORS allowlist.
+// SameSite=Lax is the secure default. Cross-origin frontends (the frontend
+// Worker on workers.dev calling the API Worker) need None + Secure and an
+// exact CORS allowlist.
 export const cookieSameSite = (): SameSite => {
   const value = String(setting('SESSION_SAME_SITE') ?? 'Lax').trim().toLowerCase()
   return value === 'none' ? 'None' : 'Lax'
@@ -101,7 +102,7 @@ export const serializeCookie = (
   // Browsers reject SameSite=None without Secure; keep plain-http dev usable.
   const effectiveSameSite = sameSite === 'None' && !secure ? 'Lax' : sameSite
   if (effectiveSameSite) parts.push(`SameSite=${effectiveSameSite}`)
-  // CHIPS: cross-site cookies (GitHub Pages -> workers.dev) are otherwise
+  // CHIPS: cross-site cookies (frontend Worker -> API Worker) are otherwise
   // dropped by browsers that partition or block third-party cookies.
   if (effectiveSameSite === 'None' && secure) parts.push('Partitioned')
   return parts.join('; ')

@@ -8,13 +8,12 @@ import { isValidName,LOOP_MAX, LOOP_MIN, type ScheduleMode, STEP_COUNT } from ".
 
 // Utils
 import { signup } from "../../../lib/api"
-import { isValidBodyweight } from "../../../lib/bodyweight"
+import { isValidBodyweight } from "../../../lib/index"
 import type { PlanAnswers } from "../../../lib/presets"
-import { normalizeLang } from "../../../utils/locale"
-import { isValidEmail } from "../../../utils/validation"
+import { isValidEmail, normalizeLang } from "../../../utils/index"
 
 // Types
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 /** What the signup wizard needs from the auth view. */
 export type SignupFormArgs = {
@@ -98,10 +97,6 @@ export const useSignupForm = ({ email, password, onAuth, focusStepHeading }: Sig
       setError(t("auth.errExperience"))
       return false
     }
-    if (step === 4 && !focus.length) {
-      setError(t("auth.errFocus"))
-      return false
-    }
     if (step === 5 && scheduleMode === "fixed" && !daysPerWeek) {
       setError(t("auth.errDays"))
       return false
@@ -178,17 +173,7 @@ export const useSignupForm = ({ email, password, onAuth, focusStepHeading }: Sig
       setStep(3)
       return
     }
-    if (!focus.length) {
-      setError(t("auth.errFocus"))
-      setStep(4)
-      return
-    }
     if (scheduleMode === "fixed" && !daysPerWeek) {
-      setError(t("auth.errDays"))
-      setStep(5)
-      return
-    }
-    if (scheduleMode === "rotation" && (!workoutDays || !restDays)) {
       setError(t("auth.errDays"))
       setStep(5)
       return
@@ -212,7 +197,7 @@ export const useSignupForm = ({ email, password, onAuth, focusStepHeading }: Sig
       setError(t("auth.errEmail"))
       return
     }
-    if (!password || password.length < 6) {
+    if (!password || password.length < 8) {
       setError(t("auth.errPass"))
       return
     }

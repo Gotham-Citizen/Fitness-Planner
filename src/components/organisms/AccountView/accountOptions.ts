@@ -1,9 +1,8 @@
 // Utils
 import { MEME_MODES } from "../../../lib/memes"
-import { formatLongDate } from "../../../utils/format"
-import { THEMES } from "../../../utils/themes"
+import { formatLongDate, THEMES } from "../../../utils/index"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 /** The translator the option labels go through. */
 type Translate = (key: string, options?: Record<string, unknown>) => string

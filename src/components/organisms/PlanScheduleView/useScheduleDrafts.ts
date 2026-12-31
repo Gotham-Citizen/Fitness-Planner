@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 
-import type { Schedule, ScheduleEntry } from "../../../lib/schedule";
-import { nextOccurrenceISO, REST_DAY_VALUE, weekdayFromISODate } from "../../../lib/schedule";
+import { nextOccurrenceISO, REST_DAY_VALUE, type Schedule, type ScheduleEntry, weekdayFromISODate } from "../../../lib/index"
 
-import type { User } from "../../../types/user";
+import type { User } from "../../../types/index";
 
 /** Persists one profile patch and resolves with the updated user. */
 export type ProfileUpdater = (patch: Record<string, unknown>) => Promise<User | null | undefined>

@@ -2,10 +2,10 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button, Card } from "../../atoms/index"
+import { Button, Card } from "../../atoms"
 
 // Styles
-import type { PkClosedReason, PkExercise, PkMatch, PkOpponent, PkProposal } from "../../../types/pk"
+import type { PkClosedReason, PkExercise, PkMatch, PkOpponent, PkProposal } from "../../../types/index"
 
 // Styles
 import "./PkMatchView.css"

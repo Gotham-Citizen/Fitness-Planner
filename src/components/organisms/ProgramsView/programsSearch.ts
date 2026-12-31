@@ -1,6 +1,3 @@
-// Libraries
-import { pinyin } from "pinyin-pro"
-
 // Utils
 import {
   bodyPartName,
@@ -30,25 +27,10 @@ export const GOAL_CHIPS = [
 
 export const BODY_PART_CHIPS = () => {
   const parts = PRESET_BODY_PARTS.filter((p) => p.id !== "cardio")
-  const full = parts.find((p) => p.id === "full-body")
-  const rest = parts.filter((p) => p.id !== "full-body")
-  return full ? [...rest, full] : rest
-}
-
-const getPinyinFields = (nameZh: string) => {
-  if (!nameZh) return { full: "", initials: "" }
-  const full = pinyin(nameZh, { toneType: "none", type: "array", v: true }).join("").toLowerCase()
-  const initials = pinyin(nameZh, { pattern: "first", toneType: "none", type: "array", v: true }).join("").toLowerCase()
-  return { full, initials }
-}
-
-export const matchesPinyin = (preset: PresetDef | null | undefined, q: string) => {
-  const nameZh = preset?.name?.zh || ""
-  if (!nameZh) return false
-  const { full, initials } = getPinyinFields(nameZh)
-  if (full && full.includes(q)) return true
-  if (initials && initials.startsWith(q)) return true
-  return false
+  return [
+    ...parts.filter((p) => p.id !== "full-body"),
+    ...parts.filter((p) => p.id === "full-body"),
+  ]
 }
 
 export const programHaystack = (preset: PresetDef, lang: string) => [

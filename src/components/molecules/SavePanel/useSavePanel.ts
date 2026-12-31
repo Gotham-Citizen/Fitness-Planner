@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from "react"
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
-import type { FormEvent } from "react"
-
-import type { CreateListFromSaveResult, CreateListResult } from "../../../hooks/useWorkoutLists"
+import type { CreateListFromSaveResult, CreateListResult } from "../../../hooks/index"
 
 import type { PendingRename } from "./RenameConfirm"
 
-import type { WorkoutList } from "../../../types/workout"
+import type { WorkoutList } from "../../../types/index"
 
 /** The three list actions the save panel needs from the app shell. */
 export type UseSavePanelArgs = {

@@ -66,6 +66,16 @@ button {
   cursor: pointer;
 }
 
+/* A disabled button still answers the pointer. The dim lifts a little, so the
+   control reads as "not yet" rather than "broken", but the fill and the border
+   never change and nothing moves, so it cannot look clickable. */
+@media (hover: hover) {
+  button:disabled:hover,
+  button[aria-disabled='true']:hover {
+    filter: brightness(1.15);
+  }
+}
+
 /* Shared segmented control (planner mode tabs + balance view). Kept in the
    global stylesheet so no organism's import order can override it. */
 .seg {
@@ -78,7 +88,7 @@ button {
   display: flex;
   flex-wrap: nowrap;
   background: var(--bg-elev);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--seg-radius);
   padding: var(--seg-inset);
   gap: 0;
@@ -130,7 +140,7 @@ button {
   cursor: pointer;
   white-space: normal;
   overflow: hidden;
-  transition: color 200ms ease;
+  transition: color 200ms ease, background-color 150ms ease;
 }
 
 .seg button > span {
@@ -145,10 +155,19 @@ button {
   line-height: var(--line-height-seg);
 }
 
+/* The unselected segments answer the pointer; the selected one already sits on
+   the accent pill, so it keeps its ink. */
+@media (hover: hover) {
+  .seg button:hover:not(.on) {
+    color: var(--text-strong);
+    background: var(--bg-hover);
+  }
+}
+
 .seg button.on {
   /* Sits on the solid accent pill, so it takes the ink for that accent. */
   color: var(--seg-sel-ink);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 /* Keyboard focus, as a fallback for anything without its own rule.
@@ -161,7 +180,3 @@ button {
   outline-offset: 2px;
 }
 
-.seg button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}

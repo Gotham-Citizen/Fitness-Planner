@@ -25,9 +25,15 @@
   color: var(--text-strong);
   padding: var(--space-3) var(--space-5);
   cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
-.custom-exercise-field:focus {
+.custom-exercise-field:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+.custom-exercise-field:focus-visible {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);

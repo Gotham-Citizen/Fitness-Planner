@@ -16,7 +16,7 @@ export const useTransientError = () => {
     const text = typeof msg === "string" ? msg : msg ? String(msg) : null
     if (text) {
       setError(text)
-      errorTimerRef.current = setTimeout(() => setError(null), 5000)
+      errorTimerRef.current = window.setTimeout(() => setError(null), 5000)
     } else {
       setError(null)
     }

@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from "react"
-
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import "./SaveButton.css"
 
@@ -25,7 +23,6 @@ export const SaveButton = ({ children, onDone, ariaLabel, className = "", type =
   useEffect(() => () => clearTimeout(timer.current ?? undefined), [])
 
   const handleClick = () => {
-    if (phase !== "idle") return
     const el = ref.current
     if (el) {
       // 先把当前宽度固定成 px，这样 width 才能被过渡平滑接管。圆的直径取
@@ -35,7 +32,7 @@ export const SaveButton = ({ children, onDone, ariaLabel, className = "", type =
       void el.offsetWidth // 强制回流，确保起始值生效
     }
     setPhase("success")
-    timer.current = setTimeout(() => onDone?.(), DONE_DELAY)
+    timer.current = window.setTimeout(() => onDone?.(), DONE_DELAY)
   }
 
   return (

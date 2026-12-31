@@ -39,17 +39,20 @@
 }
 
 .mobile-tabbar[data-swipe-labels] .tabbar-label {
-  font-weight: calc(600 + var(--swipe-near, 0) * 200);
+  font-weight: calc(600 + var(--swipe-near, 0) * 100);
 }
 
 [data-swipe-labels] .seg button[data-swipe-label] {
   color: color-mix(in srgb, var(--text-muted), var(--seg-sel-ink) calc(var(--swipe-near, 0) * 100%));
-  font-weight: calc(500 + var(--swipe-near, 0) * 200);
+  font-weight: calc(600 + var(--swipe-near, 0) * 100);
 }
 
-/* Horizontal rails keep their own sideways pan inside a pan-y swipe wrapper. */
-.page-carousel-track,
-.metric-card-actions,
+/* Horizontal rails keep their own sideways pan inside a pan-y swipe wrapper,
+   and still let the page scroll vertically under the finger. */
+.page-carousel-track {
+  touch-action: pan-x pan-y;
+}
+
 .header-nav,
 .programs-tabs-track {
   touch-action: pan-x;
@@ -58,13 +61,15 @@
 @media (min-width: 360px) {
   .seg button {
     padding-inline: clamp(var(--space-1), 1.5vw, var(--space-3));
-    font-size: clamp(11px, 3.2vw, 12px);
+    font-size: clamp(var(--font-size-overline), 3.2vw, var(--font-size-caption));
     letter-spacing: normal;
   }
 }
 
 @media (min-width: 480px) {
-  .seg button { font-size: clamp(11px, 3.2vw, 13px); }
+  .seg button {
+    font-size: clamp(var(--font-size-overline), 3.2vw, var(--font-size-label));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

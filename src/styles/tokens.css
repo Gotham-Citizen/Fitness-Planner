@@ -4,9 +4,9 @@
   --bg: #0f1115;
   --bg-elev: #171a21;
   --bg-hover: #1f242e;
-  /* Peek Tray surface: one step darker than the card, so the tray reads as a
-     recessed layer the card sits on. */
-  --surface-peek: color-mix(in srgb, var(--bg-elev) 45%, var(--bg));
+  /* Peek Tray surface: one clear step darker than the card, so the tray reads
+     as a recessed layer the card sits on, like the warm tray in light themes. */
+  --surface-peek: color-mix(in srgb, var(--bg-elev) 15%, var(--bg));
   --text: #c8ccd4;
   --text-strong: #f4f6f8;
   --text-muted: #8b919c;
@@ -31,6 +31,17 @@
   --geo-5: #d5aaff;
   --hero-grad: linear-gradient(135deg, rgba(143, 182, 255, 0.16), rgba(160, 196, 255, 0.14) 45%, rgba(255, 211, 182, 0.16));
   --card-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  /* Preset card and Peek Tray elevation. Dark themes use a faint accent glow
+     (the primary button's glow family) instead of a black drop shadow; light
+     themes override these in themes.css with a warm neutral shadow. */
+  --preset-card-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--text-strong) 6%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent),
+    0 8px 24px -10px color-mix(in srgb, var(--accent) 30%, transparent);
+  --preset-peek-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 10%, transparent),
+    0 8px 20px -12px color-mix(in srgb, var(--accent) 24%, transparent);
+  --preset-seam: color-mix(in srgb, var(--accent) 14%, transparent);
   --shadow-md: var(--shadow); /* theme-aware medium elevation */
   --on-danger: #fff;
   --surface-media: #1b1f28;
@@ -59,6 +70,7 @@
      --z-raised* are for local sibling stacking inside a single component. */
   --z-raised: 1;
   --z-raised-2: 2;
+  --z-raised-3: 3;
   --z-sticky: 10;
   --z-header: 20;
   --z-tabbar: 30;
@@ -76,10 +88,12 @@
   /* Minimum touch target and shared bottom-nav clearances. */
   --tap-min: 44px;
   --tabbar-clearance: 104px;
-  --tabbar-fab-offset: 76px;
-  /* Real height of the fixed mobile tab bar (56px button + 2 × 6px padding
+  /* Real height of the fixed mobile tab bar (58px button + 2 × 8px padding
      + 1px top border); add `env(safe-area-inset-bottom)` on top of it. */
-  --tabbar-height: 69px;
+  --tabbar-height: 75px;
+  /* Floating back-to-top button sits one base inset (16px) above the tab bar,
+     the same gap as its right inset. */
+  --tabbar-fab-offset: calc(var(--tabbar-height) + var(--space-4));
 
   --r-xs: 10px;
   --r-sm: 14px;
@@ -182,23 +196,41 @@
   --font-size-body:    1rem;                             /* 16px */
   --font-size-ui-lg:   0.9375rem;                        /* 15px — card/row titles that sit just under body */
   --font-size-ui:      0.875rem;                         /* 14px */
-  --font-size-label:   0.8125rem;                        /* 13px */
-  --font-size-small:   0.8125rem;                        /* 13px */
+  --font-size-label:   0.8125rem;                        /* 13px — labels and small text */
   --font-size-caption:  0.75rem;                         /* 12px — captions, badges, dense metadata */
   --font-size-overline: 0.6875rem;                       /* 11px — smallest size in the scale */
 
-  /* Weights */
+  /* Fixed display sizes: sheet titles, compact headings, numerals and glyphs.
+     These do not use the fluid clamp() heading scale so their line boxes stay
+     on the 4px grid. */
+  --font-size-sheet:       1.0625rem; /* 17px — sheet/panel titles → --line-height-sheet */
+  --font-size-display-xs:  1.125rem;  /* 18px */
+  --font-size-display-sm:  1.25rem;   /* 20px */
+  --font-size-display-md:  1.375rem;  /* 22px */
+  --font-size-display-lg:  1.5rem;    /* 24px */
+  --font-size-display-xl:  1.75rem;   /* 28px */
+  --font-size-display-2xl: 2rem;      /* 32px */
+  --font-size-display-3xl: 2.25rem;   /* 36px */
+  --font-size-display-4xl: 2.5rem;    /* 40px */
+  --font-size-display-5xl: 2.75rem;   /* 44px */
+  --font-size-display-6xl: 3rem;      /* 48px */
+  --font-size-glyph-xl:    4.5rem;    /* 72px — large emoji placeholder */
+  --font-size-streak-sm:   5.5rem;    /* 88px — streak numeral */
+  --font-size-streak:      6rem;      /* 96px */
+  --font-size-streak-lg:   7rem;      /* 112px */
+  --font-size-streak-xl:   8rem;      /* 128px */
+
+  /* Weights — three steps only. */
   --font-weight-regular: 400;
-  --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
-  --font-weight-extrabold: 800;
 
   /* Line heights.
      The size tokens are paired with the font-size tokens so the line box lands
      on the 4px baseline grid:
        16px → 24px, 15px → 20px, 14px → 20px, 13px → 20px,
        12px → 16px, 11px → 16px.
+     Equal ratios share one token: --line-height-4-3 covers 12, 15 and 18px.
      Use the token that matches the element's font size; never set a unitless
      number in a component. `none`, `display`, `compact` are for single-line
      elements (icons, numerals, pills) where vertical rhythm does not apply. */
@@ -206,15 +238,11 @@
   --line-height-display: 1.1;   /* single-line numerals */
   --line-height-compact: 1.2;   /* single-line pills and inputs */
   --line-height-snug: 1.25;     /* headings, sheet titles */
-  --line-height-normal: 1.5;    /* 16px body → 24px */
-  --line-height-h4: 1.3333;     /* 18px → 24px */
-  --line-height-sheet: 1.4118;  /* 17px sheet and panel titles → 24px */
-  --line-height-body: 1.5;      /* 16px → 24px */
-  --line-height-ui-lg: 1.3333;  /* 15px → 20px */
-  --line-height-ui: 1.4286;     /* 14px → 20px */
-  --line-height-label: 1.5385;  /* 13px → 20px */
-  --line-height-small: 1.5385;  /* 13px → 20px */
-  --line-height-caption: 1.3333; /* 12px → 16px */
+  --line-height-body: 1.5;       /* 16px → 24px */
+  --line-height-4-3: 1.3333;     /* 12→16, 15→20, 18→24 px */
+  --line-height-sheet: 1.4118;   /* 17px sheet and panel titles → 24px */
+  --line-height-ui: 1.4286;      /* 14px → 20px */
+  --line-height-label: 1.5385;   /* 13px → 20px */
   --line-height-overline: 1.4545; /* 11px → 16px */
   /* The segmented control scales its font with the viewport, so a ratio can
      never stay on the grid; lock its single line box to 16px instead. */
@@ -230,7 +258,7 @@
   --line-height-h3: 28px;
 
   /* Letter spacing */
-  --letter-spacing-tight: -0.02em;
+  --letter-spacing-tight: -0.02em;     /* h1 only */
   --letter-spacing-wide: 0.05em;       /* for all-caps */
   --letter-spacing-wider: 0.06em;      /* for uppercase labels */
 
@@ -245,7 +273,7 @@
      without it simply snap between the two states. */
   interpolate-size: allow-keywords;
 
-  font: var(--font-size-body) / var(--line-height-normal) var(--font-family-base);
+  font: var(--font-size-body) / var(--line-height-body) var(--font-family-base);
   color: var(--text);
   background: var(--bg);
   color-scheme: dark;

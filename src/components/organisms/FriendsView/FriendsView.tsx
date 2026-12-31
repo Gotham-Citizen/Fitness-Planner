@@ -2,12 +2,11 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button, Card } from "../../atoms/index"
-import { FriendRow } from "../../molecules/index"
+import { Button, Card } from "../../atoms"
+import { FriendRow } from "../../molecules"
 
 // Styles
-import type { FriendMatch, FriendRequestItem, FriendshipEntry, FriendsState, SocialProfile } from "../../../types/social"
-import type { ThrowRequest } from "../../../types/throw"
+import type { FriendMatch, FriendRequestItem, FriendshipEntry, FriendsState, SocialProfile, ThrowRequest } from "../../../types/index"
 
 // Styles
 import "./FriendsView.css"
@@ -188,7 +187,6 @@ export const FriendsView = ({
   // Finished matches live behind the history entry, never inline.
   const activeMatches = matches.filter((item: FriendMatch) => item.status !== "finished")
   const finishedCount = matches.filter((item: FriendMatch) => item.status === "finished").length
-
   return (
     <section className="friends-view" aria-label={t("friends.title")}>
       <div className="friends-top-row">
@@ -257,7 +255,7 @@ export const FriendsView = ({
             title={t("friends.list")}
             items={list.friends}
             emptyLabel={t("friends.empty")}
-            busy={busy}
+            busy={busy || pkBusy}
             throwBusy={throwBusy}
             renderActions={() => ({
               onRemove: ignoreFailure(onRemove),

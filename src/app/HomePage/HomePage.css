@@ -42,7 +42,7 @@
 .home-today-label {
   margin: 0;
   font-size: var(--font-size-overline); line-height: var(--line-height-overline);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   letter-spacing: var(--letter-spacing-wider);
   text-transform: uppercase;
   color: var(--text-muted);
@@ -56,7 +56,7 @@
 
 .home-today-meta {
   margin: 0;
-  font-size: var(--font-size-small); line-height: var(--line-height-small);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   color: var(--text-muted);
 }
 
@@ -69,7 +69,7 @@
   border: 0;
   border-radius: 999px;
   padding: var(--space-2) var(--space-6);
-  font-size: var(--font-size-small); line-height: var(--line-height-small);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--letter-spacing-wide);
   cursor: pointer;

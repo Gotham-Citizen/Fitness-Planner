@@ -91,7 +91,7 @@ export default {
     prev: "Anterior",
   },
   history: {
-    title: "{{name}} — Sesiones",
+    title: "{{name}}",
     clearAll: "Borrar todo",
     clearing: "Borrando…",
     empty: "Aún no hay entrenamientos completados. Empieza y termina uno para verlo aquí.",
@@ -128,6 +128,7 @@ export default {
     workoutFilterAria: "Filtrar diario por entrenamiento",
     allWorkouts: "Todos los entrenamientos",
     today: "Hoy",
+    backToToday: "Volver a hoy",
     prevMonth: "Mes anterior",
     nextMonth: "Mes siguiente",
     pickDate: "Elige una fecha marcada para ver los entrenamientos de ese día.",

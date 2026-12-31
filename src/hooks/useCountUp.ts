@@ -1,16 +1,12 @@
 // React
 import { useEffect, useState } from "react"
 
+import { prefersReducedMotion } from "../utils/motion"
+
 // Default run length of the journal's count-up numbers.
 const DEFAULT_DURATION = 900
 
 const easeOutCubic = (t: number): number => 1 - Math.pow(1 - t, 3)
-
-const prefersReducedMotion = () => (
-  typeof window !== "undefined"
-  && typeof window.matchMedia === "function"
-  && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-)
 
 /**
  * Counts a displayed number from `from` (0 by default) up to `target` with

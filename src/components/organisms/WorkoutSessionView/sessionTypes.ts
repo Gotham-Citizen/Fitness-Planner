@@ -1,19 +1,11 @@
 // Types
 import type { ReactNode } from "react"
 
-import type { SetPatch } from "../../../hooks/useSessionMutations"
+import type { SetPatch } from "../../../hooks/index"
 
-import type { resolveAlertSound } from "../../../lib/timerAlert"
+import type { resolveAlertSound } from "../../../lib/index"
 
-import type { Exercise } from "../../../types/exercise"
-import type {
-  EffortScaleMode,
-  Session,
-  SetLike,
-  WeightUnit,
-  WorkoutList,
-  WorkoutSet,
-} from "../../../types/workout"
+import type { EffortScaleMode, Exercise, Session, SetLike, WeightUnit, WorkoutList, WorkoutSet } from "../../../types/index"
 
 /** The three set mutations the live-session subtree calls back into. */
 export type SessionSetActions = {

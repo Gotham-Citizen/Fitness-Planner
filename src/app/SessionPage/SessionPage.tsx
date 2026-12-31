@@ -1,14 +1,12 @@
 import type { ReactNode } from "react"
 
-import type { SetPatch } from "../../hooks/useSessionMutations"
+import type { SetPatch } from "../../hooks/index"
 
-import { WorkoutSessionView } from "../../components/organisms/index"
-import { PlannerTemplate } from "../../components/templates/index"
+import { PlannerTemplate, WorkoutSessionView } from "../../components/index"
 
-import type { classifySets } from "../../lib/setValidation"
-import type { resolveAlertSound } from "../../lib/timerAlert"
+import type { classifySets, resolveAlertSound } from "../../lib/index"
 
-import type { EffortScaleMode, Session, SetLike, WeightUnit, WorkoutList } from "../../types/workout"
+import type { EffortScaleMode, Session, SetLike, WeightUnit, WorkoutList } from "../../types/index"
 
 /** What the shell hands the live session page. */
 export type SessionPageProps = {

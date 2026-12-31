@@ -1,17 +1,16 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button, EffortLogIcon, GifFrame } from "../../atoms/index"
-import { formatRestSecs, ReorderControls, SwipeToDeleteRow } from "../../molecules/index"
 import { restEnabledOf, restSecsOf, rirEnabledOf } from "./editWorkoutModel"
+// Components
+import { Button, EffortLogIcon, GifFrame } from "../../atoms"
+import { formatRestSecs, ReorderControls, SwipeToDeleteRow } from "../../molecules"
 
 // Utils
-import { effortScaleLabel, isRirEligible } from "../../../lib/effort"
-import { exerciseName, mediaUrl } from "../../../lib/muscles"
-import { normalizeLang } from "../../../utils/locale"
+import { effortScaleLabel, exerciseName, isRirEligible, mediaUrl } from "../../../lib/index"
+import { normalizeLang } from "../../../utils/index"
 
-import type { EffortScaleMode, WorkoutListExercise } from "../../../types/workout"
+import type { EffortScaleMode, WorkoutListExercise } from "../../../types/index"
 
 /** What one editable row receives. */
 export type EditWorkoutRowProps = {
@@ -68,7 +67,7 @@ export const EditWorkoutRow = ({
       as="li"
       data-drag-index={index}
       className={`edit-workout-row sortable-row${lifted ? " is-lifted" : ""}${leaving ? " is-leaving" : ""}`}
-      style={rowTransform ? { transform: rowTransform } : undefined}
+      cssStyle={rowTransform ? { transform: rowTransform } : undefined}
       {...dragProps}
       onDelete={() => onRequestRemove(ex)}
       deleteLabel={t("editWorkout.remove")}

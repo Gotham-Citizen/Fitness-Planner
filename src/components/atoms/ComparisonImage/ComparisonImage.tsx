@@ -8,7 +8,7 @@
 
 import { useState } from "react"
 
-import { mediaUrl } from "../../../lib/muscles"
+import { mediaUrl } from "../../../lib/index"
 
 // Tried in order; the first that loads wins.
 const EXTENSIONS = ["png", "jpg", "jpeg", "webp", "gif"]
@@ -38,7 +38,7 @@ export const ComparisonImage = ({ slug, className }: ComparisonImageProps) => {
       alt=""
       className={className}
       loading="lazy"
-      onError={() => setFailed({ slug: slug ?? null, count: count + 1 })}
+      onError={() => setFailed({ slug: slug as string, count: count + 1 })}
     />
   )
 }

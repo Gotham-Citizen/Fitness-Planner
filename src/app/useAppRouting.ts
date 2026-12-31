@@ -1,6 +1,5 @@
 // Utils
-import type { AppView, Setter, ViewSetter } from "../hooks/types"
-import type { MemeReaction } from "../hooks/useMemeQueue"
+import type { AppView, MemeReaction, Setter, ViewSetter } from "../hooks/index"
 
 import {
   BALANCE_TAB_VIEWS,
@@ -13,8 +12,7 @@ import {
 import { pageTransitionFor } from "./pageTransition"
 import type { PlannerTab } from "./useAppUiState"
 
-import type { Exercise } from "../types/exercise"
-import type { Session, WorkoutList } from "../types/workout"
+import type { Exercise, Session, WorkoutList } from "../types/index"
 
 /** Everything the router reads off the shell. */
 export type AppRoutingArgs = {

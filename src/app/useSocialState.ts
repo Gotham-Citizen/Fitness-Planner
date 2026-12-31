@@ -1,6 +1,6 @@
 import { useRef, useState } from "react"
 
-import type { AppView } from "../hooks/types"
+import type { AppView } from "../hooks/index"
 
 /**
  * The lock for one burst of throws: `used` claims, `awaiting` replies and
@@ -20,8 +20,9 @@ export const useSocialState = () => {
   // Where the result page goes back to: the workout flow or PK history.
   const [pkResultReturnView, setPkResultReturnView] = useState<AppView>("workouts")
   const [pkSessionId, setPkSessionId] = useState<string | null>(null)
-  // PK exercise picking: { matchId } while the planner is used as a picker.
-  const [pkPick, setPkPick] = useState<{ matchId: string } | null>(null)
+  // PK exercise picking: { matchId } while the planner is used as a picker,
+  // plus the exercise ids already proposed or approved in that match.
+  const [pkPick, setPkPick] = useState<{ matchId: string; addedIds?: string[] } | null>(null)
   const [throwBusy, setThrowBusy] = useState(false)
   const throwBatchRef = useRef<ThrowLock>({ used: 0, awaiting: 0, animating: 0 })
 

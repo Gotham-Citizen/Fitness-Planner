@@ -2,6 +2,9 @@
 import type { ComponentPropsWithoutRef, ElementType } from "react"
 
 // Styles
+import { applyCssStyle } from "../../../utils/index"
+
+// Styles
 import "./StaggeredEntry.css"
 
 /* Delay between two adjacent items; the full run stays under ~500ms. */
@@ -41,8 +44,8 @@ export const StaggeredEntry = ({
   const Tag = as as ElementType
   return (
     <Tag
+      ref={(el: HTMLElement | null) => applyCssStyle(el, { "--stagger-index": index, "--stagger-step": `${step}ms`, ...style })}
       className={`staggered-entry${className ? ` ${className}` : ""}`}
-      style={{ "--stagger-index": index, "--stagger-step": `${step}ms`, ...style }}
       {...rest}
     >
       {children}

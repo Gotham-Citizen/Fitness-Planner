@@ -17,7 +17,7 @@ type ScrollAreaProps = {
 export const ScrollArea = ({ id, children }: ScrollAreaProps) => {
   const contentRef = useOverscrollBounce()
   return (
-    <main className="app-main" id={id}>
+    <main className="app-main" id={id} tabIndex={-1}>
       <div className="app-main-inner" ref={contentRef}>
         {children}
       </div>

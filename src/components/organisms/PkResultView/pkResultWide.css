@@ -22,7 +22,7 @@
   .pk-result-avatar {
     width: 112px;
     height: 112px;
-    font-size: 2.5rem;
+    font-size: var(--font-size-display-4xl);
   }
 
   .pk-result-throw {
@@ -34,7 +34,7 @@
   }
 
   .pk-result-throw .throw-item-emoji {
-    font-size: 32px;
+    font-size: var(--font-size-display-2xl);
   }
 
   .pk-result-throw .throw-item-label {
@@ -99,7 +99,7 @@
   .pk-result-avatar {
     width: 128px;
     height: 128px;
-    font-size: 3rem;
+    font-size: var(--font-size-display-6xl);
   }
 
   .pk-result-card .pk-breakdown {

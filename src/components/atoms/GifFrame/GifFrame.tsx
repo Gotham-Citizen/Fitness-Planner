@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 
+import { applyCssStyle } from "../../../utils/index"
+
 // 缓存:同一个 GIF 只提取一次第一帧
 const frameCache = new Map<string, string>()
 const CANVAS_FLAG = "__canvas__"
@@ -70,16 +72,18 @@ const GifCanvas = ({ src, alt = "" }: GifFrameProps & { src: string }) => {
 
   return (
     <canvas
-      ref={ref}
+      ref={(el) => {
+        ref.current = el
+        applyCssStyle(el, {
+          width: "100%",
+          height: "100%",
+          objectFit: "cover", // 如果你的 img 用的是 contain,这里改成 contain
+          display: "block",
+        })
+      }}
       className="gif-frame"
       role="img"
       aria-label={alt}
-      style={{
-        width: "100%",
-        height: "100%",
-        objectFit: "cover", // 如果你的 img 用的是 contain,这里改成 contain
-        display: "block",
-      }}
     />
   )
 }

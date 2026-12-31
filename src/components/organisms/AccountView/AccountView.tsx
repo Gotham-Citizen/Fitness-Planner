@@ -9,7 +9,7 @@ import { AccountSessionCard } from "./AccountSessionCard"
 import type { ProfilePatch } from "./accountTypes"
 import { useAccountEditor } from "./useAccountEditor"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 // Styles
 import "./AccountView.css"
@@ -60,7 +60,7 @@ const AccountViewInner = ({
 }: AccountViewInnerProps) => {
   const editor = useAccountEditor({ user, theme, onUpdateProfile, onSetTargetWeight, onDeleteAccount })
   const displayName = user.name?.trim() || "user"
-  const initial = displayName.charAt(0).toUpperCase() || "?"
+  const initial = displayName.charAt(0).toUpperCase()
 
   return (
     <section className="account-view">

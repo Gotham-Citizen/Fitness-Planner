@@ -1,10 +1,8 @@
 import type { PartCard } from "./libraryTypes"
 
-import type { HierarchyCategory } from "../../../lib/muscles"
-import { alphaCompare, localizedCategory } from "../../../lib/muscles"
-import type { RecentRow } from "../../../lib/recent"
+import { alphaCompare, type HierarchyCategory, localizedCategory, type RecentRow } from "../../../lib/index"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 /** Library order: difficulty first when sorting by difficulty, else by name. */
 export const sortLibraryExercises = (

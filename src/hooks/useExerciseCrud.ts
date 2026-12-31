@@ -6,8 +6,7 @@ import type { GoLogin, OpenPlannerExercises, Setter, WorkoutListsSetter } from "
 // Utils
 import { createExercise, deleteExercise, fetchWorkoutLists, updateExercise } from "../lib/index"
 
-import type { Exercise } from "../types/exercise"
-import type { WorkoutList } from "../types/workout"
+import type { Exercise, WorkoutList } from "../types/index"
 
 /** The category/target pair the library's filter state is set to. */
 export type CatalogSelection = { category: string; target: string }

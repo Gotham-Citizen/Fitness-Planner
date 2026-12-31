@@ -1,9 +1,13 @@
 // Components
-import { AuthTemplate, PlanScheduleView, QuestionnaireView } from "../../../components/index"
-import { AccountPage } from "../../AccountPage/AccountPage"
+import { AuthTemplate } from "../../../components/index"
 import type { AppViewProps } from "../../appViewProps"
-import { PointsShopPage } from "../../PointsShopPage/PointsShopPage"
-import { TimerAlertsPage } from "../../TimerAlertsPage/TimerAlertsPage"
+import {
+  AccountPage,
+  PlanScheduleView,
+  PointsShopPage,
+  QuestionnaireView,
+  TimerAlertsPage,
+} from "../lazyPages"
 
 export const accountRenderers = {
   account: (p: AppViewProps) => (

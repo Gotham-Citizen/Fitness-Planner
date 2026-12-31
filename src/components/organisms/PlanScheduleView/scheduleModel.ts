@@ -1,8 +1,7 @@
 // Utils
-import type { ScheduleEntry } from "../../../lib/schedule"
-import { REST_DAY_VALUE } from "../../../lib/schedule"
+import { REST_DAY_VALUE, type ScheduleEntry } from "../../../lib/index"
 
-import type { WorkoutList } from "../../../types/workout"
+import type { WorkoutList } from "../../../types/index"
 
 /** A routine option as the pickers render it. */
 export type RoutineChoice = { value: string; label: string; icon: string }

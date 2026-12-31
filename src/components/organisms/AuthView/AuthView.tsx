@@ -4,13 +4,12 @@ import { type FormEvent, useEffect, useRef, useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { BrandLogo, Button, SignupProgress } from "../../atoms/index"
-import { FloatingField } from "../../molecules/index"
 import { type FieldErrorAria, isValidName,STEP_COUNT, STEP_SUBTITLE_KEYS } from "./authSignupConfig"
 import { SignupSteps } from "./SignupSteps"
-import type { SignupFormArgs } from "./useSignupForm"
-import { useSignupForm } from "./useSignupForm"
+import { type SignupFormArgs, useSignupForm } from "./useSignupForm";
+// Components
+import { Button, SignupProgress } from "../../atoms"
+import { FloatingField } from "../../molecules"
 
 // Utils
 import { login } from "../../../lib/api"
@@ -74,8 +73,7 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }: AuthViewProp
   useEffect(() => {
     if (!error) return
     const fields = formRef.current?.querySelectorAll<HTMLElement>('.auth-input[aria-invalid="true"]')
-    if (!fields) return
-    fields.forEach((el) => {
+    fields?.forEach((el) => {
       el.classList.remove("is-shaking")
       // Forces a reflow between removal and re-add; without it a repeated
       // error would leave the finished animation in place.
@@ -150,18 +148,16 @@ export const AuthView = ({ onAuth, initialMode = "login", onBack }: AuthViewProp
   return (
     <div className="auth-page">
       <div className="auth-page-inner">
-        <header className="auth-page-header">
-          <div className="auth-page-brand">
-            <span className="brand-mark" aria-hidden="true"><BrandLogo /></span> Fitness Planner
-          </div>
-          <div className="auth-page-header-actions">
-            {onBack && (
-              <Button className="auth-page-back" onClick={onBack}>
-                {t("auth.backToBrowsing")}
-              </Button>
-            )}
-          </div>
-        </header>
+        {onBack && (
+          <header className="auth-page-header">
+            <Button className="auth-page-back" onClick={onBack}>
+              {/* Two labels, one shown at a time: the long one wraps on a
+                  phone and takes two lines in the header. */}
+              <span className="auth-page-back-long">{t("auth.backToBrowsing")}</span>
+              <span className="auth-page-back-short">{t("auth.backShort")}</span>
+            </Button>
+          </header>
+        )}
 
         {isSignup && <SignupProgress step={form.step} total={STEP_COUNT} />}
 

@@ -4,7 +4,7 @@
 .save-panel-placeholder {
   width: 36px;
   height: 36px;
-  font-size: 18px;
+  font-size: var(--font-size-display-xs);
 }
 
 .add-button {
@@ -12,7 +12,7 @@
   border-style: solid;
   border-radius: 8px;
   padding: var(--space-2) var(--space-4);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .add-button:focus-visible {
@@ -27,7 +27,7 @@
 
 .added-badge {
   color: var(--accent);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
 }
 
@@ -37,7 +37,7 @@
   gap: var(--space-3);
   min-width: 0;
   color: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
 }
 
@@ -98,12 +98,12 @@
 
 .save-list-name {
   color: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .save-list-count {
   color: var(--text-muted);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
   margin-left: var(--space-2);
 }
 

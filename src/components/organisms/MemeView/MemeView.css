@@ -36,8 +36,8 @@
 .meme-title {
   margin: 0;
   color: var(--text-strong);
-  font-size: 32px;
-  font-weight: 700;
+  font-size: var(--font-size-display-2xl);
+  font-weight: var(--font-weight-bold);
   /* Fixed px line box per size step, so every line stays on the 4px grid and
      holds accented capitals plus descenders: 32 → 44, 36 → 48, 40 → 52,
      24 → 32 (short screens). */
@@ -69,9 +69,9 @@
   margin: 0 auto;
   max-width: 680px;
   color: var(--text-strong);
-  font-size: 18px;
-  font-weight: 600;
-  line-height: var(--line-height-normal);
+  font-size: var(--font-size-display-xs);
+  font-weight: var(--font-weight-semibold);
+  line-height: var(--line-height-body);
 }
 
 .meme-card .meme-done {
@@ -84,7 +84,7 @@
   color: var(--on-accent);
   font: inherit;
   font-size: var(--font-size-body); line-height: var(--line-height-body);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
 
@@ -107,7 +107,7 @@
   }
 
   .meme-title {
-    font-size: 36px;
+    font-size: var(--font-size-display-3xl);
     line-height: 48px;
   }
 }
@@ -118,12 +118,12 @@
   }
 
   .meme-title {
-    font-size: 40px;
+    font-size: var(--font-size-display-4xl);
     line-height: 52px;
   }
 
   .meme-caption {
-    font-size: 20px;
+    font-size: var(--font-size-display-sm);
   }
 }
 
@@ -135,7 +135,7 @@
   }
 
   .meme-title {
-    font-size: 24px;
+    font-size: var(--font-size-display-lg);
     line-height: 32px;
   }
 
