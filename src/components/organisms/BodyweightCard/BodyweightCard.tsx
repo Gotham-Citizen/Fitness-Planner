@@ -1,30 +1,28 @@
-import { useMemo, useState } from "react"
+import { type ChangeEvent, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent } from "react"
 
 // Hooks
 import { useCountUp, useInView } from "../../../hooks/index"
 
-import { Button, FieldError, LineChart, TextInput } from "../../atoms/index"
-import { ChartPanel, RangeTabs, WeighInsModal } from "../../molecules/index"
+import { Button, FieldError, LineChart, TextInput } from "../../atoms"
+import { ChartPanel, RangeTabs, WeighInsModal } from "../../molecules"
 
-import { convertWeightValue, fromKg, toKg } from "../../../lib/bodyweight"
+import { convertWeightValue, fromKg, toKg } from "../../../lib/index"
+import { applyCssStyle, localeFromI18n } from "../../../utils/index"
+
+import type { User, WeighIn, WeightUnit } from "../../../types/index"
+
+// Styles
+import "./BodyweightCard.css"
+
 import {
   deltaColor,
   pointsInRange,
   toDateInputValue,
   weeklyGroups,
   weighInPoints,
-} from "../../../lib/bodyweightChart"
-import { localeFromI18n } from "../../../utils/locale"
-
-import type { User } from "../../../types/user"
-import type { WeighIn, WeightUnit } from "../../../types/workout"
-
-// Styles
-import "./BodyweightCard.css"
-
+} from "../../../lib"
 
 const RANGES: Array<{ id: number; key: string }> = [
   { id: 30, key: "bw.range1M" },
@@ -73,10 +71,10 @@ export const BodyweightCard = ({
   const windowed = useMemo(() => pointsInRange(points, range), [points, range])
   const current = points.length ? points[points.length - 1] : null
   // Data awakening: the run starts when the card is scrolled into view, and
-  // opens on the 40 kg floor (88.2 lb) instead of zero — a bodyweight figure
+  // opens 15 kg below the current weight instead of zero — a bodyweight figure
   // climbing out of 0 reads as a glitch, and nobody on the card is lighter.
   const [cardRef, awake] = useInView()
-  const countFloor = fromKg(40, unit) ?? 0
+  const countFloor = Math.max(0, (current?.y ?? 0) - (fromKg(15, unit) as number))
   const currentCount = useCountUp(current?.y ?? 0, { from: countFloor, duration: 950, delay: 160, start: awake })
   const groups = useMemo(() => weeklyGroups(weighIns, unit), [weighIns, unit])
   // Week-over-week change of the current week's average (null until 2 weeks).
@@ -169,7 +167,7 @@ export const BodyweightCard = ({
             <p className="panel-subtitle">
               <span className="metric-current">{round1(currentCount)} {unit}</span>
               {change !== null && (
-                <span className="metric-delta" style={{ color: deltaColor(change) }}>
+                <span className="metric-delta" ref={(el) => applyCssStyle(el, { color: deltaColor(change) })}>
                   {" "}({change > 0 ? "+" : ""}{change} {unit}{t("bw.perWeek")})
                 </span>
               )}

@@ -91,7 +91,7 @@ export default {
     prev: "上一页",
   },
   history: {
-    title: "{{name}}——训练记录",
+    title: "{{name}}",
     clearAll: "全部清除",
     clearing: "清除中…",
     empty: "还没有完成的训练。开始并完成一次训练后，这里会显示记录。",
@@ -128,6 +128,7 @@ export default {
     workoutFilterAria: "按训练筛选日志",
     allWorkouts: "全部训练",
     today: "今天",
+    backToToday: "回到今天",
     prevMonth: "上个月",
     nextMonth: "下个月",
     pickDate: "点击有标记的日期查看当天的训练。",

@@ -82,6 +82,9 @@
   padding-inline: var(--container-padding-mobile);
   padding-bottom: calc(var(--tabbar-clearance) + env(safe-area-inset-bottom));
   overflow-y: auto;
+  /* Keep the reading column width steady when a filter changes the page
+     height enough to add or remove the scrollbar. */
+  scrollbar-gutter: stable;
   /* No sideways scrolling for the page itself: a few stray pixels of inline
      overflow used to make this a horizontal scroll container, which both
      blocked the swipe and let the browser pan the page a little. */
@@ -132,7 +135,7 @@
   padding: var(--space-3) var(--space-5);
   border-radius: var(--r-xs);
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   display: flex;
   align-items: center;
   gap: var(--gap-xs);
@@ -155,9 +158,14 @@
   border-radius: var(--r-xs);
   background: transparent;
   color: var(--on-danger);
-  font-size: 22px;
+  font-size: var(--font-size-display-md);
   line-height: var(--line-height-none);
   cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.error-toast-dismiss:hover {
+  background: color-mix(in srgb, var(--on-danger) 20%, transparent);
 }
 
 .error-toast-dismiss:focus-visible {
@@ -194,7 +202,9 @@
 @media (min-width: 1024px) {
   .app-main {
     padding-inline: var(--container-padding-desktop);
-    padding-bottom: 0;
+    /* No tab bar on desktop, so the bar clearance goes; keep one step of
+       bottom padding so the last card never touches the page edge. */
+    padding-bottom: var(--space-8);
   }
   .error-toast {
     bottom: var(--space-6);

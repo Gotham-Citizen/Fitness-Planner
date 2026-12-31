@@ -1,13 +1,9 @@
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
-import { Button } from "../../components/atoms/index"
-import { MuscleBalanceView, StructuralBalance } from "../../components/organisms/index"
-import { AuthTemplate } from "../../components/templates/index"
+import { AuthTemplate, Button, MuscleBalanceView, StructuralBalance } from "../../components/index"
 
-import type { Exercise } from "../../types/exercise"
-import type { User } from "../../types/user"
-import type { Session } from "../../types/workout"
+import type { Exercise, Session, User } from "../../types/index"
 
 /** Which stats screen a render is: muscle balance, or its structural detail. */
 export type BalanceMode = "balance" | "structural"

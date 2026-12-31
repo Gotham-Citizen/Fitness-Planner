@@ -7,24 +7,24 @@ import { useTranslation } from "react-i18next"
 // Hooks
 import { useCountUp } from "../../../hooks/index"
 
-// Components
-import { Button, StaggeredEntry } from "../../atoms/index"
 import { JournalCalendarCard } from "./JournalCalendarCard"
 import { JournalDayDetail } from "./JournalDayDetail"
 import { WEEKDAY_SEED_SUNDAY } from "./journalModel"
 import { JournalTiles } from "./JournalTiles"
-import { PersonalRecordsCard } from "../PersonalRecordsCard/PersonalRecordsCard"
+// Components
+import { Button, StaggeredEntry } from "../../atoms"
 
 // Utils
-import { buildMonthGrid, groupCompletedByDate, todayKeyLocal, trailing30dProgressedCount, trailing30dWeightDelta, weekStats } from "../../../lib/journal"
-import { localeFromI18n } from "../../../utils/locale"
+import { buildMonthGrid, groupCompletedByDate, todayKeyLocal, trailing30dProgressedCount, trailing30dWeightDelta, weekStats } from "../../../lib/index"
+import { localeFromI18n } from "../../../utils/index"
 
 // Styles
-import type { Exercise } from "../../../types/exercise"
-import type { Session, WeighIn, WeightUnit, WorkoutList } from "../../../types/workout"
+import type { Exercise, Session, WeighIn, WeightUnit, WorkoutList } from "../../../types/index"
 
 // Styles
 import "./WorkoutJournalView.css"
+
+import { PersonalRecordsCard } from ".."
 
 /** What the journal page receives from the workouts page. */
 export type WorkoutJournalViewProps = {
@@ -108,8 +108,7 @@ export const WorkoutJournalView = ({
     const d = new Date()
     setYear(d.getFullYear())
     setMonth(d.getMonth())
-    const key = todayKeyLocal(d)
-    if (key) onSelectDate?.(key)
+    onSelectDate?.(todayKeyLocal(d)!)
   }
 
   return (
@@ -142,12 +141,22 @@ export const WorkoutJournalView = ({
           workoutLists={workoutLists}
           onPrevMonth={() => goMonth(-1)}
           onNextMonth={() => goMonth(1)}
-          onToday={goToday}
           locale={locale}
         />
       </StaggeredEntry>
 
       <StaggeredEntry index={2} step={50}>
+        <JournalDayDetail
+          selectedDateKey={selectedDateKey}
+          daySessions={daySessions}
+          listById={listById}
+          locale={locale}
+          onOpenSession={onOpenSession}
+          onToday={goToday}
+        />
+      </StaggeredEntry>
+
+      <StaggeredEntry index={3} step={50}>
         <div className="journal-cal-card journal-streak-card" role="status">
           <div className="journal-streak-main">
             <span className="journal-streak-icon" aria-hidden="true">🔥</span>
@@ -164,16 +173,6 @@ export const WorkoutJournalView = ({
             {t("journal.streakViewMore")}
           </Button>
         </div>
-      </StaggeredEntry>
-
-      <StaggeredEntry index={3} step={50}>
-        <JournalDayDetail
-          selectedDateKey={selectedDateKey}
-          daySessions={daySessions}
-          listById={listById}
-          locale={locale}
-          onOpenSession={onOpenSession}
-        />
       </StaggeredEntry>
 
       <StaggeredEntry index={4} step={50}>

@@ -5,20 +5,12 @@
 // upper/lower split. When a focus area is selected the matching preset leads;
 // remaining days fill from the goal's general track. When the requested days
 // exceed the available distinct presets, the track cycles.
-import type { ListPayload, PlanAnswers } from "./presets/index"
-import {
-  buildListPayload,
-  EQUIPMENT_FALLBACK,
-  getPreset,
-  presetBodyPart,
-  presetName,
-  PRESETS,
-} from "./presets/index"
+import { buildListPayload, EQUIPMENT_FALLBACK, getPreset, type ListPayload, type PlanAnswers, presetBodyPart, presetName, PRESETS } from "./presets/index"
 
-import { normalizeLang } from "../utils/locale"
+import { normalizeLang } from "../utils/index"
 
 // Types
-import type { Exercise } from "../types/exercise"
+import type { Exercise } from "../types/index"
 
 /** One goal+equipment track: a day sequence, or a curated split per day count. */
 type Track = { byDays?: Record<number, string[]>; cycle?: string[] }
@@ -107,11 +99,10 @@ const trackIds = (goal: string, equipment: string, days: number): string[] => {
     if (!track) continue
     const byDays = track.byDays?.[days]
     if (byDays) return byDays
-    if (track.cycle?.length) {
-      const out: string[] = []
-      for (let i = 0; i < days; i += 1) out.push(track.cycle[i % track.cycle.length])
-      return out
-    }
+    const cycle = track.cycle as string[]
+    const out: string[] = []
+    for (let i = 0; i < days; i += 1) out.push(cycle[i % cycle.length])
+    return out
   }
   return []
 }
@@ -168,7 +159,7 @@ const DAY_PREFIX: Record<string, (n: number) => string> = {
   en: (n) => `Day ${n} · `,
 }
 const dayPrefix = (dayNumber: number, lang?: string): string =>
-  (DAY_PREFIX[normalizeLang(lang)] || DAY_PREFIX.en)(dayNumber)
+  DAY_PREFIX[normalizeLang(lang)](dayNumber)
 
 /**
  * Build the weekly plan from questionnaire answers.
@@ -192,8 +183,7 @@ export const generatePlan = (
   })
   const builtDays = ids
     .map((id, index): { dayIndex: number; payload: ListPayload } | null => {
-      const preset = getPreset(id)
-      if (!preset) return null
+      const preset = getPreset(id)!
       const name = `${dayPrefix(index + 1, lang)}${presetName(preset, lang)}`
       const payload = buildListPayload(preset, exercises, {
         experience,

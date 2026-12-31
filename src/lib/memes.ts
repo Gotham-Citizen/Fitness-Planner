@@ -67,7 +67,7 @@ const nextReactionId = () => `meme-${Date.now()}-${reactionSeq += 1}`
 
 // 'both' picks one species per reaction, rather than showing both at once.
 const speciesFor = (mode: string): string => {
-  const normalized = normalizeMemeMode(mode ?? "")
+  const normalized = normalizeMemeMode(mode)
   if (normalized === "dog") return "dogs"
   if (normalized === "both") return pick(["cats", "dogs"])
   return "cats"
@@ -78,9 +78,9 @@ const build = (
   mood: string,
   captionKey: string,
   captionParams: Record<string, unknown> | null,
-  titleKey?: string,
+  titleKey: string,
 ) => {
-  if (normalizeMemeMode(mode ?? "") === "off") return null
+  if (normalizeMemeMode(mode) === "off") return null
   const species = speciesFor(mode)
   return {
     id: nextReactionId(),
@@ -89,7 +89,7 @@ const build = (
     media: pick(ASSETS[species][mood]),
     captionKey,
     captionParams: captionParams || {},
-    titleKey: titleKey || "meme.title",
+    titleKey,
   }
 }
 
@@ -100,16 +100,16 @@ export const buildRankUpReaction = (mode?: string | null, from?: string | null, 
   if (normalizeMemeMode(mode ?? "") === "off") return null
   const shocked = Math.random() < 0.5
   return shocked
-    ? build(mode ?? "", "shock", "meme.shock", { from, to }, "meme.rankUpTitle")
-    : build(mode ?? "", "sideEye", "meme.notBad", { from, to }, "meme.rankUpTitle")
+    ? build(mode as string, "shock", "meme.shock", { from, to }, "meme.rankUpTitle")
+    : build(mode as string, "sideEye", "meme.notBad", { from, to }, "meme.rankUpTitle")
 }
 
 export const buildQuitReaction = (mode?: string | null) => {
   if (normalizeMemeMode(mode ?? "") === "off") return null
   const sad = Math.random() < 0.5
   return sad
-    ? build(mode ?? "", "sad", "meme.quitSad", null, "meme.quitTitle")
-    : build(mode ?? "", "sideEye", "meme.quitSideEye", null, "meme.quitTitle")
+    ? build(mode as string, "sad", "meme.quitSad", null, "meme.quitTitle")
+    : build(mode as string, "sideEye", "meme.quitSideEye", null, "meme.quitTitle")
 }
 
 export const buildInactiveReaction = (mode?: string | null) => {
@@ -125,7 +125,7 @@ export const buildInactiveReaction = (mode?: string | null) => {
   }
   const sad = Math.random() < 0.5
   return sad
-    ? build(mode ?? "", "sad", "meme.inactiveSad", null, "meme.inactiveTitle")
-    : build(mode ?? "", "annoyed", "meme.inactiveAnnoyed", null, "meme.inactiveTitle")
+    ? build(mode as string, "sad", "meme.inactiveSad", null, "meme.inactiveTitle")
+    : build(mode as string, "annoyed", "meme.inactiveAnnoyed", null, "meme.inactiveTitle")
 }
 

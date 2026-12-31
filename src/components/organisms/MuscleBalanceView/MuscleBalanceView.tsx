@@ -4,24 +4,18 @@ import { useEffect, useMemo, useRef, useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button, CrossFade, SwipeSwitch } from "../../atoms/index"
-import { MuscleBodyMap, RangeTabs } from "../../molecules/index"
 import { createBalanceFormatters } from "./balanceFormat"
-import type { BalanceMode } from "./balanceModel"
-import { balanceRanking, MODES, recoveryStallFor, slugsForSide,WINDOWS } from "./balanceModel"
+import { type BalanceMode, balanceRanking, MODES, recoveryStallFor, slugsForSide, WINDOWS } from "./balanceModel";
 import { BalanceModeTabs } from "./BalanceModeTabs"
 import { BalanceMuscleList } from "./BalanceMuscleList"
+// Components
+import { Button, CrossFade, SwipeSwitch } from "../../atoms"
+import { MuscleBodyMap, RangeTabs } from "../../molecules"
 
 // Utils
-import { profileBodyweightKg } from "../../../lib/bodyweight"
-import type { MuscleLevels } from "../../../lib/muscleMap"
-import { loadOfSessions, muscleBalanceWindow, MUSCLES } from "../../../lib/muscleMap"
-import { FATIGUE_HALF_LIFE_MS, fatigueOf, fatigueStateOf, strengthMetaOf } from "../../../lib/recovery"
+import { FATIGUE_HALF_LIFE_MS, fatigueOf, fatigueStateOf, loadOfSessions, muscleBalanceWindow, type MuscleLevels, MUSCLES, profileBodyweightKg, strengthMetaOf } from "../../../lib/index"
 
-import type { Exercise } from "../../../types/exercise"
-import type { User } from "../../../types/user"
-import type { Session } from "../../../types/workout"
+import type { Exercise, Session, User } from "../../../types/index"
 
 // Styles
 import "./MuscleBalanceView.css"

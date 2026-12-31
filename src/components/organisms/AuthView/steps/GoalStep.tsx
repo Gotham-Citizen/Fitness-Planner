@@ -6,9 +6,9 @@ import { optionButton, optionField } from "../authOptionParts"
 import { EXPERIENCE_OPTIONS } from "../authSignupConfig"
 import type { SignupForm } from "../useSignupForm"
 
+import { localizedText } from "../../../../lib/presets"
 // Utils
 import { goalName, PRESET_GOALS } from "../../../../lib/presets/index"
-import { localizedText } from "../../../../lib/presets/localize"
 
 /** The wizard state this step reads. */
 export type GoalStepProps = { form: SignupForm }

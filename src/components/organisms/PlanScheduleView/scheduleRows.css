@@ -41,7 +41,7 @@
   color: var(--accent-strong);
   background: var(--accent-soft);
   border-color: var(--accent);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .plan-schedule-day:disabled {
@@ -59,7 +59,7 @@
 
 .plan-schedule-editor-title {
   margin: 0;
-  font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
+  font-size: var(--font-size-ui-lg); line-height: var(--line-height-4-3);
   color: var(--text-strong);
 }
 
@@ -127,13 +127,13 @@
 .plan-schedule-picker-value {
   flex: 1;
   min-width: 0;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
 }
 
 .plan-schedule-picker-chevron {
   flex: none;
   color: var(--text-muted);
-  font-size: 18px;
+  font-size: var(--font-size-display-xs);
   line-height: var(--line-height-none);
 }
 
@@ -184,8 +184,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
-  font-weight: 700;
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-bold);
   color: var(--accent-strong);
   background: var(--accent-soft);
   border-radius: 999px;

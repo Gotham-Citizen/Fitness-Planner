@@ -1,7 +1,10 @@
-// Components
-import { AddFriendPage } from "../../AddFriendPage/AddFriendPage"
 import type { AppViewProps } from "../../appViewProps"
-import { FriendsPage } from "../../FriendsPage/FriendsPage"
+import {
+  AddFriendPage,
+  FriendsPage,
+} from "../lazyPages"
+
+
 
 export const friendRenderers = {
   friends: (p: AppViewProps) => (

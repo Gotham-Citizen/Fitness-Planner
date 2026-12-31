@@ -4,14 +4,10 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import type { OpenPlannerExercises, ShowError, Translate } from "./types"
 
 // Utils
-import { fetchExercise, fetchExercises } from "../lib/index"
-import { forgetMorphSource, runMorphUpdate, runReturnMorph } from "../lib/morph"
-import { buildHierarchy, findExercise, searchExercises, titleCase } from "../lib/muscles"
-import type { ViewedTarget } from "../lib/recent"
-import { appendViewedTarget, loadViewedTargets } from "../lib/recent"
+import { appendViewedTarget, buildHierarchy, fetchExercise, fetchExercises, findExercise, forgetMorphSource, isCustomExercise, loadViewedTargets, runMorphUpdate, runReturnMorph, searchExercises, titleCase, type ViewedTarget } from "../lib/index";
 import { normalizeLang } from "../utils/index"
 
-import type { Exercise } from "../types/exercise"
+import type { Exercise } from "../types/index"
 
 /** What the library has drilled into: a category, a muscle target, or an equipment. */
 export type CatalogSelection = {
@@ -29,10 +25,17 @@ export type ExerciseCatalogArgs = {
   openPlannerExercises: OpenPlannerExercises
 }
 
+const mergeExercises = (publicRows: Exercise[], customRows: Exercise[]): Exercise[] => {
+  const byId = new Map<Exercise["id"], Exercise>()
+  for (const ex of publicRows) byId.set(ex.id, ex)
+  for (const ex of customRows) byId.set(ex.id, ex)
+  return [...byId.values()].sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")))
+}
+
 /**
  * The public exercise catalog plus the library's selection, search and
- * recently-viewed state. Custom exercises refetch after login because the
- * catalog endpoint uses optional auth.
+ * recently-viewed state. The public rows load once (cacheable); only the
+ * user's custom exercises are fetched after login and hidden on logout.
  */
 export const useExerciseCatalog = ({
   authenticated,
@@ -42,7 +45,7 @@ export const useExerciseCatalog = ({
   openPlannerExercises,
 }: ExerciseCatalogArgs) => {
   // State
-  const [exercises, setExercises] = useState<Exercise[] | null>(null)
+  const [catalogState, setCatalogState] = useState<Exercise[] | null>(null)
   const [selected, setSelected] = useState<CatalogSelection | null>(null)
   const [selectedExercise, setSelectedExercise] = useState<Exercise | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
@@ -51,16 +54,52 @@ export const useExerciseCatalog = ({
   const [viewedTargets, setViewedTargets] = useState<ViewedTarget[]>(loadViewedTargets)
 
   useEffect(() => {
-    // Public exercise library loads for guests too (server uses optionalAuth);
-    // refetch after login to include the user's custom exercises.
-    fetchExercises()
-      .then(setExercises)
+    let alive = true
+    fetchExercises({ publicOnly: true })
+      .then((publicRows) => {
+        if (!alive) return
+        setCatalogState((prev) => mergeExercises(publicRows, prev?.filter(isCustomExercise) ?? []))
+      })
       .catch((err) => {
+        if (!alive) return
         console.error("Failed to load exercise data", err)
         showError(translate("errors.loadExercises"))
       })
+    return () => {
+      alive = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => {
+    if (!authenticated) return undefined
+    let alive = true
+    fetchExercises({ customOnly: true })
+      .then((customRows) => {
+        if (!alive) return
+        setCatalogState((prev) => mergeExercises(
+          prev?.filter((ex) => !isCustomExercise(ex)) ?? [],
+          [...(prev?.filter(isCustomExercise) ?? []), ...customRows],
+        ))
+      })
+      .catch((err) => {
+        if (!alive) return
+        console.error("Failed to load custom exercises", err)
+        showError(translate("errors.loadExercises"))
+      })
+    return () => {
+      alive = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authenticated])
+
+  // Hooks
+  // Custom rows are derived out when signed out, so logout never triggers a
+  // synchronous state update or a refetch of the public catalog.
+  const exercises = useMemo(
+    () => (authenticated ? catalogState : catalogState?.filter((ex) => !isCustomExercise(ex)) ?? null),
+    [authenticated, catalogState],
+  )
 
   // Values
   const hierarchy = useMemo(
@@ -113,8 +152,7 @@ export const useExerciseCatalog = ({
     }
   }, [showError, translate])
 
-  const logViewedTarget = (category?: string | null, target?: string | null) => {
-    if (!category || !target) return
+  const logViewedTarget = (category: string, target: string) => {
     setViewedTargets((prev) => appendViewedTarget(prev, category, target))
   }
 
@@ -187,7 +225,7 @@ export const useExerciseCatalog = ({
 
   return {
     exercises,
-    setExercises,
+    setExercises: setCatalogState,
     selected,
     setSelected,
     selectedExercise,

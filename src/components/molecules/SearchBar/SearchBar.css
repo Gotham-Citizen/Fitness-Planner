@@ -53,8 +53,8 @@
   left: 0;
   margin-top: var(--space-1);
   color: var(--danger);
-  font-size: var(--font-size-small); line-height: var(--line-height-small);
-  font-weight: 600;
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
+  font-weight: var(--font-weight-semibold);
   opacity: 1;
   transform: translateY(0);
   transition: opacity 180ms ease, transform 180ms ease;
@@ -105,7 +105,7 @@ input[type="search"] {
   background: var(--bg-hover);
   color: var(--text);
   font-size: var(--font-size-ui);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-ui);
   display: inline-flex;
   align-items: center;
@@ -140,7 +140,7 @@ input[type="search"] {
   background: var(--bg-elev);
   color: var(--text);
   font-size: var(--font-size-label);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   line-height: var(--line-height-label);
   display: inline-flex;
   align-items: center;

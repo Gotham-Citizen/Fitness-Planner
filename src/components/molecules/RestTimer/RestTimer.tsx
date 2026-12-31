@@ -1,15 +1,16 @@
 // React
-import { useState } from "react"
+import { type ChangeEvent, useState } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent } from "react"
 
-// Components
-import { Button } from "../../atoms/index"
 import { formatClock, loadEnabled, loadSecs, normalizeSecs, PRESETS } from "./restTimerModel"
-import type { RestTimerApiTarget } from "./useRestCountdown"
-import { useRestCountdown } from "./useRestCountdown"
+import { type RestTimerApiTarget, useRestCountdown } from "./useRestCountdown";
+// Components
+import { Button } from "../../atoms"
+
+// Utils
+import { applyCssStyle } from "../../../utils/index"
 
 // Styles
 import "./RestTimer.css"
@@ -142,11 +143,11 @@ export const RestTimer = ({
       {enabled && (remaining !== null || justDone) && (
         <div className={`rest-countdown ${justDone ? "is-done" : ""}`}>
           <span className="rest-clock" role="timer">
-            {justDone ? t("rest.done") : formatClock(remaining ?? secs)}
+            {justDone ? t("rest.done") : formatClock(remaining!)}
           </span>
           {!justDone && (
             <div className="rest-bar" aria-hidden="true">
-              <div className="rest-bar-fill" style={{ width: `${Math.round(progress * 100)}%` }} />
+              <div className="rest-bar-fill" ref={(el) => applyCssStyle(el, { width: `${Math.round(progress * 100)}%` })} />
             </div>
           )}
           <div className="rest-countdown-actions">

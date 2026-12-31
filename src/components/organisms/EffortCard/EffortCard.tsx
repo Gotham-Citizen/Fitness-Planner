@@ -5,16 +5,15 @@ import { useTranslation } from "react-i18next"
 // Hooks
 import { useCountUp, useInView } from "../../../hooks/index"
 
-import { LineChart } from "../../atoms/index"
-import { ChartPanel, RangeTabs } from "../../molecules/index"
+import { LineChart } from "../../atoms"
+import { ChartPanel, RangeTabs } from "../../molecules"
 
-import { effortHistogram, effortSummary, effortWeeks, HARD_RIR, HARD_RPE, hasEffort, normalizeEffortScale, rirToRpe } from "../../../lib/effort"
-import { localeFromI18n } from "../../../utils/locale"
+import { effortHistogram, effortSummary, effortWeeks, HARD_RIR, HARD_RPE, hasEffort, normalizeEffortScale, rirToRpe } from "../../../lib/index"
+import { applyCssStyle, localeFromI18n } from "../../../utils/index"
 
-import type { EffortScaleMode, SessionLike } from "../../../types/workout"
+import type { EffortScaleMode, SessionLike } from "../../../types/index"
 
 import "./EffortCard.css"
-
 
 const RANGES = [
   { id: 30, key: "bw.range1M" },
@@ -49,7 +48,7 @@ export const EffortCard = ({ sessions, effortScale }: EffortCardProps) => {
       .map((w) => ({
         t: w.t,
         y: isRpe ? rirToRpe(w.rir) : w.rir,
-        note: `${w.sets} set${w.sets === 1 ? "" : "s"}`,
+        note: `${w.sets} sets`,
       }))
       .filter((p): p is { t: number; y: number; note: string } => p.y != null),
     [weeks, isRpe],
@@ -79,7 +78,7 @@ export const EffortCard = ({ sessions, effortScale }: EffortCardProps) => {
     >
       <div className="metric-card-head">
         <div>
-          <h3>{t("effort.title")} <span className="metric-delta" style={{ textTransform: "none", letterSpacing: 0 }}>{t("effort.subtitle")}</span></h3>
+          <h3>{t("effort.title")} <span className="metric-delta" ref={(el) => applyCssStyle(el, { textTransform: "none", letterSpacing: 0 })}>{t("effort.subtitle")}</span></h3>
         </div>
       </div>
 
@@ -103,8 +102,8 @@ export const EffortCard = ({ sessions, effortScale }: EffortCardProps) => {
                   <div className="metric-stat-v">{avgDisplay == null ? "–" : `${fmtEffort(avgCount)} ${unit}`}</div>
                   <div className="metric-stat-label">{t("effort.avg")}</div>
                 </div>
-                <div style={{ textAlign: "end" }}>
-                  <div className="metric-stat-v" style={{ color: "var(--yellow, var(--accent))" }}>{summary.hardPct == null ? "–" : `${Math.round(hardCount)}%`}</div>
+                <div ref={(el) => applyCssStyle(el, { textAlign: "end" })}>
+                  <div className="metric-stat-v" ref={(el) => applyCssStyle(el, { color: "var(--yellow, var(--accent))" })}>{summary.hardPct == null ? "–" : `${Math.round(hardCount)}%`}</div>
                   <div className="metric-stat-label">{t("effort.hardOf", { v: hardLabel, u: unit })}</div>
                 </div>
               </div>
@@ -126,15 +125,15 @@ export const EffortCard = ({ sessions, effortScale }: EffortCardProps) => {
                   <div
                     key={b.tail ? "tail" : b.rir}
                     className="mrow"
-                    style={{ "--bar-index": barIndex }}
+                    ref={(el) => applyCssStyle(el, { "--bar-index": barIndex })}
                   >
                     <span className="nm">{label}</span>
                     <span className="bar">
                       <i
-                        style={{
+                        ref={(el) => applyCssStyle(el, {
                           width: `${Math.round((b.n / maxBin) * 100)}%`,
                           background: b.rir <= HARD_RIR ? "var(--yellow, var(--accent))" : "var(--text-muted)",
-                        }}
+                        })}
                       />
                     </span>
                     <span className="v">{b.n ? `${b.n} · ${Math.round(b.pct * 100)}%` : "–"}</span>

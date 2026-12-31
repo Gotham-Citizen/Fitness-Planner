@@ -1,10 +1,9 @@
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
-import { PointsShopView } from "../../components/organisms/index"
-import { AuthTemplate } from "../../components/templates/index"
+import { AuthTemplate, PointsShopView } from "../../components/index"
 
-import type { PointsToday } from "../../types/points"
+import type { PointsToday } from "../../types/index"
 
 /** What the shell hands the points shop page. */
 export type PointsShopPageProps = {

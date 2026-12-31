@@ -4,11 +4,9 @@
 // ../lib/body-paths.js (MuscleMap by Melih Colpan, MIT — see file header) and
 // lazy-loaded so it stays out of the main bundle.
 
-import { useEffect, useState } from "react"
+import { type KeyboardEvent, type MouseEvent, useEffect, useState } from "react";
 
-import type { KeyboardEvent, MouseEvent } from "react"
-
-import { localizedMuscleLabel,MUSCLES } from "../../../lib/muscleMap"
+import { localizedMuscleLabel,MUSCLES } from "../../../lib/index"
 
 import "./MuscleBodyMap.css"
 
@@ -29,7 +27,7 @@ const useBodyPaths = () => {
     if (CACHE) return
     let alive = true
     if (!PENDING) {
-      PENDING = import("../../../lib/body-paths.js").then((m) => {
+      PENDING = import("../../../lib/body-paths").then((m) => {
         CACHE = m.default as BodyPaths
         return CACHE
       })
@@ -120,7 +118,7 @@ export const MuscleBodyMap = ({
   const g = paths && paths[bodyGender]
   const view = g ? (side === "back" ? g.back : g.front) : null
   return (
-    <div className={`bodymap tappable ${modeClass}`.trim()}>
+    <div className={`bodymap${onSelect ? " tappable" : ""} ${modeClass}`.trim()}>
       {view ? (
         <View view={view} levels={levels} states={states} onSelect={onSelect} selected={selected} />
       ) : (

@@ -1,18 +1,18 @@
 // React
-import { useEffect, useMemo } from "react"
+import { useEffect } from "react"
 
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button } from "../../atoms/index"
 import { QuestionnaireChoiceSteps } from "./QuestionnaireChoiceSteps"
 import { type QuestionnaireAnswers,STEP_COUNT } from "./questionnaireConfig"
 import { QuestionnaireFinalSteps } from "./QuestionnaireFinalSteps"
 import { useQuestionnaireWizard } from "./useQuestionnaireWizard"
+// Components
+import { Button, SignupProgress } from "../../atoms"
 
 // Utils
-import { normalizeLang } from "../../../utils/locale"
+import { normalizeLang } from "../../../utils/index"
 
 // Styles
 import "./QuestionnaireView.css"
@@ -41,15 +41,8 @@ export const QuestionnaireView = ({
   const wizard = useQuestionnaireWizard({ initialAnswers, onSave })
   const { step, setStep, answers, setAnswers, select, toggleFocus, loopPreview, changeLoopPart } = wizard
 
-  // i18next types `returnObjects` results as an opaque object, so narrow here.
-  const stepLabels = useMemo(() => {
-    const raw = t("questionnaire.steps", { returnObjects: true })
-    return Array.isArray(raw) ? raw.map(String) : []
-  }, [t])
-
   // Esc：第 1 步退出问卷；后续步骤回到上一步。
   useEffect(() => {
-    if (typeof window === "undefined") return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" && event.key !== "Esc") return
       // 忽略输入法组合、带修饰键的组合，以及正在保存时。
@@ -69,24 +62,14 @@ export const QuestionnaireView = ({
 
   return (
     <section className="questionnaire">
+      {/* Same single-line progress as signup, in the same place: above the
+          title, so the retake reads as the same wizard. */}
+      <SignupProgress step={step} total={STEP_COUNT} />
+
       <header className="questionnaire-header">
         <h2 className="questionnaire-title">{t("questionnaire.title")}</h2>
         <p className="questionnaire-subtitle">{t("questionnaire.subtitleEdit")}</p>
       </header>
-
-      <ol className="questionnaire-tracker" aria-label={t("questionnaire.stepOf", { n: step, total: STEP_COUNT })}>
-        {stepLabels.map((label, index) => (
-          <li
-            key={label}
-            className={`questionnaire-step${index + 1 === step ? " is-active" : ""}${index + 1 < step ? " is-done" : ""}`}
-          >
-            <span className="questionnaire-step-num" aria-hidden="true">
-              {index + 1 < step ? "✓" : index + 1}
-            </span>
-            <span className="questionnaire-step-label">{label}</span>
-          </li>
-        ))}
-      </ol>
 
       <div className="questionnaire-panel">
         {step < 7 ? (

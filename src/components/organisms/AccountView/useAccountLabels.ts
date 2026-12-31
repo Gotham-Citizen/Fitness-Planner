@@ -13,9 +13,9 @@ import {
 
 // Utils
 import { normalizeMemeMode } from "../../../lib/memes"
-import { normalizeTheme, THEMES } from "../../../utils/themes"
+import { normalizeTheme, THEMES } from "../../../utils/index"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 // Derived labels and picker options for the current profile.
 /** What the derived labels need: the profile and the picked theme. */
@@ -35,7 +35,7 @@ export const useAccountLabels = ({ user, theme }: UseAccountLabelsArgs) => {
     return th ? t(`account.${th.nameKey}`) : currentThemeId
   })()
 
-  const currentMemeMode = normalizeMemeMode(user?.memeMode) || "off"
+  const currentMemeMode = normalizeMemeMode(user?.memeMode)
   const currentMemeModeLabel = t(`account.${MEME_MODE_LABEL_KEYS[currentMemeMode] || "memeOff"}`)
 
   const currentLanguage = normalizeLanguageCode(i18n.language || user?.language)

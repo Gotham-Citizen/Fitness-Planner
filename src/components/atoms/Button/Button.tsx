@@ -17,6 +17,8 @@ export type ButtonProps = {
   failed?: boolean
   /** Label swapped in while `failed` is set. */
   retryLabel?: ReactNode
+  /** Work in flight: disable, hide the label and show a small spinner. */
+  loading?: boolean
   className?: string
   type?: "button" | "submit" | "reset"
   children?: ReactNode
@@ -37,6 +39,7 @@ export const Button = ({
   active = false,
   failed = false,
   retryLabel = null,
+  loading = false,
   className = "",
   type = "button",
   children,
@@ -50,14 +53,26 @@ export const Button = ({
     tone,
     active ? "is-active" : "",
     failed ? "is-failed" : "",
+    loading ? "is-loading" : "",
     className,
   ]
     .filter(Boolean)
     .join(" ")
 
   return (
-    <button type={type} className={cls} {...rest}>
-      {failed && retryLabel ? retryLabel : children}
+    <button
+      {...rest}
+      type={type}
+      className={cls}
+      aria-busy={loading || undefined}
+      disabled={loading || rest.disabled}
+    >
+      {loading ? (
+        <>
+          <span className="button-loading-label">{children}</span>
+          <span className="button-spinner" aria-hidden="true" />
+        </>
+      ) : failed && retryLabel ? retryLabel : children}
     </button>
   )
 }

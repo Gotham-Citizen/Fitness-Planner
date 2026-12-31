@@ -1,13 +1,14 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button } from "../../atoms/index"
 import { formatLong } from "./journalModel"
+// Components
+import { Button } from "../../atoms"
+import { RoutineSelect } from "../../molecules"
 
-import type { MonthCell, SessionDayGroups } from "../../../lib/journal"
+import type { MonthCell, SessionDayGroups } from "../../../lib/index"
 
-import type { Session, WorkoutList } from "../../../types/workout"
+import type { Session, WorkoutList } from "../../../types/index"
 
 /** What the journal calendar card receives. */
 export type JournalCalendarCardProps = {
@@ -24,7 +25,6 @@ export type JournalCalendarCardProps = {
   workoutLists?: WorkoutList[] | null
   onPrevMonth: () => void
   onNextMonth: () => void
-  onToday: () => void
   locale: string
 }
 
@@ -43,7 +43,6 @@ export const JournalCalendarCard = ({
   workoutLists,
   onPrevMonth,
   onNextMonth,
-  onToday,
   locale,
 }: JournalCalendarCardProps) => {
   const { t } = useTranslation()
@@ -51,33 +50,27 @@ export const JournalCalendarCard = ({
   return (
     <div className="journal-cal-card journal-calendar-card">
       <div className="journal-cal-nav">
-        <span className="journal-month-label">{monthLabel}</span>
-        <div className="journal-cal-nav-actions">
-          <Button variant="ghost" size="rest-small" onClick={onPrevMonth} aria-label={t("journal.prevMonth")}>
-            &larr;
+        <div className="journal-cal-head">
+          <Button variant="ghost" size="rest-small" className="journal-cal-arrow" onClick={onPrevMonth} aria-label={t("journal.prevMonth")}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"></path></svg>
           </Button>
-          <label className="journal-filter">
-            <span className="journal-filter-label">{t("journal.workoutFilter")}</span>
-            <select
-              className="rest-sound journal-filter-select"
-              value={filterListId ?? "all"}
-              onChange={(e: React.ChangeEvent<HTMLSelectElement>) => onFilterChange?.(e.target.value)}
-              aria-label={t("journal.workoutFilterAria")}
-            >
-              <option value="all">{t("journal.allWorkouts")}</option>
-              {(workoutLists || []).map((l: WorkoutList) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button variant="ghost" size="rest-small" onClick={onToday}>
-            {t("journal.today")}
+          <span className="journal-month-label">{monthLabel}</span>
+          <Button variant="ghost" size="rest-small" className="journal-cal-arrow" onClick={onNextMonth} aria-label={t("journal.nextMonth")}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
           </Button>
-          <Button variant="ghost" size="rest-small" onClick={onNextMonth} aria-label={t("journal.nextMonth")}>
-            &rarr;
-          </Button>
+        </div>
+        <div className="journal-filter">
+          <RoutineSelect
+            className="journal-filter-select"
+            value={filterListId ?? "all"}
+            options={[
+              { value: "all", label: t("journal.allWorkouts") },
+              ...(workoutLists || []).map((l: WorkoutList) => ({ value: l.id, label: l.name })),
+            ]}
+            onSelect={onFilterChange}
+            ariaLabel={t("journal.workoutFilterAria")}
+            showIcons={false}
+          />
         </div>
       </div>
       <div className="journal-weekdays" aria-hidden="true">

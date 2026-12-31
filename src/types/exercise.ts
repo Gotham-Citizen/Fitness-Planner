@@ -1,5 +1,5 @@
 /**
- * The exercise record as the API returns it (D1 `exercises` table joined with
+ * The exercise record as the API returns it (PostgreSQL `exercises` table with
  * localized name columns). Only the fields the UI reads are listed; extra
  * columns from the API are allowed.
  */

@@ -1,10 +1,8 @@
 import type { ReactNode } from "react"
 
-import { WorkoutHistoryView } from "../../components/organisms/index"
-import { JournalTemplate } from "../../components/templates/index"
+import { JournalTemplate, WorkoutHistoryView } from "../../components/index"
 
-import type { Exercise } from "../../types/exercise"
-import type { Session, WorkoutList } from "../../types/workout"
+import type { Exercise, Session, WorkoutList } from "../../types/index"
 
 /** What the shell hands the all-sessions history page. */
 export type WorkoutHistoryPageProps = {

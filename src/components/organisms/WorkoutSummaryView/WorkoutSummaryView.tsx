@@ -4,24 +4,18 @@ import { useMemo, useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button, ComparisonImage, StatCard } from "../../atoms/index"
-import { PageCarousel } from "../../molecules/index"
 import { StatIcon } from "./statIcons"
 import { SummaryExerciseCard } from "./SummaryExerciseCard"
 import { formatDate, formatNum } from "./summaryFormat"
+// Components
+import { Button, ComparisonImage, StatCard } from "../../atoms"
+import { PageCarousel } from "../../molecules"
 
 // Utils
-import { sessionBodyweightKg } from "../../../lib/bodyweight"
-import { calorieComparisonFor, kcalForSession } from "../../../lib/calories"
-import { resolveShowEffort } from "../../../lib/effort"
-import { buildExerciseMeta, type ExerciseMeta, lookupExercise } from "../../../lib/exerciseIds"
-import { isMaleGender, previousBestsByExercise } from "../../../lib/ranks"
-import { formatDuration, summarizeSession } from "../../../lib/summary"
-import { fromKg, toKg } from "../../../lib/units"
-import { localeFromI18n, normalizeLang } from "../../../utils/locale"
+import { buildExerciseMeta, calorieComparisonFor, type ExerciseMeta, formatDuration, fromKg, isMaleGender, kcalForSession, lookupExercise, previousBestsByExercise, resolveShowEffort, sessionBodyweightKg, summarizeSession, toKg } from "../../../lib/index"
+import { localeFromI18n, normalizeLang } from "../../../utils/index"
 
-import type { Session, SetLike, WeightUnit, WorkoutList } from "../../../types/workout"
+import type { Session, SetLike, WeightUnit, WorkoutList } from "../../../types/index"
 
 // Styles
 import "./WorkoutSummaryView.css"
@@ -109,8 +103,7 @@ export const WorkoutSummaryView = ({
     const weight = s?.weight
     const raw = typeof weight === "number" ? weight : parseFloat(String(weight ?? ""))
     if (!Number.isFinite(raw) || raw <= 0) return null
-    const converted = fromKg(toKg(raw, s.weight_unit), unit)
-    if (converted == null) return { weight: raw, unit: s.weight_unit || unit }
+    const converted = fromKg(toKg(raw, s.weight_unit), unit) as number
     return { weight: converted, unit }
   }
 

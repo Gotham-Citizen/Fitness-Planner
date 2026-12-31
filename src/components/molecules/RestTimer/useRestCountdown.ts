@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 
 // Utils
-import { normalizeTimerSound, playTimerSound, vibrateTimerAlert } from "../../../lib/timerAlert"
+import { normalizeTimerSound, playTimerSound, vibrateTimerAlert } from "../../../lib/index"
 
 /**
  * Countdown engine for the rest timer.
@@ -115,15 +115,13 @@ export const useRestCountdown = ({ enabled, secs, apiRef, sound, vibrate, flash,
     deadlineRef.current = Date.now() + s * 1000
     setRemaining(s)
     intervalRef.current = setInterval(() => {
-      const deadline = deadlineRef.current ?? Date.now()
+      const deadline = deadlineRef.current as number
       const next = Math.max(0, Math.ceil((deadline - Date.now()) / 1000))
       remainingRef.current = next
       setRemaining(next)
       if (next <= 0) {
-        if (intervalRef.current) {
-          clearInterval(intervalRef.current)
-          intervalRef.current = null
-        }
+        clearInterval(intervalRef.current as number)
+        intervalRef.current = null
         deadlineRef.current = null
         const alert = alertRef.current
         playTimerSound(alert.sound)

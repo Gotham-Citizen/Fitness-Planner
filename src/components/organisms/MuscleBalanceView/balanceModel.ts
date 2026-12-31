@@ -1,7 +1,5 @@
 // Utils
-import type { MuscleLevels, MuscleLoad } from "../../../lib/muscleMap"
-import { levelsOf, musclesForSide, rankOf } from "../../../lib/muscleMap"
-import { FATIGUE_LEVELS, STRENGTH_LEVELS } from "../../../lib/recovery"
+import { FATIGUE_LEVELS, levelsOf, type MuscleLevels, type MuscleLoad, musclesForSide, rankOf, STRENGTH_LEVELS } from "../../../lib/index"
 
 /** Which balance ranking the page shows. */
 export type BalanceMode = "volume" | "ready" | "recovery" | "fatigue" | "strength"

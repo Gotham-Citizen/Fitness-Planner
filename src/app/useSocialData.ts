@@ -1,8 +1,7 @@
 // Hooks
-import { useFriends, usePkList, usePoints, useThrowInbox } from "../hooks/index"
-import type { AppView, ShowError, ShowToast, Translate } from "../hooks/types"
+import { type AppView, type ShowError, type ShowToast, type Translate, useFriends, usePkList, usePoints, useThrowInbox } from "../hooks/index";
 
-import type { User } from "../types/user"
+import type { User } from "../types/index"
 
 /** Everything the social data hooks read from the shell. */
 export type SocialDataArgs = {

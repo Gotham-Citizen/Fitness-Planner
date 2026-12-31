@@ -1,7 +1,9 @@
 // Components
-import type { JellyOption } from "./jellyRadioModel"
-import { SIZES } from "./jellyRadioModel"
+import { type JellyOption, SIZES } from "./jellyRadioModel";
 import { useJellyChips } from "./useJellyChips"
+
+// Utils
+import { applyCssStyle } from "../../../utils/index"
 
 // Styles
 import "./JellyRadio.css"
@@ -94,22 +96,24 @@ export const JellyRadio = ({
 
   return (
     <div
-      ref={groupRef}
+      ref={(el) => {
+        groupRef.current = el
+        applyCssStyle(el, {
+          "--jr-chip": chipColor,
+          "--jr-active": activeColor,
+          "--jr-text": textColor,
+          "--jr-active-text": activeTextColor,
+          "--jr-gap": `${gap}px`,
+          "--jr-radius": `${radius}px`,
+          "--jr-h": `${chipHeight}px`,
+          "--jr-font": `${fontSize}px`,
+          "--jr-px": `${padX}px`,
+        })
+      }}
       role="radiogroup"
       aria-label={ariaLabel}
       data-disabled={disabled ? "" : undefined}
       className={`jelly-radio${className ? ` ${className}` : ""}`}
-      style={{
-        "--jr-chip": chipColor,
-        "--jr-active": activeColor,
-        "--jr-text": textColor,
-        "--jr-active-text": activeTextColor,
-        "--jr-gap": `${gap}px`,
-        "--jr-radius": `${radius}px`,
-        "--jr-h": `${chipHeight}px`,
-        "--jr-font": `${fontSize}px`,
-        "--jr-px": `${padX}px`,
-      }}
     >
       {list.map((item, i) => (
         <button

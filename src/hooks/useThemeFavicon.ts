@@ -2,7 +2,7 @@ import { useEffect } from "react"
 
 /**
  * Keeps the browser tab icon in step with the active color theme. The favicon
- * is a <link> in index.html that lives outside React's tree, so this effect
+ * is a <link> in app/layout.tsx that lives outside React's tree, so this effect
  * rewrites its href with a data-URI SVG built from the theme's resolved logo
  * colors (--logo-disc / --logo-bar / --logo-bar-accent in index.css — the same
  * variables .brand-logo uses). App's theme effect sets data-theme on <html>

@@ -9,8 +9,7 @@ import {
 } from "./recoveryMetrics"
 
 // Types
-import type { Exercise } from "../types/exercise"
-import type { SessionLike } from "../types/workout"
+import type { Exercise, SessionLike } from "../types/index"
 
 /**
  * Per-muscle fatigue 0..1 (openGym model): chronological stimuli with a 36h half-life,

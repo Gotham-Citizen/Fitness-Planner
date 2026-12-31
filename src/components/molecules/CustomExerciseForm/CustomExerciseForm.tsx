@@ -1,19 +1,16 @@
-import { useMemo, useState } from "react"
+import { type ChangeEvent, type FormEvent, useMemo, useState } from "react";
 
 import { useTranslation } from "react-i18next"
-import type { ChangeEvent, FormEvent } from "react"
 
-import { Button, TextInput } from "../../atoms/index"
-import { GifPicker } from "../GifPicker/GifPicker"
-import { ModalShell } from "../ModalShell/ModalShell"
-import { OptionPickerSheet } from "../OptionPickerSheet/OptionPickerSheet"
+import { Button, TextInput } from "../../atoms"
 
 import { uploadExerciseGif } from "../../../lib/api"
-import type { HierarchyCategory, HierarchyTarget } from "../../../lib/muscles"
-import { localizedCategory, localizedEquipment, localizedTarget } from "../../../lib/muscles"
-import { normalizeLang } from "../../../utils/locale"
+import { type HierarchyCategory, type HierarchyTarget, localizedCategory, localizedEquipment, localizedTarget } from "../../../lib/index"
+import { normalizeLang } from "../../../utils/index"
 
 import "./CustomExerciseForm.css"
+
+import { GifPicker, ModalShell, OptionPickerSheet } from ".."
 
 // Which picker sheet is open, if any.
 const PICKERS = {

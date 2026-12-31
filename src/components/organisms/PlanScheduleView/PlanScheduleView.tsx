@@ -4,21 +4,19 @@ import { useEffect, useMemo, useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button } from "../../atoms/index"
 import { ScheduleConfigureStep } from "./ScheduleConfigureStep"
 import { buildScheduleChoices, STEP_CONFIGURE, STEP_COUNT, STEP_PREVIEW } from "./scheduleModel"
 import { SchedulePreviewStep } from "./SchedulePreviewStep"
 import { ScheduleStepTracker } from "./ScheduleStepTracker"
-import type { ProfileUpdater } from "./useScheduleDrafts"
-import { useScheduleDrafts } from "./useScheduleDrafts"
+import { type ProfileUpdater, useScheduleDrafts } from "./useScheduleDrafts";
+// Components
+import { Button } from "../../atoms"
 
 // Utils
-import { todayEntry } from "../../../lib/schedule"
-import { appLocale } from "../../../utils/locale"
+import { todayEntry } from "../../../lib/index"
+import { appLocale } from "../../../utils/index"
 
-import type { User } from "../../../types/user"
-import type { WorkoutList } from "../../../types/workout"
+import type { User, WorkoutList } from "../../../types/index"
 
 // Styles
 import "./PlanScheduleView.css"
@@ -65,7 +63,6 @@ export const PlanScheduleView = ({
   // Esc steps back through the wizard, then exits from step 1 — same as the
   // questionnaire. Edits are already saved, so no confirmation is needed.
   useEffect(() => {
-    if (typeof window === "undefined") return
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
       if (event.key !== "Escape" && event.key !== "Esc") return
@@ -105,13 +102,11 @@ export const PlanScheduleView = ({
 
   // The wizard only moves on when the save behind the step actually landed.
   const goNext = async () => {
-    if (step === STEP_CONFIGURE) {
-      const saved = mode === "fixed"
-        ? await saveFixedWeek(weekStartsOnDraft, fixedDraft)
-        : await saveRotation()
-      if (!saved) return
-    }
-    setStep((s) => Math.min(STEP_COUNT, s + 1))
+    const saved = mode === "fixed"
+      ? await saveFixedWeek(weekStartsOnDraft, fixedDraft)
+      : await saveRotation()
+    const nextStep = saved ? Math.min(STEP_COUNT, step + 1) : step
+    setStep(nextStep)
   }
   const goBack = () => {
     if (step > STEP_CONFIGURE) setStep((s) => Math.max(STEP_CONFIGURE, s - 1))
@@ -121,7 +116,6 @@ export const PlanScheduleView = ({
   // Every edit persists immediately, including week start and individual
   // weekday picks — Next/Done only navigate.
   const pickWeekStart = (day: number) => {
-    if (day === weekStartsOnDraft) return
     setWeekStartsOnDraft(day)
     saveFixedWeek(day, fixedDraft)
   }

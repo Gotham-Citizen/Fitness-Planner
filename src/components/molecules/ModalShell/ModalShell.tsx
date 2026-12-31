@@ -1,13 +1,11 @@
 // React
-import { useRef } from "react"
-
-import type { ComponentPropsWithoutRef, ElementType, ReactNode } from "react"
+import { type ComponentPropsWithoutRef, type ElementType, type ReactNode, useRef } from "react";
 
 // Hooks
 import { useDialogFocus, useDialogMotion, useEscapeToClose } from "../../../hooks/index"
 
 // Components
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
 /**
  * Shared modal shell: overlay + dialog + header (title + icon close) +

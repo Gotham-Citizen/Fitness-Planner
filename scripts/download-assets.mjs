@@ -9,7 +9,11 @@ const ROOT = resolve(__dirname, '..')
 const PUBLIC = resolve(ROOT, 'public')
 
 // ---------- 数据源与下载配置 ----------
-const BASE_URL = 'https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/main/'
+// Pin the dataset revision that matches the bundled 1,325-exercise media and
+// the exercise ids used by scripts/generate-test-data.mjs. Upstream replaced
+// the library with a different 849-exercise dataset on 2026-12-31.
+const DATASET_REF = '6f3031b3b2'
+const BASE_URL = `https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/${DATASET_REF}/`
 const DATA_URL = `${BASE_URL}data/exercises.json`
 const CONCURRENCY = 16
 const RETRIES = 3

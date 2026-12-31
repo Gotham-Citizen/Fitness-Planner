@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-import type { ThrowItem } from "../../../hooks/useThrowInbox"
+import { type ThrowItem, useDialogFocus } from "../../../hooks/index"
 
 // Components
 import { buildBurstSpec, clampThrowCount, FLY_MS, stepMs } from "./throwEffects"
@@ -12,7 +12,7 @@ import { ThrowParticles, ThrowSplat } from "./ThrowParticles"
 import { ThrowProjectiles } from "./ThrowProjectiles"
 
 import { throwItem } from "../../../lib/index"
-import type { BurstSpec } from "../../../utils/throwBurst"
+import type { BurstSpec } from "../../../utils/index"
 
 // Styles
 import "./ThrowHitOverlay.css"
@@ -47,6 +47,7 @@ const stageSize = () => ({
  */
 export const ThrowHitOverlay = ({ batch, onDone }: ThrowHitOverlayProps) => {
   const { t } = useTranslation()
+  const overlayRef = useRef<HTMLDivElement | null>(null)
   const stageRef = useRef<HTMLDivElement | null>(null)
   const doneRef = useRef<HTMLButtonElement | null>(null)
   const [dims, setDims] = useState(stageSize)
@@ -103,6 +104,8 @@ export const ThrowHitOverlay = ({ batch, onDone }: ThrowHitOverlayProps) => {
   const hitTitle = t("throw.hitTitleSummary", { items: summary })
 
   // Hooks
+  useDialogFocus(overlayRef, { enabled: Boolean(batch && specs.length > 0) })
+
   useEffect(() => {
     const node = stageRef.current
     if (!node) return
@@ -152,7 +155,7 @@ export const ThrowHitOverlay = ({ batch, onDone }: ThrowHitOverlayProps) => {
   const roseOnly = items.every((item) => item.type === "rose")
 
   return (
-    <div className="throw-overlay" role="dialog" aria-modal="true" aria-label={hitTitle}>
+    <div ref={overlayRef} className="throw-overlay" role="dialog" aria-modal="true" aria-label={hitTitle}>
       <div className="throw-stage" ref={stageRef}>
         <ThrowProjectiles specs={specs} width={dims.width} height={dims.height} />
 

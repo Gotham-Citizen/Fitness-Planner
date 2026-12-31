@@ -1,11 +1,8 @@
-import { useEffect, useId, useRef, useState } from "react"
+import { type ChangeEvent, type CompositionEvent, type Ref, useEffect, useId, useRef, useState } from "react";
 
-import type { ChangeEvent, CompositionEvent, Ref } from "react"
-
-import { Button, TextInput } from "../../atoms/index"
+import { Button, TextInput } from "../../atoms"
 
 import "./SearchBar.css"
-
 
 /**
  * Planner search row (molecule): search input + clear button.
@@ -76,7 +73,7 @@ export const SearchBar = ({
           setDraft(v)
           // React dispatches this from the native `input` event, which carries
           // the composition flag; any other native event has none.
-          const composing = e.nativeEvent instanceof InputEvent && e.nativeEvent.isComposing
+          const composing = Boolean((e.nativeEvent as InputEvent).isComposing)
           if (!composingRef.current && !composing) onChange?.(v)
         }}
         onCompositionStart={() => {

@@ -39,7 +39,7 @@
   box-sizing: border-box;
 
   border: none;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--r-md) var(--r-md) 0 0;
   background: var(--bg-elev);
   box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.25);
 
@@ -59,9 +59,8 @@
   width: 100%;
   padding-inline: var(--space-1);
   color: var(--text-strong);
-  font-size: 17px;
-  font-weight: 800;
-  letter-spacing: -0.01em;
+  font-size: var(--font-size-sheet);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-sheet);
   text-align: left;
   margin: var(--space-1) 0 var(--space-2);
@@ -79,7 +78,7 @@
 .wheel-sheet::before {
   content: "";
   position: absolute;
-  top: 8px;
+  top: var(--space-2);
   left: 50%;
   transform: translateX(-50%);
   width: 40px;
@@ -95,8 +94,8 @@
 .rest-time-picker--sheet .rest-time-picker__band,
 .wheel-sheet-band {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  left: var(--space-2);
+  right: var(--space-2);
   top: 50%;
   height: var(--wheel-item-h, 44px);
   transform: translateY(-50%);
@@ -158,7 +157,7 @@
   height: var(--wheel-item-h, 44px);
   scroll-snap-align: center;
   padding-inline: var(--space-4);
-  border-radius: 10px;
+  border-radius: var(--r-xs);
   color: var(--text-muted);
   font-size: var(--font-size-body); line-height: var(--line-height-body);
   white-space: nowrap;
@@ -170,11 +169,11 @@
 
 .wheel-sheet-item.is-active {
   color: var(--accent-strong);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   /* Larger size needs its own 4px-gridded line box (18px → 24px); the row is
      44px, so the box still fits. */
   font-size: var(--font-size-h4);
-  line-height: var(--line-height-h4);
+  line-height: var(--line-height-4-3);
 }
 
 .wheel-sheet-list:focus-visible {
@@ -186,7 +185,7 @@
 .wheel-sheet-item-note {
   margin-left: var(--space-1);
   font-size: var(--font-size-overline); line-height: var(--line-height-overline);
-  font-weight: 500;
+  font-weight: var(--font-weight-semibold);
   /* No extra opacity: at 0.72 the 11px note fell to about 3.5:1. Size and
      weight already keep it second to the label. */
 }

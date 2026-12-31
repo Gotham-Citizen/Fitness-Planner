@@ -2,10 +2,10 @@ import { useMemo } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { Button } from "../../atoms/index"
-import { SaveButton } from "../../atoms/SaveButton/SaveButton"
+import { Button, SaveButton } from "../../atoms"
 
-import { streakFactFor } from "../../../lib/streakFacts"
+import { streakFactFor } from "../../../lib/index"
+import { applyCssStyle } from "../../../utils/index"
 
 import "./StreakView.css"
 
@@ -128,7 +128,7 @@ export const StreakView = ({
               aria-valuenow={weeks}
               aria-label={t("journal.streakProgressAria")}
             >
-              <div className="streak-bar-fill" style={{ width: `${progress}%` }} />
+              <div className="streak-bar-fill" ref={(el) => applyCssStyle(el, { width: `${progress}%` })} />
             </div>
           </div>
 
