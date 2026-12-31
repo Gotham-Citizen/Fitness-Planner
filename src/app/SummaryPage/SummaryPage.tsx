@@ -1,9 +1,8 @@
 import type { ReactNode } from "react"
 
-import { WorkoutSummaryView } from "../../components/organisms/index"
-import { PlannerTemplate } from "../../components/templates/index"
+import { PlannerTemplate, WorkoutSummaryView } from "../../components/index"
 
-import type { Session, WeightUnit, WorkoutList } from "../../types/workout"
+import type { Session, WeightUnit, WorkoutList } from "../../types/index"
 
 /** Which summary a page render is: the just-finished one, or an old session. */
 export type SummaryMode = "finish" | "history"

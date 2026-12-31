@@ -4,7 +4,7 @@
 // Types
 import type { EffortScaleMode, WeightUnit } from "./workout"
 
-import type { Schedule } from "../lib/schedule"
+import type { Schedule } from "../lib/index"
 
 /** The questionnaire row as the profile API stores and returns it. */
 export type UserQuestionnaire = {

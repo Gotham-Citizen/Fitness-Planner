@@ -1,6 +1,10 @@
 // React
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react"
 
+// Utils
+import { applyCssStyle } from "../../../utils/index"
+import { prefersReducedMotion } from "../../../utils/motion"
+
 // First the highlight stretches to span the old and the new slot, then it
 // contracts onto the new one with an overshooting curve. The stretch has to
 // finish on its own before the landing starts, otherwise the two phases blend
@@ -12,12 +16,6 @@ const STRETCH_MS = 190
 const STRETCH_EASE = "cubic-bezier(0.23, 1, 0.32, 1)"
 const LAND_MS = 400
 const LAND_EASE = "cubic-bezier(0.34, 1.4, 0.64, 1)"
-
-const reducedMotion = () => (
-  typeof window !== "undefined"
-  && typeof window.matchMedia === "function"
-  && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-)
 
 /**
  * The selected pill behind a `.seg` control's buttons. Render it as the first
@@ -40,8 +38,7 @@ export const SegSelection = ({ index = 0, count = 2 }) => {
   // Write the box straight to the element: the pill must land on the pixel the
   // button occupies, and that should never wait for a React render.
   const paint = useCallback((x: number, width: number, transition: string) => {
-    const el = ref.current
-    if (!el) return
+    const el = ref.current!
     el.style.transition = transition
     el.style.setProperty("--seg-x", `${x}px`)
     el.style.setProperty("--seg-w", `${width}px`)
@@ -50,8 +47,7 @@ export const SegSelection = ({ index = 0, count = 2 }) => {
   // The selected button's box in the track's padding box (the box the pill is
   // absolutely positioned against).
   const measure = useCallback((): { x: number; w: number } | null => {
-    const track = ref.current?.parentElement
-    if (!track) return null
+    const track = ref.current!.parentElement!
     const button = track.querySelectorAll("button")[index]
     if (!button) return null
     const t = track.getBoundingClientRect()
@@ -60,7 +56,12 @@ export const SegSelection = ({ index = 0, count = 2 }) => {
     // would stay collapsed (nothing left to compare against). Keep the last
     // usable box instead; the observer re-measures when the track is back.
     if (b.width < 1) return null
-    return { x: b.left - t.left - track.clientLeft, w: b.width }
+    // The track can sit under a scale transform while the page-turn surface
+    // stretches (SwipeTabs). getBoundingClientRect reports the transformed
+    // box, so undo the ancestor scale with the track's layout width; otherwise
+    // a pill measured mid-swipe stays too narrow after the gesture ends.
+    const scaleX = track.offsetWidth > 0 ? t.width / track.offsetWidth : 1
+    return { x: (b.left - t.left) / scaleX - track.clientLeft, w: b.width / scaleX }
   }, [index])
 
   useLayoutEffect(() => {
@@ -75,7 +76,7 @@ export const SegSelection = ({ index = 0, count = 2 }) => {
       paint(next.x, next.w, "none")
       return undefined
     }
-    if (reducedMotion()) {
+    if (prefersReducedMotion()) {
       window.clearTimeout(timerRef.current)
       tweenRef.current = false
       paint(next.x, next.w, "none")
@@ -132,10 +133,12 @@ export const SegSelection = ({ index = 0, count = 2 }) => {
 
   return (
     <span
-      ref={ref}
+      ref={(el) => {
+        ref.current = el
+        applyCssStyle(el, { "--n": count, "--i": index })
+      }}
       className="seg-sel"
       aria-hidden="true"
-      style={{ "--n": count, "--i": index }}
     />
   )
 }

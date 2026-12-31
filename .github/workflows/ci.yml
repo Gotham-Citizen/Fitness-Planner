@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # vite build never type-checks, so a strictness regression has to fail
+      # here rather than ship.
+      - name: Typecheck
+        run: npm run typecheck
+
+      # Coverage thresholds in vitest.config.ts fail this step on a regression.
+      - name: Test
+        run: npm run test:coverage
+
+      # Every src file must stay at or above its per-file branch minimum.
+      - name: Per-file branch coverage
+        run: npm run coverage:check
+
+      # Guarded files must stay at or above 90% on every metric.
+      - name: Per-file coverage guard
+        run: npm run coverage:guard
+
+      - name: Build
+        run: npm run build

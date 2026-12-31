@@ -54,8 +54,8 @@
   flex: none;
   margin: 0 0 var(--space-3);
   color: var(--text-strong);
-  font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
-  font-weight: 700;
+  font-size: var(--font-size-ui-lg); line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-bold);
   text-align: center;
 }
 
@@ -70,32 +70,47 @@
 .page-carousel-dots {
   display: flex;
   justify-content: center;
-  gap: var(--space-2);
   margin-top: var(--space-3);
 }
 
+/* 24x24 hit area (WCAG 2.5.8); the visible dot is drawn by ::before. */
 .page-carousel-dot {
   appearance: none;
   border: none;
   padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  cursor: pointer;
+}
+
+.page-carousel-dot::before {
+  content: "";
+  display: block;
   width: 8px;
   height: 8px;
   border-radius: 999px;
   background: var(--border);
-  cursor: pointer;
   transition: background 0.2s ease, width 0.2s ease;
 }
 
-.page-carousel-dot:hover {
+.page-carousel-dot:hover::before {
   background: var(--text-muted);
 }
 
-.page-carousel-dot.is-active {
+.page-carousel-dot.is-active::before {
   width: 22px;
   background: var(--accent);
 }
 
 .page-carousel-dot:focus-visible {
+  outline: none;
+}
+
+.page-carousel-dot:focus-visible::before {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -114,11 +129,18 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: var(--bg-elev);
   color: var(--text-strong);
   box-shadow: var(--card-shadow);
   cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.page-carousel-chevron:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
 .page-carousel-chevron svg {
@@ -127,11 +149,11 @@
 }
 
 .page-carousel-chevron.is-prev {
-  left: 8px;
+  left: var(--space-2);
 }
 
 .page-carousel-chevron.is-next {
-  right: 8px;
+  right: var(--space-2);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -151,7 +173,7 @@
 
 /* Reduced motion — dot shape changes without transition. */
 @media (prefers-reduced-motion: reduce) {
-  .page-carousel-dot {
+  .page-carousel-dot::before {
     transition: none;
   }
 }

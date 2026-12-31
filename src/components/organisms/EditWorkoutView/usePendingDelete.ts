@@ -1,12 +1,13 @@
 // React
 import { useEffect, useRef, useState } from "react"
 
-// Components
 import { ROW_EXIT_MS, UNDO_MS } from "./editWorkoutModel"
 
+// Components
+import { prefersReducedMotion } from "../../../utils/motion"
+
 // Utils
-import type { Exercise } from "../../../types/exercise"
-import type { WorkoutList } from "../../../types/workout"
+import type { Exercise, WorkoutList } from "../../../types/index"
 
 /** A removed exercise whose window is still open. */
 type PendingDelete = {
@@ -17,7 +18,7 @@ type PendingDelete = {
 
 /** Reduced motion drops the slide-out; the row leaves on the next frame. */
 const exitMs = () =>
-  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : ROW_EXIT_MS
+  prefersReducedMotion() ? 0 : ROW_EXIT_MS
 
 /**
  * Deferred deletion with a five-second undo window. The row plays its slide-out

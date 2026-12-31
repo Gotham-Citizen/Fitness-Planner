@@ -6,7 +6,8 @@ import type { BalanceFormatters } from "./balanceFormat"
 import type { BalanceMode } from "./balanceModel"
 
 // Utils
-import { localizedMuscleLabel } from "../../../lib/muscleMap"
+import { localizedMuscleLabel } from "../../../lib/index"
+import { applyCssStyle } from "../../../utils/index"
 
 /**
  * Ranked muscle rows for the visible side: empty-state copy for each mode, then
@@ -76,17 +77,9 @@ export const BalanceMuscleList = ({
               <button
                 type="button"
                 className="recovery-row-button"
-                role="button"
-                tabIndex={0}
                 aria-pressed={selected === slug}
                 aria-label={`${selected === slug ? t("balance.deselect") : t("balance.highlight")} ${localizedMuscleLabel(slug)} ${t("balance.onMap")}`}
                 onClick={() => onToggle(slug)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault()
-                    onToggle(slug)
-                  }
-                }}
               >
                 <div className="recovery-row-head">
                   <div className="recovery-row-info">
@@ -96,7 +89,7 @@ export const BalanceMuscleList = ({
                   <span className="recovery-badge">{badgeFor(slug)}</span>
                 </div>
                 <div className="recovery-bar" role="progressbar" aria-valuenow={barPercentFor(slug)} aria-valuemin={0} aria-valuemax={100} aria-label={`${localizedMuscleLabel(slug)} ${barPercentFor(slug)}%`}>
-                  <div className="recovery-bar-fill" style={{ width: `${barPercentFor(slug)}%` }} />
+                  <div className="recovery-bar-fill" ref={(el) => applyCssStyle(el, { width: `${barPercentFor(slug)}%` })} />
                 </div>
               </button>
             </li>

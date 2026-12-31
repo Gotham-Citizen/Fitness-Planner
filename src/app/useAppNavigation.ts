@@ -1,9 +1,9 @@
 // Utils
-import type { AppView, GoLogin, OpenPlannerExercises, Setter, ViewSetter } from "../hooks/types"
+import type { AppView, GoLogin, OpenPlannerExercises, Setter, ViewSetter } from "../hooks/index"
 
 import { AUTH_REQUIRED_NAV } from "./appViews"
 
-import type { Exercise } from "../types/exercise"
+import type { Exercise } from "../types/index"
 
 /** Everything the plain navigation helpers read off the shell. */
 export type AppNavigationArgs = {

@@ -38,7 +38,7 @@
   border: 0;
   background: var(--accent);
   color: var(--on-accent);
-  font-size: var(--font-size-small); line-height: var(--line-height-small);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
   font-weight: var(--font-weight-bold);
   letter-spacing: var(--letter-spacing-wide);
   box-shadow: 0 10px 24px color-mix(in srgb, var(--accent) 35%, transparent);

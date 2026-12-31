@@ -1,8 +1,6 @@
-import { useState } from "react"
+import { type ReactNode, useState } from "react";
 
-import type { ReactNode } from "react"
-
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
 type SaveCancelRowProps = {
   saving?: boolean

@@ -2,12 +2,12 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
 // Utils
 import { THROW_ITEMS, THROW_TYPES } from "../../../lib/index"
 
-import type { PointsToday } from "../../../types/points"
+import type { PointsToday } from "../../../types/index"
 
 // Styles
 import "./PointsShopView.css"

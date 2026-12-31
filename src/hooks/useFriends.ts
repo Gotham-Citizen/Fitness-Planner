@@ -13,7 +13,7 @@ import {
   removeFriendRequest,
 } from "../lib/index"
 
-import type { FriendshipEntry, FriendsState, SocialProfile } from "../types/social"
+import type { FriendshipEntry, FriendsState, SocialProfile } from "../types/index"
 
 // Constants
 const EMPTY_LIST: FriendsState = { friends: [], incoming: [], outgoing: [] }

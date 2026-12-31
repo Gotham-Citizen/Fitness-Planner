@@ -2,17 +2,16 @@
 import { useTranslation } from "react-i18next"
 import type { ChangeEvent } from "react"
 
-// Components
-import { FieldError, TextInput } from "../../atoms/index"
-import { SaveCancelRow } from "../../molecules/index"
 import { formatAccountDate, genderLabel } from "./accountOptions"
 import type { AccountEditor } from "./accountTypes"
+// Components
+import { FieldError, TextInput } from "../../atoms"
+import { SaveCancelRow } from "../../molecules"
 
 // Utils
-import { localeFromI18n } from "../../../utils/locale"
-import { isValidEmail } from "../../../utils/validation"
+import { isValidEmail, localeFromI18n } from "../../../utils/index"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 /** What the personal-info card receives. */
 export type AccountPersonalCardProps = {
@@ -72,7 +71,7 @@ export const AccountPersonalCard = ({ user, editor }: AccountPersonalCardProps) 
         >
           <span className="account-label">{t("account.gender")}</span>
           <span className="account-value">{genderLabel(t, user.gender)}</span>
-          <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
       <p className="account-hint" role="status" aria-live="polite">
@@ -130,10 +129,6 @@ export const AccountPersonalCard = ({ user, editor }: AccountPersonalCardProps) 
             </button>
           </>
         )}
-      </div>
-      <div className="account-row">
-        <span className="account-label">{t("account.userId")}</span>
-        <span className="account-value account-mono">{user.id || "—"}</span>
       </div>
     </div>
   )

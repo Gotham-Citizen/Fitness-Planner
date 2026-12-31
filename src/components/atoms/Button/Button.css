@@ -5,7 +5,7 @@
   color: var(--text-muted);
   padding: var(--space-2) var(--space-4);
   border-radius: 999px;
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   white-space: nowrap;
   transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
@@ -23,7 +23,7 @@
 .nav-button.is-active {
   color: var(--text-strong);
   background: var(--bg-hover);
-  border-color: var(--border);
+  border-color: var(--border-strong);
   box-shadow: inset 0 -3px 0 var(--nav-underline, var(--text-strong));
 }
 
@@ -39,6 +39,7 @@
 
 .danger-text:hover {
   color: var(--danger);
+  text-decoration: underline;
 }
 
 
@@ -53,7 +54,7 @@
   padding: var(--space-2) var(--space-6, 24px);
   border: 0;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--on-accent, #fff);
   background: var(--accent, #4f8cff);
   cursor: pointer;
@@ -86,6 +87,56 @@
   box-shadow: none;
 }
 
+/* ---------- Loading: shrink to a circle with a spinner ---------- */
+.primary-button.is-loading {
+  width: calc(var(--space-4) * 2 + var(--space-1));
+  min-width: calc(var(--space-4) * 2 + var(--space-1));
+  height: calc(var(--space-4) * 2 + var(--space-1));
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: default;
+  opacity: 1;
+  transition:
+    width 180ms ease,
+    padding 180ms ease,
+    background-color 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.primary-button.is-loading:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.primary-button.is-loading .button-loading-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.button-spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: var(--space-4);
+  height: var(--space-4);
+  border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  border-top-color: currentColor;
+  border-radius: 50%;
+  animation: button-spin 0.8s linear infinite;
+}
+
+@keyframes button-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
 /* ---------- Focus-visible ---------- */
 .primary-button:focus-visible {
   outline: 2px solid var(--on-accent);
@@ -95,11 +146,11 @@
 
 .secondary-button {
   background: none;
-  border: 1px dashed var(--border);
+  border: 1px dashed var(--border-strong);
   color: var(--accent);
   border-radius: 10px;
   padding: var(--space-2) var(--space-4);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   width: 100%;
 }
 
@@ -120,12 +171,14 @@
   color: var(--text-muted);
   border-radius: 999px;
   padding: var(--space-2) var(--space-4);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
 .ghost-button:hover {
-  color: var(--text-strong);
-  border-color: var(--text-muted);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 /* ---------- Focus-visible ---------- */
@@ -186,7 +239,7 @@
   background: none;
   border: 0;
   color: var(--text-muted);
-  font-size: 15px; line-height: var(--line-height-ui-lg);
+  font-size: var(--font-size-ui-lg); line-height: var(--line-height-4-3);
   width: 32px;
   height: 32px;
   min-width: 44px;
@@ -214,5 +267,21 @@
 
 .rest-small {
   padding: var(--space-1) var(--space-2);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
+}
+
+/* ---------- Destructive buttons ---------- */
+/* Shared by every delete control (hold-to-confirm ones and the plain
+   "Delete account" button). Hover must not repaint them: on the hold button
+   the growing fill is the feedback, and a hover repaint would cover it. */
+.delete-button:hover,
+.delete-button.danger:hover {
+  background: var(--bg-elev);
+  border-color: var(--border-strong);
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.delete-button.danger-text:hover {
+  color: var(--danger);
 }

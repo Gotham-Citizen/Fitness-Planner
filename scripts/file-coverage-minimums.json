@@ -1,0 +1,14 @@
+{
+    "src/hooks/useAuthBootstrap.ts":  100,
+    "src/hooks/useExerciseCrud.ts":  100,
+    "src/hooks/usePanelDrawer.ts":  100,
+    "src/lib/api/workouts.ts":  100,
+    "src/lib/bodyweightChart.ts":  100,
+    "src/lib/morph.ts":  100,
+    "src/lib/presets/bodyParts.ts":  100,
+    "src/lib/presets/index.ts":  100,
+    "src/lib/ranks.ts":  100,
+    "src/lib/recoveryMetrics.ts":  100,
+    "src/lib/strength.ts":  100,
+    "src/utils/i18n.ts":  100
+}

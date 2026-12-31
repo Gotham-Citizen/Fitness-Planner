@@ -32,13 +32,13 @@
   justify-content: center;
   min-width: 16px;
   height: 16px;
-  padding: 0 4px;
+  padding: 0 var(--space-1);
   overflow: hidden;
   border-radius: 999px;
   background: var(--accent);
   color: var(--on-accent);
   font-size: var(--font-size-overline);
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-overline);
   box-shadow: 0 0 0 2px var(--bg-elev);
 }

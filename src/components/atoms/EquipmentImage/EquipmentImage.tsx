@@ -8,7 +8,7 @@
 
 import { useMemo, useState } from "react"
 
-import { mediaUrl } from "../../../lib/muscles"
+import { mediaUrl } from "../../../lib/index"
 
 // Filename aliases where the photo's name deviates from the slug convention.
 const SLUG_ALIASES: Record<string, string> = {

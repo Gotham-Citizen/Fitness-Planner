@@ -21,7 +21,7 @@
   border-radius: 50%;
   background: var(--bg-hover);
   color: var(--accent);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .friend-row-identity {
@@ -34,7 +34,7 @@
 
 .friend-row-name {
   color: var(--text-strong);
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -42,7 +42,7 @@
 
 .friend-row-email {
   color: var(--text-muted);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

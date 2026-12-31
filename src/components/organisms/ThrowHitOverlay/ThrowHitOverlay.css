@@ -148,7 +148,7 @@
 
 .throw-title {
   position: absolute;
-  z-index: 3;
+  z-index: var(--z-raised-3);
   top: 6%;
   left: 0;
   right: 0;
@@ -160,8 +160,8 @@
   border-radius: 20px;
   background: color-mix(in srgb, var(--bg-elev) 80%, transparent);
   color: var(--text-strong);
-  font-size: clamp(18px, 5vw, 24px);
-  font-weight: 800;
+  font-size: clamp(var(--font-size-display-xs), 5vw, var(--font-size-display-lg));
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-snug);
   text-align: center;
   white-space: normal;
@@ -171,9 +171,9 @@
 
 .throw-bottom {
   position: absolute;
-  z-index: 3;
+  z-index: var(--z-raised-3);
   left: 50%;
-  bottom: max(24px, env(safe-area-inset-bottom));
+  bottom: max(var(--space-6), env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -206,12 +206,12 @@
 }
 
 .throw-who-small {
-  font-size: 18px;
+  font-size: var(--font-size-display-xs);
 }
 
 .throw-who-name {
-  font-size: 28px;
-  font-weight: 800;
+  font-size: var(--font-size-display-xl);
+  font-weight: var(--font-weight-bold);
   overflow-wrap: anywhere;
 }
 
@@ -231,8 +231,13 @@
   color: var(--on-accent);
   font: inherit;
   font-size: var(--font-size-body); line-height: var(--line-height-body);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.throw-done:hover:not(:disabled) {
+  background: var(--accent-strong);
 }
 
 .throw-done:disabled {

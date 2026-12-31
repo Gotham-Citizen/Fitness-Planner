@@ -1,20 +1,18 @@
 // React
-import { useState } from "react"
+import { type ReactNode, useState } from "react";
 
 // Libraries
 import { useTranslation } from "react-i18next"
-// Types
-import type { ReactNode } from "react"
 
+// Types
 // Hooks
-import { useExercisePages } from "../../../hooks/index"
-import type { ExercisePagesArgs } from "../../../hooks/useExercisePages"
+import { type ExercisePagesArgs, useExercisePages } from "../../../hooks/index"
 
 // Components
-import { LoadMore } from "../../atoms/index"
-import { MovementCard } from "../../molecules/index"
+import { LoadMore } from "../../atoms"
+import { MovementCard } from "../../molecules"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 // Styles
 import "./AllExercisesView.css"

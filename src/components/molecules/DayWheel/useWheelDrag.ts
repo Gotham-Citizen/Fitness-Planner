@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react"
+import { type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import {
-  clamp,
   easeOutCubic,
   FRICTION,
   ITEM_HEIGHT,
   MAX_VELOCITY,
   MIN_VELOCITY,
-  prefersReducedMotion,
   SAMPLE_MS,
   SNAP_MS,
   TAP_SLOP,
@@ -17,6 +13,9 @@ import {
   vibrateTick,
   type WheelDragOptions,
 } from "./wheelDragModel"
+
+import { clamp } from "../../../utils/math"
+import { prefersReducedMotion } from "../../../utils/motion"
 
 /** A press-and-drag on the wheel, from pointerdown to release. */
 type WheelGesture = {
@@ -89,14 +88,14 @@ export const useWheelDrag = ({ count, valueIndex, onCommit, disabled = false }: 
     commitRef.current?.(index)
   }, [])
 
-  const animateTo = useCallback((targetOffset: number, commitIndex: number | null = null) => {
+  const animateTo = useCallback((targetOffset: number, commitIndex: number) => {
     cancelAnimation()
     const startOffset = offsetRef.current
     const delta = targetOffset - startOffset
     if (Math.abs(delta) < 0.5 || prefersReducedMotion()) {
       applyOffset(targetOffset)
       setActiveFromOffset()
-      if (commitIndex != null) commit(commitIndex)
+      commit(commitIndex)
       return
     }
     const startTime = performance.now()
@@ -108,7 +107,7 @@ export const useWheelDrag = ({ count, valueIndex, onCommit, disabled = false }: 
         rafRef.current = requestAnimationFrame(step)
       } else {
         rafRef.current = 0
-        if (commitIndex != null) commit(commitIndex)
+        commit(commitIndex)
       }
     }
     rafRef.current = requestAnimationFrame(step)
@@ -147,9 +146,9 @@ export const useWheelDrag = ({ count, valueIndex, onCommit, disabled = false }: 
     rafRef.current = requestAnimationFrame(step)
   }, [animateTo, applyOffset, count, maxOffset, setActiveFromOffset])
 
-  const snapToNearest = useCallback((commitSelection = true) => {
+  const snapToNearest = useCallback(() => {
     const index = clamp(Math.round(offsetRef.current / ITEM_HEIGHT), 0, count - 1)
-    animateTo(index * ITEM_HEIGHT, commitSelection ? index : null)
+    animateTo(index * ITEM_HEIGHT, index)
   }, [animateTo, count])
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {

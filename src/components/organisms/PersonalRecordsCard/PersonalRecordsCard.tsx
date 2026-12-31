@@ -2,12 +2,11 @@ import { useMemo } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
-import { computePersonalRecords } from "../../../lib/personalRecords"
+import { computePersonalRecords } from "../../../lib/index"
 
-import type { Exercise } from "../../../types/exercise"
-import type { Session } from "../../../types/workout"
+import type { Exercise, Session } from "../../../types/index"
 
 import "./PersonalRecordsCard.css"
 

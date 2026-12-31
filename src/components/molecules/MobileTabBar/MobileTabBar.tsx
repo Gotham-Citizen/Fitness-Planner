@@ -1,41 +1,46 @@
-import { useRef } from "react"
+import { type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, useRef } from "react";
 
 import { useTranslation } from "react-i18next"
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react"
+
+import { applyCssStyle } from "../../../utils/index"
 
 import "./MobileTabBar.css"
 
 const TABS = [
   { id: "home", key: "tabs.home", icon: "home" },
-  { id: "planner", key: "tabs.build", icon: "build" },
+  { id: "planner", key: "tabs.search", icon: "search" },
   { id: "workouts", key: "tabs.workouts", icon: "workouts" },
   { id: "journal", key: "tabs.journal", icon: "journal" },
   { id: "balance", key: "tabs.stats", icon: "stats" },
 ] as const
 
 // 24x24 tab icons tinted via currentColor, matching the TileIcon aesthetic
-// in WorkoutJournalView.jsx. Mostly outline strokes — the workouts tab is
-// a filled rotated dumbbell authored in 500x500 space (scaled 24/500).
+// in WorkoutJournalView.jsx. Most are outline strokes, while the home tab is
+// a filled house icon authored in 24x24 space. The workouts tab is a filled
+// rotated dumbbell authored in 500x500 space (scaled 24/500), and the journal
+// tab is a filled bookmark icon authored in 16x16 space. Each glyph is scaled
+// around the 24x24 centre so all tabs match the journal bookmark's footprint.
 const TAB_ICONS = {
   home: (
-    <>
-      <path d="M4.5 11 12 4l7.5 7" />
-      <path d="M6.2 9.6V20h11.6V9.6" />
-      <path d="M10 20v-5.2h4V20" />
-    </>
+    <g transform="translate(12 12) scale(1.2) translate(-12 -12)">
+      <path
+        fill="currentColor"
+        stroke="none"
+        d="M 12.023438 2 A 0.750075 0.750075 0 0 0 11.619141 2.1035156 L 2.1191406 7.6914062 A 0.75033057 0.75033057 0 1 0 2.8808594 8.984375 L 3 8.9140625 L 3 20.25 A 0.750075 0.750075 0 0 0 3.75 21 L 20.25 21 A 0.750075 0.750075 0 0 0 21 20.25 L 21 8.9140625 L 21.119141 8.984375 A 0.75033037 0.75033037 0 1 0 21.880859 7.6914062 L 12.380859 2.1035156 A 0.750075 0.750075 0 0 0 12.023438 2 z M 12 3.6210938 L 19.5 8.03125 L 19.5 19.5 L 16 19.5 L 16 11.75 A 0.750075 0.750075 0 0 0 15.25 11 L 8.75 11 A 0.750075 0.750075 0 0 0 8 11.75 L 8 19.5 L 4.5 19.5 L 4.5 8.03125 L 12 3.6210938 z M 9.5 12.5 L 14.5 12.5 L 14.5 19.5 L 9.5 19.5 L 9.5 12.5 z"
+      />
+    </g>
   ),
-  build: (
-    <>
-      <path d="M12 3 3.5 8 12 13l8.5-5L12 3Z" />
-      <path d="M3.5 12.5 12 17.5l8.5-5" />
-      <path d="M3.5 16.5 12 21.5l8.5-5" />
-    </>
+  search: (
+    <g transform="translate(12 12) scale(1.2) translate(-12 -12)">
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="M15.3 15.3 21 21" />
+    </g>
   ),
   workouts: (
     <g
       fill="currentColor"
       stroke="none"
-      transform="scale(0.048) rotate(-45 250 250)"
+      transform="scale(0.066) rotate(-45 250 250)"
     >
       {/* Center bar / handle */}
       <rect x="163.0" y="235" width="174.0" height="30" rx="15" ry="15" />
@@ -51,17 +56,21 @@ const TAB_ICONS = {
     </g>
   ),
   journal: (
-    <>
-      <rect x="5.5" y="3.5" width="13" height="17" rx="2.5" />
-      <path d="M9.2 3.5v17" />
-      <path d="M12.4 8.5h3.2M12.4 12h3.2M12.4 15.5h3.2" />
-    </>
+    // Journal bookmark by Bootstrap (https://github.com/twbs/icons), MIT, via SVG Repo.
+    <g fill="currentColor" stroke="none" transform="scale(1.5)">
+      <path
+        fillRule="evenodd"
+        d="M6 8V1h1v6.117L8.743 6.07a.5.5 0 0 1 .514 0L11 7.117V1h1v7a.5.5 0 0 1-.757.429L9 7.083 6.757 8.43A.5.5 0 0 1 6 8z"
+      />
+      <path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2z" />
+      <path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1H1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1H1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1H1z" />
+    </g>
   ),
   stats: (
-    <>
+    <g transform="translate(12 12) scale(1.25) translate(-12 -12)">
       <path d="M4 4v15.5h16" />
       <path d="M8.5 15.5v-4M12.5 15.5V8M16.5 15.5v-6.5" />
-    </>
+    </g>
   ),
 }
 
@@ -127,7 +136,7 @@ export const MobileTabBar = ({ active, onNavigate }: MobileTabBarProps) => {
     return clampIndex(Math.floor(((clientX - rect.left) / rect.width) * TABS.length), TABS.length - 1)
   }
 
-  // Press and drag: the selection follows the pointer, crossing Home → Build →
+  // Press and drag: the selection follows the pointer, crossing Home → Search →
   // Workouts (and back) without waiting for a release. Taps still navigate
   // through the button's own click handler.
   const handlePointerDown = (event: ReactPointerEvent<HTMLElement>) => {
@@ -209,12 +218,14 @@ export const MobileTabBar = ({ active, onNavigate }: MobileTabBarProps) => {
         const isSelected = active === tab.id
         return (
           <button
-            ref={(el) => { tabsRef.current[index] = el }}
+            ref={(el) => {
+              tabsRef.current[index] = el
+              applyCssStyle(el, { "--d": activeIndex < 0 ? 99 : index - activeIndex })
+            }}
             key={tab.id}
             type="button"
             className={`tabbar-button${isSelected ? " is-active" : ""}`}
             data-swipe-label=""
-            style={{ "--d": activeIndex < 0 ? 99 : index - activeIndex }}
             aria-current={isSelected ? "page" : undefined}
             id={`tab-${tab.id}`}
             tabIndex={isSelected ? 0 : -1}

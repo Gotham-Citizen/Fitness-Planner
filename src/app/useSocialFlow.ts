@@ -1,23 +1,17 @@
 // React
-import { useCallback } from "react"
+import { type MutableRefObject, useCallback } from "react";
 
-import type { MutableRefObject } from "react"
-
-import type { Setter, ShowError, ShowToast, Translate, ViewSetter } from "../hooks/types"
-import type { useFriends } from "../hooks/useFriends"
-import type { usePoints } from "../hooks/usePoints"
-import type { useThrowInbox } from "../hooks/useThrowInbox"
+import type { Setter, ShowError, ShowToast, Translate, ViewSetter } from "../hooks/index"
 
 import { THROW_ERROR_KEYS } from "./appViews"
 import type { ThrowLock } from "./useSocialState"
+import type { useFriends, usePoints, useThrowInbox } from "../hooks"
 
 import { clampThrowCount, MAX_THROW_COUNT } from "../lib/index"
 // Utils
 import { flyThrow, stickToAvatar } from "../utils/index"
 
-import type { PkMatch } from "../types/pk"
-import type { ThrowRequest } from "../types/throw"
-import type { User } from "../types/user"
+import type { PkMatch, ThrowRequest, User } from "../types/index"
 
 export type { ThrowRequest }
 

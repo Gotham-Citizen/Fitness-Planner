@@ -1,11 +1,12 @@
 // React
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { type KeyboardEvent as ReactKeyboardEvent, type ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom"
 
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react"
-
 // Hooks
-import { useEscapeToClose } from "../../../hooks/index"
+import { useDialogFocus, useEscapeToClose } from "../../../hooks/index"
+
+// Utils
+import { applyCssStyle } from "../../../utils/index"
 
 // Styles
 import "../../../styles/wheel-sheet.css"
@@ -44,8 +45,10 @@ export const NumberWheelSheet = ({
   const valueIndex = Math.max(0, values.indexOf(value))
   const [index, setIndex] = useState(valueIndex)
   const listRef = useRef<HTMLUListElement | null>(null)
+  const sheetRef = useRef<HTMLDivElement | null>(null)
 
   useEscapeToClose(onClose)
+  useDialogFocus(sheetRef)
 
   // Lock the page behind the modal, like every other sheet.
   useEffect(() => {
@@ -60,9 +63,7 @@ export const NumberWheelSheet = ({
   // vertical padding cancels the centring offset, so the offset is just the
   // row index times the row height.
   useLayoutEffect(() => {
-    const el = listRef.current
-    if (!el) return
-    el.scrollTop = valueIndex * ITEM_HEIGHT
+    listRef.current!.scrollTop = valueIndex * ITEM_HEIGHT
   }, [valueIndex])
 
   // Take focus once the list exists so the keyboard works immediately.
@@ -129,6 +130,7 @@ export const NumberWheelSheet = ({
   return createPortal(
     <div className="wheel-sheet-backdrop" role="presentation" onClick={onClose}>
       <div
+        ref={sheetRef}
         className="wheel-sheet"
         role="dialog"
         aria-modal="true"
@@ -140,13 +142,15 @@ export const NumberWheelSheet = ({
         <div className="wheel-sheet-body">
           <div className="wheel-sheet-band" aria-hidden="true" />
           <ul
-            ref={listRef}
+            ref={(el) => {
+              listRef.current = el
+              applyCssStyle(el, { "--wheel-sheet-rows": String(ROWS) })
+            }}
             className="wheel-sheet-list"
             role="listbox"
             tabIndex={0}
             aria-label={label}
             aria-activedescendant={`${baseId}-option-${index}`}
-            style={{ "--wheel-sheet-rows": String(ROWS) } as CSSProperties}
             onScroll={handleScroll}
           >
             {values.map((option, i) => (

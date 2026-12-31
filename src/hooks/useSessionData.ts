@@ -3,19 +3,11 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 
 import type { AppView } from "./types"
 
+import { buildRecentRows, classifySets, computeRecovery, daysSinceLastWorkout, exerciseRecordTotal, fetchAllSessions as fetchAllUserSessions, fetchSessionsForList, type HierarchyCategory, type ViewedTarget } from "../lib/index";
 // Utils
-import { fetchAllSessions as fetchAllUserSessions, fetchSessionsForList } from "../lib/index"
-import { daysSinceLastWorkout, exerciseRecordTotal } from "../lib/journal"
-import { buildInactiveReaction, INACTIVITY_DAYS } from "../lib/memes"
-import type { HierarchyCategory } from "../lib/muscles"
-import type { ViewedTarget } from "../lib/recent"
-import { buildRecentRows } from "../lib/recent"
-import { computeRecovery } from "../lib/recovery"
-import { classifySets } from "../lib/setValidation"
+import { buildInactiveReaction, INACTIVITY_DAYS } from "../lib/memes";
 
-import type { Exercise } from "../types/exercise"
-import type { User } from "../types/user"
-import type { Session, WorkoutList } from "../types/workout"
+import type { Exercise, Session, User, WorkoutList } from "../types/index"
 
 /** A picked inactivity meme, as `buildInactiveReaction` returns it. */
 type Reaction = NonNullable<ReturnType<typeof buildInactiveReaction>>
@@ -107,23 +99,20 @@ export const useSessionData = ({
     : null
   const visibleInactiveNudge = inactiveNudge ?? (
     view === "home" && authenticated && !nudgeStarted && cachedReaction
-      ? { userId: user?.id ?? "", reaction: cachedReaction }
+      ? { userId: loadedNudge!.userId, reaction: cachedReaction }
       : null
   )
 
   useEffect(() => {
     if (!RECOVERY_VIEWS.includes(view) || recoveryKey === recoveryCacheKey) return
     let cancelled = false
-    fetchAllSessions()
-      .then((flat) => {
-        if (!cancelled) {
-          setAllSessions(flat)
-          setRecoveryKey(recoveryCacheKey)
-        }
-      })
-      .catch((err) => {
-        console.error("Failed to load sessions for recovery", err)
-      })
+    // fetchAllSessions never rejects: both request paths fall back to [].
+    fetchAllSessions().then((flat) => {
+      if (!cancelled) {
+        setAllSessions(flat)
+        setRecoveryKey(recoveryCacheKey)
+      }
+    })
     return () => {
       cancelled = true
     }
@@ -141,20 +130,15 @@ export const useSessionData = ({
       && loadedNudge.sessionTick === sessionTick
       && loadedNudge.reaction) return
     let cancelled = false
-    fetchAllSessions()
-      .then((sessions) => {
-        if (cancelled) return
-        const days = daysSinceLastWorkout(sessions)
-        const reaction = days !== null && days >= INACTIVITY_DAYS
-          ? buildInactiveReaction(user?.memeMode)
-          : null
-        loadedNudge = reaction ? { userId: user?.id ?? "", reaction, sessionTick } : null
-        setInactiveNudge(reaction ? { userId: user?.id ?? "", reaction } : null)
-      })
-      .catch((err) => {
-        console.error("Failed to check meme inactivity", err)
-        setInactiveNudge(null)
-      })
+    fetchAllSessions().then((sessions) => {
+      if (cancelled) return
+      const days = daysSinceLastWorkout(sessions)
+      const reaction = days !== null && days >= INACTIVITY_DAYS
+        ? buildInactiveReaction(user?.memeMode)
+        : null
+      loadedNudge = reaction ? { userId: user?.id ?? "", reaction, sessionTick } : null
+      setInactiveNudge(reaction ? { userId: user?.id ?? "", reaction } : null)
+    })
     return () => {
       cancelled = true
     }
@@ -164,16 +148,12 @@ export const useSessionData = ({
   useEffect(() => {
     if (!recentRequested || recoveryKey === recoveryCacheKey) return
     let cancelled = false
-    fetchAllSessions()
-      .then((flat) => {
-        if (!cancelled) {
-          setAllSessions(flat)
-          setRecoveryKey(recoveryCacheKey)
-        }
-      })
-      .catch((err) => {
-        console.error("Failed to load sessions for recent muscles", err)
-      })
+    fetchAllSessions().then((flat) => {
+      if (!cancelled) {
+        setAllSessions(flat)
+        setRecoveryKey(recoveryCacheKey)
+      }
+    })
     return () => {
       cancelled = true
     }

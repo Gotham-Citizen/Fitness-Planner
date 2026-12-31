@@ -11,89 +11,133 @@ A full-stack workout planner built around a 1,325-exercise library. Browse movem
   <img src="https://fitness-planner.fit/media/demo.png" alt="Fitness Planner Screenshot" width="600">
 </a>
 
-Click the link to try it! The deployed frontend talks to a live [Cloudflare Worker](https://fitness-planner.myenglishnameisbennie.workers.dev/api/health) API backed by Cloudflare D1. Browse the exercise library as a guest, or create an account to build workout lists, log sessions, and track your progress.
+Click the link to try it! The deployed frontend talks to a live [Cloudflare Worker](https://fitness-planner.myenglishnameisbennie.workers.dev/api/health) API backed by Neon PostgreSQL through Cloudflare Hyperdrive. Browse the exercise library as a guest, or create an account to build workout lists, log sessions, and track your progress.
 
 ## Getting Started
 
 ### Prerequisites
 
 - Node.js (v24+)
-- Optional: a Cloudflare account — only needed to deploy your own API or run against a remote D1 database
+- A [Neon](https://neon.tech) account with a PostgreSQL database (the free tier is enough)
+- Optional: a Cloudflare account — only needed to deploy your own Worker
 
 ### Setup
 
+Install dependencies and create `.env`:
+
 ```bash
 npm install
-npm run fetch:data        # download the dataset + exercise media into public/ and server/data/
-npm run db:gen           # generate server/sql/generated/seed.sql from the dataset
-npm run db:schema:local  # create the local (Miniflare) D1 schema
-npm run db:data:local    # load the seed data
-npm run db:test:gen      # regenerate server/sql/generated/test-data.sql (dates relative to today)
-npm run db:test:local    # load the test data (six-month journey, 4 recent sessions)
-npm run dev              # Vite (web, :5173) + wrangler dev --local (API, :8787)
+cp .env.example .env
 ```
 
-Opens at `http://localhost:5173` and works fully offline.
+Then link a Neon project with the Neon CLI. Create `.env` first so `neon deploy` writes into `.env` instead of `.env.local`:
 
-> `server/data/` and `server/sql/generated/` are gitignored by design — a fresh clone regenerates them with `npm run fetch:data`, `npm run db:gen`, and `npm run db:test:gen`. Curated localized exercise names live in tracked JSON under `server/curated/`. Auth also needs a `JWT_SECRET`; for local development put it in `server/.dev.vars` (gitignored), e.g. `JWT_SECRET=any-long-random-string`.
+```bash
+npm i -g neon@latest      # or use `npx neon@latest` instead of `neon`
+neon login                # finish the browser sign-in
+neon init -y --org-id <org-id> --project-id <project-id> --branch production --services postgres
+neon deploy
+```
 
-All configuration values are optional for local development (see `.env.example`):
+`neon init` creates `neon.ts`, links the project in `.neon`, and installs the Neon agent skills. `neon deploy` applies `neon.ts` and pulls the branch's env vars into `.env`: `DATABASE_URL` (pooled) and `DATABASE_URL_UNPOOLED` (direct). Set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in `.env` to the same direct URL as `DATABASE_URL_UNPOOLED` (or to a local PostgreSQL URL); the Neon CLI does not fill that variable.
+
+Without the Neon CLI, paste the connection strings from the Neon Console: turn **Connection pooling** on for `DATABASE_URL` and off for `DATABASE_URL_UNPOOLED`.
+
+Then load the data and start the app:
+
+```bash
+npm run fetch:data        # download the dataset + exercise media into public/ and server/data/
+npm run db:gen           # generate server/sql/generated/seed.sql from the dataset
+npm run db:schema        # create the PostgreSQL schema on Neon (destructive reset)
+npm run db:data          # load the seed data
+npm run db:test:gen      # regenerate server/sql/generated/test-data.sql (dates relative to today)
+npm run db:test          # load the test data (six-month journey, 4 recent sessions)
+npm run dev              # Next.js via vinext (frontend, :5173) + wrangler dev --local (API, :8787)
+```
+
+Opens at `http://localhost:5173`.
+
+The API keeps running on Cloudflare Workers, with Durable Objects for realtime and Neon PostgreSQL as the database. The Worker reaches Neon through the `HYPERDRIVE` binding in `server/wrangler.jsonc`; every request opens one short-lived `pg` client on `env.HYPERDRIVE.connectionString` and Hyperdrive pools the real connections. The `db:*` scripts use the direct `DATABASE_URL_UNPOOLED` first, then fall back to `DATABASE_URL`; the Node `pg` pool uses pooled `DATABASE_URL` first, then falls back to `DATABASE_URL_UNPOOLED`. For local dev, the `HYPERDRIVE` binding reads `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` from `.env` or your shell — set it to a local PostgreSQL URL or the direct Neon URL before `npm run dev`:
+
+```bash
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE='postgresql://user:password@ep-xxx.neon.tech/fitness?sslmode=require'
+```
+
+You can also put that value in `.env`. Without that variable, `wrangler dev` starts but the first database query fails.
+
+The frontend is a separate Cloudflare Worker: Next.js (App Router) on Cloudflare's recommended [vinext](https://vinext.dev) adapter (`app/`, `proxy.ts`, `cloudflare.config.ts`). It mounts the existing React app on the client and calls the API Worker at the absolute URL in `NEXT_PUBLIC_API_BASE`. In local dev the Vite proxy keeps `/api` same-origin.
+
+> `server/data/` and `server/sql/generated/` are gitignored by design — a fresh clone regenerates them with `npm run fetch:data`, `npm run db:gen`, and `npm run db:test:gen`. Curated localized exercise names live in tracked JSON under `server/curated/`. Auth also needs a `JWT_SECRET`; for local development put it in `server/.dev.vars` (gitignored), e.g. `JWT_SECRET=any-long-random-string`. Environment values for the scripts go in `.env` (gitignored).
+
+Database and local-dev env vars (see `.env.example` for the full template):
 
 | Variable | Meaning |
 | --- | --- |
-| `VITE_API_BASE` | Absolute Worker API URL when the frontend is hosted elsewhere (e.g. GitHub Pages); omit for same-origin |
-| `VITE_BASE` | Base path the app is served from — `/` by default, `/<repo-name>/` on GitHub Pages (set by the deploy workflow) |
+| `DATABASE_URL` | Pooled Neon connection string (hostname contains `-pooler`), e.g. `postgresql://user:pass@ep-xxx-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require`. Used for normal app query traffic by the Node `pg` pool. Neon CLI fills it automatically; `db:*` scripts fall back to it. |
+| `DATABASE_URL_UNPOOLED` | Direct Neon connection string (no `-pooler`), e.g. `postgresql://user:pass@ep-xxx.us-east-2.aws.neon.tech/neondb?sslmode=require`. Used first by the `db:*` scripts; use this URL when creating the production Hyperdrive config. Neon CLI fills it automatically. |
+| `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` | Local-dev connection string for the Worker's `HYPERDRIVE` binding in `wrangler dev --local` (local PostgreSQL URL or direct Neon URL such as `DATABASE_URL_UNPOOLED`). Neon CLI does not fill it; set it in `.env` or the shell. |
+| `NEXT_PUBLIC_API_BASE` | Absolute URL of the deployed API Worker, inlined into the browser bundle at build time, e.g. `https://fitness-planner.<your-subdomain>.workers.dev`; local dev ignores it and uses the Vite `/api` proxy (set `API_TARGET` to proxy elsewhere) |
 | `CORS_ORIGIN` | Exact Worker-side origin(s) allowed to call the API, comma-separated — never `*` |
 | `PUBLIC_API_ORIGIN` | Trusted Worker URL used for uploaded-media links and as the default GIF-cover host |
 | `GIF_COVER_HOSTS` | Extra comma-separated hosts `/api/gif-cover` may fetch |
 | `SESSION_SAME_SITE` / `COOKIE_SECURE` | Cookie policy — `Lax` for same-site, `None` for cross-site (adds `Secure; Partitioned` for CHIPS); `COOKIE_SECURE=off` only for plain-http local dev |
 | `API_TARGET` | Vite dev-proxy target for `/api` — defaults to the local wrangler dev server (`http://localhost:8787`) |
-| `RESEND_API_KEY` | Worker secret for the monthly report email (Resend). Never a `VITE_*` variable. |
+| `RESEND_API_KEY` | Worker secret for the monthly report email (Resend). Never a `NEXT_PUBLIC_*` variable. |
 | `REPORT_FROM_EMAIL` | Verified Resend sender address for monthly reports, e.g. `Fitness Planner <reports@yourdomain.com>`. |
 | `MONTHLY_REPORTS` | Set to `off` to disable the 1st-of-month report cron without removing it. |
 
-### Deploy the Worker
+### Deploy the API Worker
 
 ```bash
 npx wrangler login
-npx wrangler d1 create fitness-db
-#    paste the returned database_id into server/wrangler.jsonc
+#    create a Hyperdrive config with the direct (unpooled) Neon URL and paste
+#    the returned id into server/wrangler.jsonc (replace the existing id).
+#    Hyperdrive pools connections for the Worker, so use DATABASE_URL_UNPOOLED here.
+npx wrangler hyperdrive create fitness-db --connection-string="postgresql://user:password@ep-xxx.neon.tech/neondb?sslmode=require"
 
-npm run db:schema:remote
-npm run db:data:remote
+#    with DATABASE_URL_UNPOOLED and DATABASE_URL in .env (from neon deploy):
+npm run db:schema
+npm run db:data
 
 npx wrangler secret put JWT_SECRET --config server/wrangler.jsonc
 # Monthly reports (1st of each month, 01:00 UTC) — both are Worker secrets:
 npx wrangler secret put RESEND_API_KEY --config server/wrangler.jsonc
 npx wrangler secret put REPORT_FROM_EMAIL --config server/wrangler.jsonc
-npm run deploy                     # builds the frontend and deploys everything as one Worker
+npm run deploy:api                 # deploys the API Worker (server/wrangler.jsonc)
 ```
+
+`predeploy:api` stops the deploy while the `HYPERDRIVE` id in `server/wrangler.jsonc` is still the placeholder, so nothing is uploaded before a real config is set.
 
 The monthly-report cron runs on the 1st at 01:00 UTC and emails every registered user the previous month's workout stats (sessions, days trained, sets, reps, volume, estimated calories, bodyweight change, streak) in their UI language. Deliveries are recorded in `monthly_report_log`, so a retried cron never sends the same month twice. Without the two secrets above the cron simply skips.
 
-The Worker serves the built frontend, all media, and the API from a single origin (`nodejs_compat` + static assets with SPA fallback). Alternatively run the web half separately:
+The API Worker serves the API, the Durable Object realtime room and the crons (`nodejs_compat`). Run either half separately:
 
 ```bash
-npm run dev:web   # Vite only — /api is proxied (to the local Worker, or API_TARGET if set)
+npm run dev:web   # Next.js via vinext only — /api is proxied (to the local Worker, or API_TARGET if set)
 npm run dev:api   # wrangler dev --local only (port 8787)
 ```
 
-### Deploy the frontend to GitHub Pages
+### Deploy the frontend Worker (Next.js)
 
-GitHub Pages is static-only, so the API stays on Cloudflare Workers:
+The frontend is its own Worker (`fitness-planner-web`), built and deployed with Cloudflare's recommended Next.js adapter, [vinext](https://vinext.dev). `cloudflare.config.ts` is the deployment config; `vite.config.ts` holds the vinext + Cloudflare Vite plugins.
 
-1. Deploy the Worker first (above) and note its URL, e.g. `https://fitness-planner.<your-subdomain>.workers.dev`.
-2. Push the repo to GitHub and add a repository **Variable** named `VITE_API_BASE` set to that Worker URL.
-3. In **Settings → Pages**, set Source to **"GitHub Actions"**.
-4. Push to `main`. The [deploy workflow](.github/workflows/deploy-pages.yml) builds from the domain root (base `/`, as `vite.config.ts` defaults to) with `VITE_API_BASE`, then publishes `dist/`. `public/CNAME` pins the custom domain on every deploy; a project site at `https://<user>.github.io/<repo>/` would instead need `VITE_BASE=/<repo-name>/`.
+1. Deploy the API Worker first (above) and note its URL, e.g. `https://fitness-planner.myenglishnameisbennie.workers.dev`.
+2. Set that URL in `NEXT_PUBLIC_API_BASE` (in `.env`, or in the shell for one build). vinext inlines it into the browser bundle at build time.
+3. Make sure the API Worker's `CORS_ORIGIN` in `server/wrangler.jsonc` lists the frontend origin exactly, e.g. `https://fitness-planner-web.<your-subdomain>.workers.dev`, and keep `SESSION_SAME_SITE=None` so cookies work across the two sites. The frontend origin for `myenglishnameisbennie` is already in the list.
+4. Authenticate Cloudflare: run `npx cf auth login`, or set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+5. Deploy: `npm run deploy:web` (= `vinext-cloudflare deploy`). `predeploy:web` first checks Cloudflare auth and `NEXT_PUBLIC_API_BASE`; then vinext validates `cloudflare.config.ts`, builds the Worker and deploys it. `npm run deploy` runs `deploy:api` then `deploy:web`.
 
-Cross-origin calls require an exact `CORS_ORIGIN` allowlist on the Worker — comma-separated origins, no wildcards, browsers send `Origin` without a path (this repo lists both `https://gotham-citizen.github.io` and `https://fitness-planner.fit`) — plus `SESSION_SAME_SITE=None` and `PUBLIC_API_ORIGIN` set to the Worker URL. Browser calls send credentials and replay the CSRF token from `/api/auth/csrf` in `X-CSRF-Token`. Cross-site cookies are emitted as `SameSite=None; Secure; Partitioned` (CHIPS) so browsers keep them across the GitHub Pages → Worker boundary. **Redeploy the Worker** after changing any of these vars — the Pages workflow only builds the frontend. If a login still returns `CSRF token missing or invalid`, check in DevTools that `fitplan_csrf` is stored and attached to the login request.
+Check the production build locally with `npm run build && npm run preview`. `.cloudflare/` (Build Output) and `dist/` are generated and gitignored; commit `vite.config.ts`, `cloudflare.config.ts`, `proxy.ts` and `app/`.
+
+The custom domain `fitness-planner.fit` is attached to the frontend Worker with `domains: ["fitness-planner.fit"]` in `cloudflare.config.ts`. Its DNS record must be in the same Cloudflare account, and `https://fitness-planner.fit` must stay in the API Worker's `CORS_ORIGIN`. The [deploy workflow](.github/workflows/deploy-frontend.yml) runs the same deploy on pushes to `main`; add repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and repository variable `NEXT_PUBLIC_API_BASE`.
+
+The page security headers live in `proxy.ts`: a per-request nonce CSP in production (vinext copies the nonce onto its inline scripts) plus the other headers. Static files get their headers from `public/_headers`.
 
 ### Build for Production
 
 ```bash
-npm run build
-npm run preview
+npm run build      # builds the frontend Worker into .cloudflare/ (plus dist/ server output)
+npm run preview    # serves the built frontend Worker locally
 ```
 
 ## Features
@@ -104,7 +148,7 @@ npm run preview
 - **Goals questionnaire** — asked once right after signup (skippable) and refillable from Account → Goals & plan; answers (goal, experience, training days, equipment, focus areas, session length) drive the Programs-tab recommendations and can auto-generate a weekly workout plan — one workout list per training day, with prescribed sets/reps shown while you train
 - **Weekly plan scheduling** — two modes in Account → Schedule: **Fixed** (pick a specific list for each weekday) or **Rotation** (ordered list of workouts + rest days that cycles automatically); the active day's list is surfaced on Home and in the session starter
 - **Equipment browser** — 23 photo cards (one PNG per equipment type in `public/equipment/`, "Other" pinned last) that drill down into that equipment's movements; sort by count, A→Z, or difficulty
-- **Custom exercises** — create, edit, and delete your own movements (name, category, target muscle, equipment); they merge into the library and are scoped to your account; upload custom GIFs (base64-encoded, capped at 1.4 MB raw to fit D1's 2 MB row limit) or paste a GIF URL; instructions can be written in English, Chinese, or Spanish
+- **Custom exercises** — create, edit, and delete your own movements (name, category, target muscle, equipment); they merge into the library and are scoped to your account; drag-and-drop or pick a custom GIF file (base64-encoded, capped at 1.4 MB raw to stay under the row size limit) or paste a GIF URL — the picker has an animated dashed drop zone and live preview; instructions can be written in English, Chinese, or Spanish
 - **Accounts** — email + password signup/login with cookie-based JWT sessions; profile with display name, gender, bodyweight + bodyweight unit (kg/lb), general weight unit for exercise/set weights (kg/lb), effort scale, timer alert settings, and UI language
 - **Workout lists** — named lists with add/remove exercises, per-exercise rest-timer settings, rename, and delete; duplicate names are caught case-insensitively; drag-to-reorder exercises in the list editor
 - **Live sessions** — start a workout from any list; log sets with reps, weight, kg/lb, and effort; edit or delete sets; **Finish** blocks sets that have weight but no reps
@@ -123,7 +167,7 @@ npm run preview
 - **Friends** — look someone up by email or friend code, send and answer requests, remove friends, and add a training partner in person with an invite link or a QR code (`qrcode` to generate, `jsqr` to scan from the camera or a picked image); pending requests and new invitations land live on the header badge
 - **PK duels** — challenge a friend, propose and counter-propose the exercises, ready up, train, then compare; scores are computed **server-side** from your logged sets against rank benchmarks, so a client cannot report a result it did not earn ([`docs/pk-scoring.md`](docs/pk-scoring.md))
 - **Points shop** — earn points from training (20 for the first session of the day, 5 per personal record, 1 for opening the shop) and spend them on throwable items (egg 2, tomato 3, cabbage 5, rose 5); every change is an append-only row in `point_events`
-- **Throwing** — send 1–20 of a redeemed item at an accepted friend; the projectile flies across the app, bursts on impact, and waits in their inbox until they open it — only the card being redeemed goes busy
+- **Throwing** — one tap sends one redeemed item at an accepted friend; the projectile flies across the app, bursts on impact, and waits in their inbox until they open it — buttons lock after 20 taps in a row and unlock when the last flight lands, a rejected throw gives its count back, and only the card being redeemed goes busy (the server and `throws.count` also cap each throw at 20; the receiver plays at most 20 items per show, with any remainder queued for the next round)
 - **Meme mode** — optional cat/dog reaction pages after workouts and rank-ups, chosen at signup or in Account → Preferences; with it off, missed days show a text-only reminder
 - **Realtime updates** — a Durable Object room plus short-lived websocket tickets push friend requests, PK invitations and progress, throws and balance changes to both sides without polling
 - **Trilingual, themed, responsive** — English / 中文 / Español UI (browser detection, overridable per account), with curated Spanish names for the exercise catalog and localized preset workouts; six themes (Azure, Ember, Forest, Violet, Rose, Sakura Fields) and a mobile tab-bar layout
@@ -135,7 +179,7 @@ npm run preview
 2. Guests browse freely (the endpoint uses optional auth); signing in unlocks custom exercises, workout lists, and logging.
 3. A live session is created from a list (`POST /api/workoutlists/:id/sessions`); every set is persisted individually as you log it, so the session survives reloads and can be edited mid-workout.
 4. Finishing (`PUT /api/sessions/:id/complete`) validates sets, stores the summary, and feeds the journal, history, recovery, balance, and rank features — all computed client-side from your session history.
-5. One Express app (`server/app.ts`) runs both as a Cloudflare Worker (via `server/worker.ts` + D1) and locally (via `wrangler dev --local` + Miniflare D1) — a single code path for both.
+5. One Express app (`server/app.ts`) runs both as a Cloudflare Worker (via `server/worker.ts`, `cloudflare:node` + `nodejs_compat`) and locally (via `wrangler dev --local`) — a single code path for both. Database queries run on Neon PostgreSQL through Hyperdrive, using a request-scoped `pg` client in `server/pg.ts` behind a small `prepare().bind()` query adapter; realtime rooms stay in the `PK_REALTIME` Durable Object.
 
 ### API reference
 
@@ -197,7 +241,7 @@ npm run preview
 | POST | `/api/pk/matches/:id/exercises/:proposalId/respond` | Approve or reject a proposal `{ approve }` |
 | POST | `/api/pk/matches/:id/ready` | Mark yourself ready; the match starts when both are |
 | POST | `/api/pk/matches/:id/finish` | Submit your finished session `{ sessionId }` — the server scores it |
-| POST | `/api/throws` | Throw `{ toUserId, type, count, source..., matchId... }` at a friend, spending inventory |
+| POST | `/api/throws` | Throw `{ toUserId, type, count, source..., matchId... }` at a friend, spending inventory (`count` 1–20; the UI sends 1 per tap) |
 | GET | `/api/throws/inbox` | Throws waiting to be opened |
 | POST | `/api/throws/:id/played` | Mark a throw as opened |
 | GET | `/api/points` | Balance, throw inventory and shop costs |
@@ -209,7 +253,7 @@ npm run preview
 ### Frontend
 
 - **React 19** — UI components and hooks
-- **Vite** — dev server, proxy, and build tooling
+- **Next.js on vinext** — the frontend Worker: App Router (`app/`) mounts the React app on the client, `proxy.ts` sets security headers; Vite + `@cloudflare/vite-plugin` provide dev server, `/api` proxy and the Worker build
 - **TypeScript** — the client and the server's API are `.ts`/`.tsx` under `strict` (including `noImplicitAny`), checked by `npm run typecheck` in CI; app, Vite config and `server/`+`shared/` each have their own tsconfig, and every module under `src/`, `shared/` and `server/` is TypeScript
 - **i18next + react-i18next** — full i18n (`en`/`zh`/`es`) with browser detection and per-account language; translations live in `src/utils/locales/{en,zh,es}/` (namespaced files merged by `translation.ts`)
 - **pinyin-pro** — pinyin romanization so Chinese search also matches typed pinyin
@@ -217,44 +261,67 @@ npm run preview
 - **Atomic component architecture** — `src/components/` is layered atoms → molecules → organisms → templates, each with a barrel `index.ts`
 - **Plain CSS** — co-located component stylesheets plus global tokens/themes in `src/styles/` (loaded through the `src/index.css` cascade)
 - **ESLint flat config** — import sorting, React hooks, refresh, and simple-import-sort rules
+- **Vitest** — component, hook and unit tests in jsdom with Testing Library (`vitest.config.ts`, `src/test/setup.ts`), v8 coverage (`npm run test:coverage`)
 
 ### Backend / Infrastructure
 
 - **Express 5** — API routes, mounted on Cloudflare Workers (`nodejs_compat`) via `server/worker.ts`
-- **Cloudflare D1** (SQLite) — exercises, custom exercises, users, workout lists, sessions, sets, weigh-ins, friendships, PK matches, throws and the points ledger (`server/sql/schema.sql`)
+- **Neon PostgreSQL** (through **Cloudflare Hyperdrive**, driver `pg`) — exercises, custom exercises, users, workout lists, sessions, sets, weigh-ins, friendships, PK matches, throws and the points ledger (`server/sql/schema.sql`, PostgreSQL DDL; adapter in `server/pg.ts`)
 - **jose** — JWT signing/verification (HS256) with the secret held server-side
 - **Web Crypto PBKDF2** — password hashing (100k iterations, SHA-256, per-user salt)
 - **imagescript** — decodes pasted GIF URLs into cached PNG covers (`/api/gif-cover`)
 - **Cloudflare Durable Objects** — one `RealtimeRoom` class (binding `PK_REALTIME`, migration tag `v1-pk-realtime`) fans PK, throw and friend events out to per-user and per-match rooms; browsers upgrade a short-lived `/api/realtime/ticket` against it
 - **Resend** — monthly report email sent from the Worker; the cron skips cleanly without `RESEND_API_KEY` / `REPORT_FROM_EMAIL`
 - **Cron triggers** — `0 3 * * 1` weekly demo reset and `0 1 1 * *` monthly report, branched on `controller.cron`
-- **Wrangler** — Workers/D1 CLI for local dev (Miniflare) and deployment (`^4.170.0`)
-- **GitHub Actions** — CI/CD pipeline to build and deploy to GitHub Pages
+- **Wrangler** — Workers CLI for local dev (Miniflare + local Hyperdrive connection string) and deployment (`^4.170.0`)
+- **GitHub Actions** — CI (`.github/workflows/ci.yml`: lint, typecheck, `npm run test:coverage`, `npm run coverage:check`, `npm run coverage:guard`, build on every push/PR), plus the frontend Worker deploy workflow (`.github/workflows/deploy-frontend.yml`)
 
 ## Project Structure
 
 ```
-├── index.html                       # HTML shell
-├── vite.config.ts                   # Vite config (/api dev proxy, VITE_BASE)
+├── app/                             # Next.js App Router entry (layout, page, client mount)
+├── proxy.ts                         # Page security headers + production nonce CSP
+├── cloudflare.config.ts             # Frontend Worker config (vinext fetch handler, assets)
+├── vite.config.ts                   # vinext + Cloudflare Vite plugins (/api dev proxy)
 ├── eslint.config.js                 # ESLint flat config
+├── vitest.config.ts                 # Vitest config (jsdom, Testing Library setup, v8 coverage)
 ├── .env.example                     # Template for the optional .env values
 ├── docs/
+│   ├── coverage.md                  # Coverage commands, floors and rules
 │   └── pk-scoring.md                # How PK sets are scored (server-side)
 ├── .github/workflows/
-│   └── deploy-pages.yml             # GitHub Actions: build + deploy to Pages
+│   ├── ci.yml                       # GitHub Actions: lint, typecheck, test, build
+│   └── deploy-frontend.yml          # GitHub Actions: build + deploy the frontend Worker
 ├── public/                          # Static media served as-is
 │   ├── images/                      # 1,325 exercise thumbnails
 │   ├── videos/                      # 1,325 exercise GIF demos
 │   ├── equipment/                   # Equipment card photos (<slug>.png, 23 cards)
 │   ├── comparisons/                 # Volume/calorie comparison pictures (<slug>.<ext>, 28 rungs)
+│   ├── fonts/                       # Self-hosted variable WOFF2 fonts (Plus Jakarta Sans, Sora)
+│   ├── frame-guard.js               # Frame-denial fallback when response headers cannot be set
+│   ├── _headers                     # Response headers for static files
 │   ├── icons.svg                    # Inline SVG sprite for UI icons
+│   ├── icons/                       # Extra standalone UI SVG icons
+│   ├── memes/                       # Cat/dog reaction media for meme mode
 │   └── favicon.svg
 ├── media/                           # README demo assets (demo.gif / demo.png / demo.mp4)
 ├── scripts/
 │   ├── download-assets.mjs          # Fetch dataset + media into public/ and server/data/
 │   ├── generate-seed.mjs            # Emit server/sql/generated/seed.sql (adds pinyin, zh + es names, difficulty)
 │   ├── generate-test-data.mjs       # Emit server/sql/generated/test-data.sql (generated, gitignored)
-│   └── create-permanent-test-data.mjs # Turn that fixture into a remote QA account (perm-* ids, no DELETEs)
+│   ├── create-permanent-test-data.mjs # Turn that fixture into a permanent QA account (perm-* ids, no DELETEs)
+│   ├── db-run.mjs                   # Apply a SQL file to Neon using the direct URL
+│   ├── free-dev-ports.mjs           # Free dev ports before starting the servers
+│   ├── dev-api.mjs                  # Legacy standalone Node dev API server (not used by npm scripts; dev:api uses wrangler dev)
+│   ├── cf-workers-loader.mjs        # Node loader resolving cloudflare:node / cloudflare:workers for dev-api.mjs
+│   ├── cf-workers-stub.mjs          # Minimal stubs used by the cf-workers loader
+│   ├── check-api-deploy.mjs         # Predeploy guard: require a real Hyperdrive id
+│   ├── check-web-deploy.mjs         # Predeploy guard: require Cloudflare auth + NEXT_PUBLIC_API_BASE
+│   ├── check-branch-coverage.mjs    # coverage:check — per-file branch baseline guard
+│   ├── check-file-coverage.mjs      # coverage:guard — per-file minimum coverage guard
+│   ├── branch-coverage-baseline.json # Per-file branch-coverage baseline read by coverage:check
+│   ├── file-coverage-minimums.json  # Files that must stay at 100% on every coverage metric
+│   └── smoke-realtime.mjs           # Local websocket / realtime smoke check
 ├── shared/                          # Modules imported by BOTH client and server
 │   ├── normalize.ts                 # Effort-scale / language / unit normalization
 │   ├── equipment.ts                 # Equipment slugs/cards shared by client and server
@@ -262,9 +329,11 @@ npm run preview
 │   ├── calories.ts                  # Calorie estimate shared by summary and journal
 │   └── types.ts                     # Types shared across the client/server boundary
 ├── server/
+│   ├── __tests__/                   # Server unit tests
 │   ├── app.ts                       # Express app: CORS, auth, all API routes
 │   ├── worker.ts                    # Cloudflare Workers entry point
-│   ├── db.ts                        # D1 repository (users, exercises, lists, sessions, weigh-ins, friends, PK, throws, points)
+│   ├── db.ts                        # Repository: users, exercises, lists, sessions, weigh-ins, friends, PK, throws, points
+│   ├── pg.ts                        # prepare().bind() query adapter over pg (Neon via Hyperdrive, request-scoped client)
 │   ├── realtime.ts                  # RealtimeRoom Durable Object + websocket ticket upgrade
 │   ├── pkScoring.ts                 # Server-side PK scoring against rank benchmarks
 │   ├── email.ts                     # Resend client for the monthly report
@@ -276,23 +345,25 @@ npm run preview
 │   ├── validate.ts                  # Email / gender / number validation
 │   ├── curated/                     # Tracked curated localized names (exercise-names-es.json)
 │   ├── sql/
-│   │   ├── schema.sql               # D1 schema (destructive reset — fresh databases only)
+│   │   ├── schema.sql               # PostgreSQL schema for Neon (destructive reset — fresh databases only)
 │   │   └── generated/               # Generated seed.sql + test-data.sql + permanent-test-data.sql (gitignored)
-│   ├── wrangler.jsonc               # Worker config (assets, D1 binding, nodejs_compat)
+│   ├── wrangler.jsonc               # Worker config (assets, Durable Object, Hyperdrive binding, nodejs_compat)
 │   ├── .dev.vars                    # Local secrets (gitignored) — JWT_SECRET
 │   └── data/                        # Generated dataset + Chinese names (gitignored)
 └── src/
-    ├── main.tsx                     # React mount point
     ├── index.css                    # Global stylesheet: imports the styles/ cascade in order
     ├── styles/                      # base, tokens, themes, typography, gestures, overlays, utilities (wheel-sheet.css)
     ├── app/                         # Thin page shells — one folder per view
     │   ├── App.tsx                  # Composition root: shell layout + loading gate
+    │   ├── LoadingScreen.tsx        # Loading gate shown while the app boots
     │   ├── AppView/                 # View key → renderer map (appViewProps + viewRenderers)
+    │   ├── __tests__/               # App-level integration and unit tests (flows, routing, pages, filters)
     │   ├── AppOverlays.tsx          # Overlays (dialogs, toasts, throw effects) split out of App
     │   ├── appViews.ts              # View metadata: depths, per-view flags and tab mapping
     │   ├── useAppRuntime.ts         # State/data orchestration (auth, catalog, lists, sessions, social)
     │   ├── useAppFlows.ts           # Session/social flows, leave guard and PK
     │   ├── useAppRouting.ts         # View stack, swipe tabs and page transitions
+    │   ├── useAppNavigation.ts      # View navigation helpers
     │   ├── HomePage/                # Today card (schedule) + search entry + inactivity nudge
     │   ├── PlannerPage/             # Exercises browser + Programs tab (hierarchy / search / equipment);
     │   │                            #   PlannerMain / PlannerToolbar / PlannerModeTabs + plannerFilters
@@ -316,6 +387,7 @@ npm run preview
     │   ├── PkResultPage/            # Match result breakdown (server-scored)
     │   └── PointsShopPage/          # Points balance, shop and throw inventory
     ├── components/
+    │   ├── __tests__/               # Component integration and unit tests
     │   ├── atoms/                   # Single-purpose UI (Button, TextInput, LineChart,
     │   │                            #   EquipmentImage, MemeMedia, SegmentedToggle, SegSelection, PagePush, Toast, …)
     │   ├── molecules/               # Atom combos (SearchBar, RestTimer, ExerciseBrowser,
@@ -330,7 +402,9 @@ npm run preview
     │   └── templates/               # Page shells (AppShell, AuthTemplate, PlannerTemplate, …)
     ├── hooks/                       # Reusable hooks (drawer, drag reorder, scroll memory, friends,
     │                                #   PK, realtime rooms, throws, in-view count-up, …)
+    │   └── __tests__/               # Hook unit tests
     ├── lib/                         # Domain logic (pure modules, unit-testable)
+    │   ├── __tests__/               # Domain logic unit tests
     │   ├── index.ts                 # Barrel: one import surface for client services and domain helpers
     │   ├── api/                     # API client split by resource (client/auth/exercises/workouts/social)
     │   ├── muscles.ts               # Hierarchy builders, search (en/zh/pinyin), media URLs
@@ -344,6 +418,7 @@ npm run preview
     │   ├── equipmentGroups.ts       # Canonical equipment grouping (23 cards, "Other" bucket)
     │   ├── throwItems.ts            # Throw catalogue + per-throw limits (same rules as the server)
     │   ├── memes.ts                 # Meme-mode catalog and reaction builders
+    │   ├── listFly.ts               # Add-to-list fly animation helpers
     │   ├── morph.ts                 # Shared-element morph helpers for page transitions
     │   ├── effort.ts                # RIR/RPE conversion + effort statistics
     │   ├── ranks.ts                 # Iron→Challenger rank tables (StrengthLevel-calibrated)
@@ -383,11 +458,16 @@ npm run preview
     │   ├── i18next.d.ts             # Typed translation keys for react-i18next
     │   ├── css-vars.d.ts            # Typed CSS custom properties (--swipe-p, …)
     │   └── qrcode.d.ts              # Types for the `qrcode` package
+    ├── test/setup.ts                # Vitest setup (jest-dom matchers) and jsdom shims
     └── utils/
+        ├── __tests__/               # Utility unit tests
         ├── i18n.ts                  # i18next setup (en/zh/es) + language persistence
         ├── locale.ts                # App language → Intl locale mapping
         ├── themes.ts                # Theme tokens
         ├── spring.ts                # Spring/lerp helpers for the motion layer
+        ├── motion.ts                # Motion helpers shared by swipe and page transitions
+        ├── math.ts                  # Small numeric helpers (clamp, lerp, rounding)
+        ├── cssStyle.ts              # Typed CSS custom-property style objects
         ├── swipeMotion.ts           # Swipe-surface painting + wheel-gesture helpers
         ├── friendInvite.ts          # Invite link + friend-code payload helpers
         ├── throwBurst.ts            # Impact burst for thrown items
@@ -402,7 +482,7 @@ npm run preview
 
 ### Architecture conventions
 
-**Routes (`src/app/`)** — thin one-view compositions of templates and organisms. `App.tsx` is the composition root; state/data orchestration lives in `useAppRuntime`, session/social/routing flows in `useAppFlows` and `useAppRouting`, overlays in `AppOverlays.tsx`, and the view → renderer map in `AppView/`; routes do not fetch route-specific data or define new UI primitives. No raw `.primary-button` / `.ghost-button` / `.nav-button` / `.text-input` markup outside the shared atoms (enforced by ESLint). Each folder above maps to a view:
+**Routes (`src/app/`)** — thin one-view compositions of templates and organisms. `App.tsx` is the composition root; state/data orchestration lives in `useAppRuntime`, session/social/routing flows in `useAppFlows` and `useAppRouting`, overlays in `AppOverlays.tsx`, and the view → renderer map in `AppView/`; routes do not fetch route-specific data or define new UI primitives. No raw `.primary-button` / `.ghost-button` / `.nav-button` / `.text-input` markup outside the shared atoms (enforced by ESLint). All tests live in `__tests__/` folders, separated from the modules they test: `src/app/__tests__/`, `src/components/__tests__/`, `src/hooks/__tests__/`, `src/lib/__tests__/`, `src/lib/api/__tests__/`, `src/utils/__tests__/` and `server/__tests__/`. Run all tests with `npm test`. Each folder above maps to a view:
 
 - `HomePage` — welcome + search entry and schedule surfacing.
 - `PlannerPage` — search / target / category / A–Z browser + library sidebar, plus the Programs preset tab.
@@ -435,12 +515,12 @@ Dependency direction is one-way: templates → organisms → molecules → atoms
 
 ### Spacing & layout tokens
 
-All spatial values live in `src/index.css` (`:root`); components consume them via co-located stylesheets and never write bare `px` spacing values.
+All spatial, typographic and layering tokens live in `src/styles/tokens.css` (loaded through `src/index.css`); components consume them via co-located stylesheets and never write bare `px` spacing values.
 
-- **Scale** — 8pt base with the 4px micro-step (`--space-1` … `--space-24`), plus semantic aliases `--gap-xs…xl` and `--padding-xs…lg`.
-- **Container** — `AppShell` applies `--container-padding-mobile/tablet/desktop` to the page frame, so side margins are 16px mobile, 32px tablet and 48px desktop; wide screens cap the reading column at `--container-max-wide` (1440px). Sections lay out with flex/grid and `--grid-gutter: 24px`.
+- **Scale** — 8pt base with the 4px micro-step (`--space-1` … `--space-24`, no half-steps), plus semantic aliases `--gap-xs…xl` and `--padding-xs…lg`.
+- **Container** — `AppShell` applies `--container-padding-mobile/tablet/desktop` to `.app-main`, so side margins are 16px mobile, 32px tablet and 48px desktop; wide screens cap the reading column at `--container-max-wide` (1440px). There is no global column-grid utility; sections lay out with flex/grid and `--grid-gutter: 24px`.
 - **Responsive** — mobile-first `min-width` overrides with paired `-1px` upper bounds at 360/480/640/768/900/1024/1280/1440/1536px; components reused at several widths prefer container queries.
-- **Rhythm** — `clamp()` type with unitless line-heights, long prose capped at `65ch`, and internal component padding kept ≤ the gap between siblings.
+- **Rhythm** — `clamp()` heading sizes paired with named `--line-height-*` tokens (fixed px line boxes on the 4px baseline grid), long prose capped at `65ch`, internal component padding kept ≤ the gap between siblings, and a reduced-motion opt-out in `src/styles/utilities.css`.
 - **Stacking** — named `--z-*` tokens only (header 20, tab bar 30, FAB 40, modal 50, panel 60, toast 9999, …).
 
 ## Language Support
@@ -453,49 +533,57 @@ The UI follows your browser's language on first visit, remembers your choice (`l
 | 中文 | browser starts with `zh`, or profile setting | Chinese characters + typed pinyin (`pinyin-pro`) |
 | Español | browser starts with `es`, or profile setting | English text (Spanish catalog names are display-only) |
 
-Supported UI languages are declared once in `SUPPORTED_LANGUAGES` / `normalizeLanguage` in `src/utils/i18n.ts`; the server accepts them at signup and in profile updates. To add a new language: add a namespace set under `src/utils/locales/<lang>/` merged by `translation.ts` (including the `muscles.*` taxonomy dictionary used for body-part/equipment names), register it in `src/utils/i18n.ts`, extend the language mapping in `src/utils/locale.ts`, and accept the new value in the server's signup and profile update handlers. Pinyin matching is Chinese-only and can be skipped.
+Supported UI languages are declared once in `SUPPORTED_LANGUAGES` / `normalizeLanguage` in `src/utils/i18n.ts`; English is in the main bundle and other languages are lazy-loaded on first switch via `lazyLanguageBackend`. The server accepts these values at signup and in profile updates. To add a new language: add a namespace set under `src/utils/locales/<lang>/` merged by `translation.ts` (including the `muscles.*` taxonomy dictionary used for body-part/equipment names), register it and its lazy loader in `src/utils/i18n.ts`, extend the language mapping in `src/utils/locale.ts`, and accept the new value in the server's signup and profile update handlers. Pinyin matching is Chinese-only and can be skipped.
 
 ## Development Workflow
+
+### Tests
+
+`npm test` runs the Vitest suite (`vitest.config.ts`) in jsdom — component, hook and pure-domain tests with Testing Library, with no database required. `npm run test:watch` watches during development; `npm run test:coverage` writes a v8 text report plus HTML to `coverage/` and fails below 100% lines, statements, functions and branches. `npm run coverage:check` fails when any file drops below its branch baseline in `scripts/branch-coverage-baseline.json`; `npm run coverage:guard` checks the files listed in `scripts/file-coverage-minimums.json`. `.github/workflows/ci.yml` runs `npm run lint`, `npm run typecheck`, `npm run test:coverage`, `npm run coverage:check`, `npm run coverage:guard` and `npm run build` on every push and pull request. With the local stack and seeded test data running, `npm run smoke:realtime` checks the websocket ticket and realtime event path end to end. See `docs/coverage.md`.
 
 ### Data Pipeline
 
 1. **`npm run fetch:data`** — Downloads `exercises.json` from the upstream dataset and all 1,325 GIFs + thumbnails into `public/videos/` and `public/images/` (mirroring the dataset's relative paths). Also saves the JSON to `server/data/exercises.json`.
 2. **`npm run db:gen`** — Reads the local JSON, merges curated Chinese names from `server/data/exercise-names-zh.json` and Spanish names from `server/curated/exercise-names-es.json`, computes pinyin + initials via `pinyin-pro`, assigns deterministic difficulty bands (1–3), and emits `server/sql/generated/seed.sql` with `INSERT` statements for the `exercises` table.
-3. **`npm run db:schema:local`** — Applies the D1 schema to the local Miniflare database (destructive).
-4. **`npm run db:data:local`** — Loads the seed data.
+3. **`npm run db:schema`** — Applies `server/sql/schema.sql` to the Neon database named by `DATABASE_URL_UNPOOLED` (or `DATABASE_URL` if the direct URL is not set) (destructive).
+4. **`npm run db:data`** — Loads the seed data.
 5. **`npm run db:test:gen`** — Generates deterministic test fixtures (`server/sql/generated/test-data.sql`, gitignored) with a test user, 3 workout lists, 26 sessions over six months (22 across the timeline + 4 recent), 26 weigh-ins trending toward the 68 kg goal, and questionnaire/rotation-schedule data. The script **asserts** coverage before writing:
    - The 15 milestone sessions hit every comparison rung in order, ending at 2× a school bus (kg and lbs ladders in agreement)
    - Full rank ladder coverage (Iron → Challenger + Unranked) on female tables
    - Per-block effort design (unrated, legacy hard, easy bias, full spread with RPE)
    - Monotonic volume and per-exercise weight progression (new-best badges always fire)
    - Recent sessions 6–9 local days old (so the inactivity nudge fires) and never in the future
-6. **`npm run db:test:local`** — Applies the test fixtures (idempotent: deletes and re-inserts test-prefixed rows).
-7. **`npm run db:permanent:gen`** — Rewrites that fixture as `server/sql/generated/permanent-test-data.sql` (ids re-prefixed `perm-`, source `DELETE`s dropped) and keeps one permanent QA account for a remote D1; apply it with `npm run db:permanent:remote` (login `permanent-test@example.com` / `123456`).
+6. **`npm run db:test`** — Applies the test fixtures (idempotent: deletes and re-inserts test-prefixed rows).
+7. **`npm run db:permanent:gen`** — Rewrites that fixture as `server/sql/generated/permanent-test-data.sql` (ids re-prefixed `perm-`, source `DELETE`s dropped) and keeps one permanent QA account; apply it with `npm run db:permanent` (login `permanent-test@example.com` / `123456`).
 
-   Generated SQL is never committed: run `npm run db:gen` and `npm run db:test:gen` before loading it. `npm run db:schema:local/remote` is destructive — it drops every table and reapplies `server/sql/schema.sql`. Use it only for local Miniflare or a brand-new remote D1; never rerun it against a remote database that has users. Existing databases pick up new columns at runtime, so no separate migration files are needed and the schema is not reset for upgrades.
+   Generated SQL is never committed: run `npm run db:gen` and `npm run db:test:gen` before loading it. `npm run db:schema` is destructive — it drops every table and reapplies the PostgreSQL schema in `server/sql/schema.sql`. Use it only for a brand-new Neon database; never rerun it against a database that has users. Apply schema changes to a live database as SQL migrations.
 
 ### Local Dev Commands
 
 | Command | Description |
 | --- | --- |
-| `npm run dev` | Concurrently runs Vite (`:5173`) + wrangler dev (`:8787`) |
-| `npm run dev:web` | Vite only — `/api` proxied to local Worker (or `API_TARGET`) |
+| `npm run dev` | Concurrently runs the Next.js frontend via vinext (`:5173`) + wrangler dev (`:8787`) |
+| `npm run dev:web` | Next.js via vinext only — `/api` proxied to local Worker (or `API_TARGET`) |
 | `npm run dev:api` | wrangler dev --local only (`:8787`) |
-| `npm run build` | Production build to `dist/` |
-| `npm run preview` | Preview the built output |
-| `npm run typecheck` | `tsc --noEmit` for the app, the Vite config, and the server + shared projects (`typecheck:app` / `typecheck:server` narrow it) |
+| `npm run build` | Builds the frontend Worker into `.cloudflare/` (plus `dist/` server output) |
+| `npm run preview` | Serves the built frontend Worker locally |
+| `npm run deploy:api` / `deploy:web` / `deploy` | Deploy the API Worker / the frontend Worker / both |
+| `npm run typecheck` | `tsc --noEmit` for the app + `app/`, the config files, and the server + shared projects (`typecheck:app` / `typecheck:server` narrow it) |
 | `npm run lint` | ESLint on the whole project |
-| `npm run db:test:gen` / `db:test:local` | Regenerate / apply the local six-month test fixture |
-| `npm run db:permanent:gen` / `db:permanent:remote` | Regenerate / apply the permanent QA account on a remote D1 |
+| `npm test` / `test:watch` / `test:coverage` | Run the Vitest suite once / in watch mode / with v8 coverage |
+| `npm run coverage:check` / `coverage:guard` | Per-file branch baseline check / per-file minimum check |
+| `npm run smoke:realtime` | Local realtime websocket smoke check (requires the running dev stack + seeded data) |
+| `npm run db:test:gen` / `db:test` | Regenerate / apply the six-month test fixture |
+| `npm run db:permanent:gen` / `db:permanent` | Regenerate / apply the permanent QA account |
 
 ### Test Account
 
-After running `npm run db:test:local`, log in with:
+After running `npm run db:test`, log in with:
 
 - **Email:** `123456@gmail.com`
 - **Password:** `123456`
 
-This account has questionnaire answers (goal: build, experience: intermediate, 3 days/week, gym, 60 min), a push/pull/legs rotation schedule, and 26 sessions across six months covering every rank tier and comparison rung. For a persistent copy on a remote D1, `npm run db:permanent:gen` + `npm run db:permanent:remote` create `permanent-test@example.com` / `123456` with the same data.
+This account has questionnaire answers (goal: build, experience: intermediate, 3 days/week, gym, 60 min), a push/pull/legs rotation schedule, and 26 sessions across six months covering every rank tier and comparison rung. For a persistent QA copy, `npm run db:permanent:gen` + `npm run db:permanent` create `permanent-test@example.com` / `123456` with the same data.
 
 ## Database Schema
 
@@ -526,7 +614,7 @@ Indexes support common query patterns: exercises by category/target/user, workou
 
 ## Security Note
 
-Passwords never leave the server in plain form — they are hashed with Web Crypto PBKDF2 (100k iterations, SHA-256, 16-byte per-user salt) in `server/auth.ts`. Session JWTs (signed with a server-side `JWT_SECRET`) are delivered in an `HttpOnly; Secure; SameSite` cookie — never in `localStorage`; writes replay a CSRF token, and logout bumps the user's token version so stolen cookies are revoked server-side. Set `CORS_ORIGIN` to exact origin(s) (`*` is never allowed), `PUBLIC_API_ORIGIN` for trusted media URLs, and `GIF_COVER_HOSTS` for allowed cover hosts. Same-origin deploys (Cloudflare Pages) use `SameSite=Lax`; cross-site frontends need `SESSION_SAME_SITE=None` plus an exact CORS allowlist and receive `Secure; Partitioned` cookies so third-party-cookie blocking does not drop the session. The Worker emits `nosniff` / `no-referrer` / frame-denial headers; the frontend ships a CSP, self-hosted fonts, and no production `console` output. `/api/gif-cover` fetches only allowlisted hosts with public DNS answers, revalidates every redirect, and is rate-limited. Seed media is bundled locally and there are no third-party trackers.
+Passwords never leave the server in plain form — they are hashed with Web Crypto PBKDF2 (100k iterations, SHA-256, 16-byte per-user salt) in `server/auth.ts`. Session JWTs (signed with a server-side `JWT_SECRET`) are delivered in an `HttpOnly; Secure; SameSite` cookie — never in `localStorage`; writes replay a CSRF token, and logout bumps the user's token version so stolen cookies are revoked server-side. Set `CORS_ORIGIN` to exact origin(s) (`*` is never allowed), `PUBLIC_API_ORIGIN` for trusted media URLs, and `GIF_COVER_HOSTS` for allowed cover hosts. Cross-site frontends (the current Worker setup) need `SESSION_SAME_SITE=None` plus an exact `CORS_ORIGIN` allowlist and receive `Secure; Partitioned` cookies so third-party-cookie blocking does not drop the session; same-origin deployments can use `SameSite=Lax`. The Worker emits `nosniff` / `no-referrer` / frame-denial headers; the frontend ships a nonce CSP (`proxy.ts`), `public/frame-guard.js` as a frame-denial fallback, self-hosted fonts, and no production `console` output. `/api/gif-cover` fetches only allowlisted hosts with public DNS answers, revalidates every redirect, and is rate-limited. Seed media is bundled locally and there are no third-party trackers.
 
 ## Extending the Project
 
@@ -535,7 +623,7 @@ Passwords never leave the server in plain form — they are hashed with Web Cryp
 1. Add it to the upstream [hasaneyldrm/exercises-dataset](https://github.com/hasaneyldrm/exercises-dataset) or fork the dataset.
 2. Run `npm run fetch:data` to pull the updated JSON + media.
 3. If the exercise needs a Chinese name, add an entry to `server/data/exercise-names-zh.json` (key = exercise id, value = Chinese name); for Spanish, add it to `server/curated/exercise-names-es.json` (same key format).
-4. Run `npm run db:gen` → `npm run db:data:local` (or remote).
+4. Run `npm run db:gen` → `npm run db:data`.
 
 ### Add a new preset workout
 
@@ -584,7 +672,7 @@ The calorie-burn fun fact uses the same convention:
 ### Add a new language
 
 1. Create `src/utils/locales/<lang>/` with the namespaced string files (core, account, social, training, progress, library) and a `translation.ts` that merges them, including the `muscles.*` taxonomy.
-2. Register it in `src/utils/i18n.ts` (add to `resources`).
+2. Register it in `src/utils/i18n.ts` (add to `resources` and `lazyLanguageBackend` so it loads on demand).
 3. Extend `src/utils/locale.ts` (language → Intl locale map).
 4. Accept the new language code in the signup and profile update handlers in `server/app.ts`.
 5. Run `npm run dev` to test.

@@ -2,28 +2,22 @@
 
 import { useTranslation } from "react-i18next"
 
-import { StaggeredEntry } from "../../atoms/index"
-import { RangeTabs } from "../../molecules/index"
+import { StaggeredEntry } from "../../atoms"
+import { RangeTabs } from "../../molecules"
 
-import { exerciseName as localizedExName } from "../../../lib/muscles"
-import type { BalanceRow } from "../../../lib/structuralBalance"
-import { computeBalance } from "../../../lib/structuralBalance"
-import type { BalanceRole, BalanceTemplate } from "../../../lib/structuralBalanceTemplates"
-import { BALANCE_STATUSES,DEFAULT_TEMPLATE_ID, EVALUATION_MODES, TEMPLATE_LIST } from "../../../lib/structuralBalanceTemplates"
-import { normalizeLang } from "../../../utils/locale"
+import { BALANCE_STATUSES, type BalanceRole, type BalanceRow, type BalanceTemplate, computeBalance, DEFAULT_TEMPLATE_ID, EVALUATION_MODES, exerciseName as localizedExName, TEMPLATE_LIST } from "../../../lib/index"
+import { normalizeLang } from "../../../utils/index"
 
-import type { Exercise } from "../../../types/exercise"
-import type { Session } from "../../../types/workout"
+import type { Exercise, Session } from "../../../types/index"
 
 // Styles
 import "./StructuralBalance.css"
 
 const exerciseName = (
   exercises: Exercise[] | null | undefined,
-  id: Exercise["id"] | null | undefined,
+  id: Exercise["id"],
   lang: string,
 ): string => {
-  if (id == null) return ""
   const ex = (exercises || []).find((e: Exercise) => e.id === id)
   return ex ? localizedExName(ex, lang) : String(id)
 }
@@ -52,7 +46,7 @@ export const StructuralBalance = ({
     return t("structural.noData")
   }
   const template = useMemo(
-    () => TEMPLATE_LIST.find((tpl: BalanceTemplate) => tpl.id === templateId) || TEMPLATE_LIST[0],
+    () => TEMPLATE_LIST.find((tpl: BalanceTemplate) => tpl.id === templateId) as BalanceTemplate,
     [templateId],
   )
   const rows = useMemo(
@@ -81,15 +75,12 @@ export const StructuralBalance = ({
       )}
       <ul className="balance-ratio-list">
         {rows.map((row: BalanceRow, index: number) => {
-          const role = template.roles.find((r: BalanceRole) => r.id === row.roleId)
-          // A row is built from a role, so a miss means the template changed
-          // under it; skipping the row beats crashing on the whole screen.
-          if (!role) return null
+          const role = template.roles.find((r: BalanceRole) => r.id === row.roleId) as BalanceRole
           const isReps = role.evaluationMode === EVALUATION_MODES.REP_COUNT
           // In zh the role label is English-only: show the Chinese exercise
           // name in the label and keep the English name in the sub line.
-          const displayId = row.mappedExerciseId ?? row.configuredExerciseId
-          const subName = (id: Exercise["id"] | null | undefined) => exerciseName(exercises, id, lang)
+          const displayId = (row.mappedExerciseId ?? row.configuredExerciseId) as Exercise["id"]
+          const subName = (id: Exercise["id"]) => exerciseName(exercises, id, lang)
           return (
             <StaggeredEntry as="li" key={row.roleId} index={index} step={50} className={`balance-ratio is-${row.status}`}>
               <div className="balance-ratio-head">
@@ -110,9 +101,9 @@ export const StructuralBalance = ({
                 <span className="recovery-sub">
                   {row.current
                     ? isReps
-                      ? t("structural.currentReps", { r: row.current.r, name: subName(row.mappedExerciseId) })
-                      : t("structural.currentBest", { v: row.current.estKg != null ? t("structural.estRm", { v: row.current.estKg.toFixed(1) }) : t("structural.atReps", { v: row.current.repsKg?.toFixed(1), r: "reps" in role ? role.reps : undefined }), name: subName(row.mappedExerciseId) })
-                    : t("structural.noDataFor", { name: subName(row.configuredExerciseId) })}
+                      ? t("structural.currentReps", { r: row.current.r, name: subName(row.mappedExerciseId as Exercise["id"]) })
+                      : t("structural.currentBest", { v: row.current.estKg != null ? t("structural.estRm", { v: row.current.estKg.toFixed(1) }) : t("structural.atReps", { v: row.current.repsKg?.toFixed(1), r: role.reps }), name: subName(row.mappedExerciseId as Exercise["id"]) })
+                    : t("structural.noDataFor", { name: subName(row.configuredExerciseId as Exercise["id"]) })}
                 </span>
               </div>
             </StaggeredEntry>

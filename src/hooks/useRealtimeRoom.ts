@@ -32,7 +32,7 @@ export const useRealtimeRoom = <E = unknown,>(
       if (cancelled) return
       attempts += 1
       const delay = Math.min(15000, 1000 * 2 ** Math.min(attempts, 4))
-      timer = setTimeout(connect, delay)
+      timer = window.setTimeout(connect, delay)
     }
 
     const connect = async () => {
@@ -58,7 +58,7 @@ export const useRealtimeRoom = <E = unknown,>(
     connect()
     return () => {
       cancelled = true
-      if (timer != null) clearTimeout(timer)
+      if (timer != null) window.clearTimeout(timer)
       if (socket && socket.readyState <= WebSocket.OPEN) socket.close()
     }
   }, [room, enabled])

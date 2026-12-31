@@ -1,10 +1,9 @@
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
-import { TimerAlertsView } from "../../components/organisms/index"
-import { AuthTemplate } from "../../components/templates/index"
+import { AuthTemplate, TimerAlertsView } from "../../components/index"
 
-import type { User } from "../../types/user"
+import type { User } from "../../types/index"
 
 /** What the shell hands the timer-alerts settings page. */
 export type TimerAlertsPageProps = {

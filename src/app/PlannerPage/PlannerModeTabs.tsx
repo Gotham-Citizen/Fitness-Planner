@@ -2,8 +2,10 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { SegSelection } from "../../components/atoms/index"
+import { SegSelection } from "../../components/index"
 import type { PlannerTab } from "../useAppUiState"
+
+import { applyCssStyle } from "../../utils/index"
 
 type PlannerModeTabsProps = {
   activeTab: PlannerTab
@@ -25,14 +27,14 @@ export const PlannerModeTabs = ({ activeTab, onTabChange }: PlannerModeTabsProps
       role="group"
       data-swipe-group=""
       aria-label={t("planner.tabsAria")}
-      style={{ "--n": 2, "--i": activeIndex }}
+      ref={(el) => applyCssStyle(el, { "--n": 2, "--i": activeIndex })}
     >
       <SegSelection index={activeIndex} count={2} />
       <button
         type="button"
         aria-pressed={activeTab === "exercises"}
         data-swipe-label=""
-        style={{ "--d": -activeIndex }}
+        ref={(el) => applyCssStyle(el, { "--d": -activeIndex })}
         className={activeTab === "exercises" ? "on" : ""}
         onClick={() => onTabChange("exercises")}
       >
@@ -42,7 +44,7 @@ export const PlannerModeTabs = ({ activeTab, onTabChange }: PlannerModeTabsProps
         type="button"
         aria-pressed={activeTab === "programs"}
         data-swipe-label=""
-        style={{ "--d": 1 - activeIndex }}
+        ref={(el) => applyCssStyle(el, { "--d": 1 - activeIndex })}
         className={activeTab === "programs" ? "on" : ""}
         onClick={() => onTabChange("programs")}
       >

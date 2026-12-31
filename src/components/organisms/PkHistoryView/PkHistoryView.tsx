@@ -5,7 +5,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button, Card, HoldToDeleteButton } from "../../atoms/index"
+import { Button, Card, HoldToDeleteButton } from "../../atoms"
 
 // Styles
 import "./PkHistoryView.css"
@@ -92,12 +92,14 @@ export const PkHistoryView = ({ matches = [], user, onOpen, onDelete, onBack }: 
                     {name.charAt(0).toUpperCase()}
                   </span>
                   <span className="pk-history-identity">
-                    <span className="pk-history-name">{t("pk.versus", { name })}</span>
+                    <span className="pk-history-head">
+                      <span className="pk-history-name">{t("pk.versus", { name })}</span>
+                      <span className={`pk-history-outcome ${tone}`}>{t(`pk.${outcome}`)}</span>
+                    </span>
                     <span className="pk-history-meta">
                       {formatDate(item.finishedAt, i18n.language)} · {selfScore} : {opponentScore}
                     </span>
                   </span>
-                  <span className={`pk-history-outcome ${tone}`}>{t(`pk.${outcome}`)}</span>
                   <span className="pk-history-actions">
                     {onDelete && (
                       <HoldToDeleteButton

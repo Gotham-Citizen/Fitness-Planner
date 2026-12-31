@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 
-import { isFlightInProgress, LIST_ICON_ARRIVE } from "../../../lib/listFly"
+import { isFlightInProgress, LIST_ICON_ARRIVE } from "../../../lib/index"
 
 import "./WorkoutListIcon.css"
 
@@ -43,8 +43,7 @@ export const WorkoutListIcon = ({ exerciseCount = 0, className }: WorkoutListIco
   if (!isFlightInProgress() && shown !== exerciseCount) setShown(exerciseCount)
 
   useEffect(() => {
-    const root = rootRef.current
-    if (!root) return undefined
+    const root = rootRef.current as HTMLSpanElement
     const onArrive = () => {
       setShown(latestCount.current)
       setRoll((n) => n + 1)

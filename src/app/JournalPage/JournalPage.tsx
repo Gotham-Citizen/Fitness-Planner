@@ -1,12 +1,9 @@
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
-import { BodyweightCard, EffortCard, WorkoutJournalView } from "../../components/organisms/index"
-import { JournalTemplate } from "../../components/templates/index"
+import { BodyweightCard, EffortCard, JournalTemplate, WorkoutJournalView } from "../../components/index"
 
-import type { Exercise } from "../../types/exercise"
-import type { User } from "../../types/user"
-import type { EffortScaleMode, Session, WeighIn, WeightUnit, WorkoutList } from "../../types/workout"
+import type { EffortScaleMode, Exercise, Session, User, WeighIn, WeightUnit, WorkoutList } from "../../types/index"
 
 /** What the shell hands the journal page. */
 export type JournalPageProps = {

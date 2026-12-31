@@ -112,7 +112,7 @@ const PALETTES: Record<Theme, Palette> = {
 export const paletteForTheme = (theme: unknown): Palette =>
   PALETTES[String(theme ?? '').toLowerCase() as Theme] || PALETTES.dark
 
-const escapeHtml = (value: unknown): string => String(value ?? '')
+const escapeHtml = (value: unknown): string => String(value)
   .replaceAll('&', '&amp;')
   .replaceAll('<', '&lt;')
   .replaceAll('>', '&gt;')

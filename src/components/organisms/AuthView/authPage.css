@@ -21,34 +21,34 @@
   gap: var(--space-7);
 }
 
-/* Brand and actions stay on one line at every screen size. */
+/* The header holds only the back button, so it sits at the start edge. */
 .auth-page-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: var(--space-3);
-}
-
-.auth-page-brand {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-strong);
-  font-size: 17px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.auth-page-header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
 }
 
 .auth-page-back {
   width: auto;
   margin-top: 0;
+  white-space: nowrap;
+}
+
+/* The header runs out of width on a phone, so the label drops to one short
+   word there instead of wrapping onto a second line. */
+.auth-page-back-short {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .auth-page-back-long {
+    display: none;
+  }
+
+  .auth-page-back-short {
+    display: inline;
+  }
 }
 
 .auth-hero {
@@ -59,8 +59,8 @@
 
 .auth-hero-title {
   color: var(--text-strong);
-  font-size: 26px;
-  font-weight: 800;
+  font-size: var(--font-size-display-xl);
+  font-weight: var(--font-weight-bold);
   /* Fixed 26px title: a 36px line box keeps every line on the 4px grid and
      clears accent and descender ink. */
   line-height: 36px;
@@ -155,6 +155,20 @@
   width: 100%;
   margin-top: var(--space-2);
   min-height: 48px;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+/* The ghost hover is light; the step buttons get an accent border and ring so
+   the edge clearly lights up under the pointer. */
+.ghost-button.auth-step-back:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--on-accent);
 }
 
 /* ---------- Focus-visible ---------- */
@@ -182,7 +196,7 @@
   margin-top: 0;
   min-height: 48px;
   font-size: var(--font-size-body); line-height: var(--line-height-body);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   padding: var(--space-3) var(--space-4);
   color: var(--text-muted);
 }

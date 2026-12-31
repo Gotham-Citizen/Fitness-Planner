@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 // Components
-import { BackToTop, ScrollArea } from "../../atoms/index"
+import { BackToTop, ScrollArea } from "../../atoms"
 
 /**
  * Single-column layout (template): centered content + pending-add banner, no

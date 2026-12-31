@@ -1,19 +1,9 @@
 // React
-import { useCallback, useRef } from "react"
+import { type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject, useCallback, useRef } from "react";
 
-import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent, RefObject } from "react"
+import { CLICK_GUARD_MS, SWIPE_CANCEL_PX, SWIPE_DIM, SWIPE_EDGE_PX, SWIPE_PARALLAX_PX, SWIPE_SETTLE_MS, SWIPE_START_PX, type SwipeGesture } from "./pagePushModel";
 
-import type { SwipeGesture } from "./pagePushModel"
-import {
-  CLICK_GUARD_MS,
-  prefersReducedMotion,
-  SWIPE_CANCEL_PX,
-  SWIPE_DIM,
-  SWIPE_EDGE_PX,
-  SWIPE_PARALLAX_PX,
-  SWIPE_SETTLE_MS,
-  SWIPE_START_PX,
-} from "./pagePushModel"
+import { prefersReducedMotion } from "../../../utils/motion";
 
 /** Everything the back swipe reads from the page stack. */
 export type UsePageSwipeBackArgs = {
@@ -69,12 +59,8 @@ export const usePageSwipeBack = ({
     const progress = Math.min(1, Math.max(0, dx / width))
     const enter = root.querySelector<HTMLElement>(":scope > .page-push-enter")
     if (enter) enter.style.transform = `translate3d(${dx}px, 0, 0)`
-    if (gesture.layer) {
-      gesture.layer.style.transform = `translate3d(${(-SWIPE_PARALLAX_PX * (1 - progress)).toFixed(2)}px, 0, 0)`
-    }
-    if (gesture.dim) {
-      gesture.dim.style.opacity = String(SWIPE_DIM * (1 - progress))
-    }
+    gesture.layer!.style.transform = `translate3d(${(-SWIPE_PARALLAX_PX * (1 - progress)).toFixed(2)}px, 0, 0)`
+    gesture.dim!.style.opacity = String(SWIPE_DIM * (1 - progress))
   }, [rootRef])
 
   const mountBackLayer = useCallback((gesture: SwipeGesture) => {
@@ -119,16 +105,12 @@ export const usePageSwipeBack = ({
       enter.style.transition = settle ? `transform ${settle}ms ${ease}` : "none"
       enter.style.transform = commit ? "translate3d(100%, 0, 0)" : "translate3d(0, 0, 0)"
     }
-    if (gesture.layer) {
-      gesture.layer.style.transition = settle ? `transform ${settle}ms ${ease}` : "none"
-      gesture.layer.style.transform = commit
-        ? "translate3d(0, 0, 0)"
-        : `translate3d(${-SWIPE_PARALLAX_PX}px, 0, 0)`
-    }
-    if (gesture.dim) {
-      gesture.dim.style.transition = settle ? `opacity ${settle}ms ease-out` : "none"
-      gesture.dim.style.opacity = commit ? "0" : String(SWIPE_DIM)
-    }
+    gesture.layer!.style.transition = settle ? `transform ${settle}ms ${ease}` : "none"
+    gesture.layer!.style.transform = commit
+      ? "translate3d(0, 0, 0)"
+      : `translate3d(${-SWIPE_PARALLAX_PX}px, 0, 0)`
+    gesture.dim!.style.transition = settle ? `opacity ${settle}ms ease-out` : "none"
+    gesture.dim!.style.opacity = commit ? "0" : String(SWIPE_DIM)
 
     root.removeEventListener("touchmove", blockTouchMove)
 

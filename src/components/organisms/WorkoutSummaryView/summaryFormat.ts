@@ -1,5 +1,5 @@
 // Utils
-import { formatDateTime } from "../../../utils/format"
+import { formatDateTime } from "../../../utils/index"
 
 export const formatDate = (iso?: string | null, locale?: string): string => {
   if (!iso) return ""

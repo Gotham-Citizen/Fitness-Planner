@@ -26,8 +26,8 @@
 
 .workout-list-name {
   color: var(--text-strong);
-  font-size: 17px;
-  font-weight: 700;
+  font-size: var(--font-size-sheet);
+  font-weight: var(--font-weight-bold);
   overflow-wrap: anywhere;
 }
 
@@ -72,6 +72,7 @@
   text-align: left;
   padding: var(--space-1);
   border-radius: 8px;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .workout-exercise-main:focus-visible {
@@ -81,6 +82,7 @@
 
 .workout-exercise-main:hover {
   color: var(--text-strong);
+  background: var(--bg-hover);
 }
 
 .workout-exercise-main img {
@@ -94,6 +96,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
+  font-weight: var(--font-weight-semibold);
 }
 
 .workouts-create {
@@ -129,7 +132,7 @@
 
 .goals-prompt strong {
   color: var(--text-strong);
-  font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg);
+  font-size: var(--font-size-ui-lg); line-height: var(--line-height-4-3);
 }
 
 .goals-prompt p {
@@ -141,12 +144,12 @@
 /* Preset prescription badge on list rows (sets × reps). */
 .workout-exercise-rx {
   flex: 0 0 auto;
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
-  font-weight: 600;
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-semibold);
   color: var(--accent-strong);
   background: var(--accent-soft);
   border-radius: 999px;
-  padding: var(--space-1) 9px;
+  padding: var(--space-1) var(--space-2);
   white-space: nowrap;
 }
 
@@ -176,7 +179,7 @@
 
 .workout-list-actions .wl-full { display: inline; }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .workout-list-header {
     grid-template-columns: 1fr;
     align-items: start;
@@ -187,10 +190,10 @@
 
 @media (max-width: 479px) {
   .workout-list-card { padding: var(--space-3); }
-  .workout-list-name { font-size: var(--font-size-ui-lg); line-height: var(--line-height-ui-lg); }
-  .workout-list-count { font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
+  .workout-list-name { font-size: var(--font-size-ui-lg); line-height: var(--line-height-4-3); }
+  .workout-list-count { font-size: var(--font-size-caption); line-height: var(--line-height-4-3); }
   .workout-list-actions { gap: var(--space-2); }
-  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: var(--font-size-caption); line-height: var(--line-height-caption); padding: var(--space-2) var(--space-3); }
+  .workout-list-actions .ghost-button, .workout-list-actions .primary-button { font-size: var(--font-size-caption); line-height: var(--line-height-4-3); padding: var(--space-2) var(--space-3); }
   .workout-list-actions .wl-full { display: none; }
   .workout-list-actions .wl-short { display: inline; }
 }

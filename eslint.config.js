@@ -8,7 +8,7 @@ import tseslint from "typescript-eslint"
 import { defineConfig, globalIgnores } from "eslint/config"
 
 export default defineConfig([
-  globalIgnores(["dist", ".wrangler", "server/.wrangler"]),
+  globalIgnores(["dist", "coverage", ".wrangler", "server/.wrangler", ".cloudflare", ".vinext", ".next"]),
   {
     files: ["**/*.{js,jsx,ts,tsx}"],
     extends: [
@@ -109,7 +109,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['server/**/*.{js,ts}', 'scripts/**/*.mjs', 'vite.config.ts'],
+    files: ['server/**/*.{js,ts}', 'scripts/**/*.mjs', 'vite.config.ts', 'cloudflare.config.ts'],
     languageOptions: {
       globals: globals.node,
     },

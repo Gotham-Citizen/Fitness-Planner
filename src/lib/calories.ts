@@ -5,7 +5,7 @@
 // The estimate itself lives in shared/calories.js because the monthly report
 // uses the same model; this module only owns the comparison ladder.
 
-export { kcalForSession } from "../../shared/calories.js"
+export { kcalForSession } from "../../shared/calories"
 
 // Ascending typical kcal per item. The count mirrors COMPARISONS_KG in
 // summary.js (14 rungs); labels are supplied by i18n at render time.

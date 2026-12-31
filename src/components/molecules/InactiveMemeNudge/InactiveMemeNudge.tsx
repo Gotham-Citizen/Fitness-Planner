@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 import { useMagneticPointer } from "../../../hooks/index"
 
 // Components
-import { Button, MemeMedia } from "../../atoms/index"
+import { Button, MemeMedia } from "../../atoms"
 
 // Types
 import type { buildInactiveReaction } from "../../../lib/memes"

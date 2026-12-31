@@ -1,13 +1,13 @@
 import { useTranslation } from "react-i18next"
 
-import { Button, HoldToDeleteButton } from "../../atoms/index"
-import { ModalShell } from "../ModalShell/ModalShell"
+import { Button, HoldToDeleteButton } from "../../atoms"
 
-import type { WeightPoint } from "../../../lib/bodyweightChart"
-import { deltaColor, formatWeighInDate } from "../../../lib/bodyweightChart"
-import { localeFromI18n } from "../../../utils/locale"
+import { applyCssStyle, localeFromI18n } from "../../../utils/index"
 
-import type { WeighIn, WeightUnit } from "../../../types/workout"
+import type { WeighIn, WeightUnit } from "../../../types/index"
+
+import { deltaColor, formatWeighInDate, type WeightPoint } from "../../../lib"
+import { ModalShell } from ".."
 
 /** One week's weigh-ins, as `weeklyGroups` groups them (newest first). */
 type WeighInWeek = {
@@ -58,7 +58,7 @@ export const WeighInsModal = ({ groups, unit, deletingId, onDeleteWeighIn, onClo
                     <span className="bw-week-title">{t("weighins.weekOf", { date: fmt(`${week.key}T12:00:00`) })}</span>
                     <span className="bw-week-average">{t("weighins.average", { v: week.avg, u: unit })}</span>
                     {week.delta !== null && (
-                      <span className="bw-week-delta" style={{ color: deltaColor(week.delta) }}>
+                      <span className="bw-week-delta" ref={(el) => applyCssStyle(el, { color: deltaColor(week.delta) })}>
                         {week.delta > 0 ? "+" : ""}{week.delta} {unit}
                       </span>
                     )}

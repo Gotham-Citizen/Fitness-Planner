@@ -2,7 +2,7 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
 // Narrow screens swap the Previous / Next labels for a bold chevron so the
 // movement counter in the middle keeps its room.

@@ -1,12 +1,15 @@
-import type { ComponentPropsWithoutRef, ElementType, PointerEvent as ReactPointerEvent, ReactNode } from "react"
+import type { ComponentPropsWithoutRef, CSSProperties, ElementType, PointerEvent as ReactPointerEvent, ReactNode } from "react"
 
 // Hooks
 import { useMediaQuery } from "../../../hooks/index"
 
-// Components
-import { Button } from "../../atoms/index"
 import { SWIPE_QUERY } from "./swipeToDeleteRowModel"
 import { useRowSwipe } from "./useRowSwipe"
+// Components
+import { Button } from "../../atoms"
+
+// Utils
+import { applyCssStyle } from "../../../utils/index"
 
 // Styles
 import "./SwipeToDeleteRow.css"
@@ -38,16 +41,18 @@ export type SwipeToDeleteRowProps = {
   /** Render as a list row when the parent is a `<ul>`. */
   as?: SwipeRowTag
   children?: ReactNode
+  /** Styles written through the CSSOM, so no inline `style` attribute is rendered. */
+  cssStyle?: CSSProperties
   /** Optional long-press drag-to-reorder handlers, spread in by the caller. */
   onPointerDown?: (event: ReactPointerEvent<HTMLElement>) => void
-} & Omit<ComponentPropsWithoutRef<"div">, "onDelete" | "children">
+} & Omit<ComponentPropsWithoutRef<"div">, "onDelete" | "children" | "style">
 
 export const SwipeToDeleteRow = ({
   onDelete,
   deleteLabel,
   disabled = false,
   className = "",
-  style,
+  cssStyle,
   children,
   as = "div",
   onPointerDown,
@@ -63,9 +68,11 @@ export const SwipeToDeleteRow = ({
 
   return (
     <Tag
-      ref={rootRef}
+      ref={(el: HTMLElement | null) => {
+        rootRef.current = el
+        applyCssStyle(el, cssStyle)
+      }}
       className={cls}
-      style={style}
       {...rest}
       {...pointerHandlers}
     >

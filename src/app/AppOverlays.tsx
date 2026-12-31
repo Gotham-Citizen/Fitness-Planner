@@ -1,18 +1,21 @@
 // Components
-import type { Setter } from "../hooks/types"
-import type { WorkoutExerciseSettings } from "../hooks/useListExercises"
-import type { MemeReaction } from "../hooks/useMemeQueue"
-import type { useThrowInbox } from "../hooks/useThrowInbox"
-import type { useToast } from "../hooks/useToast"
-import type { CreateListFromSaveResult, CreateListResult } from "../hooks/useWorkoutLists"
+import { lazy, Suspense } from "react"
 
-import { CustomExerciseForm, EditWorkoutView, LeavePrompt, SavePanel, ThrowHitOverlay, Toast } from "../components/index"
+import type { CreateListFromSaveResult, CreateListResult, MemeReaction, Setter, WorkoutExerciseSettings } from "../hooks/index"
 
-import type { HierarchyCategory } from "../lib/muscles"
+import { Toast } from "../components/index"
+import type { useThrowInbox, useToast } from "../hooks"
 
-import type { Exercise } from "../types/exercise"
-import type { User } from "../types/user"
-import type { WorkoutList } from "../types/workout"
+import type { HierarchyCategory } from "../lib/index"
+
+import type { Exercise, User, WorkoutList } from "../types/index"
+
+// Overlays are loaded on demand: they are not needed until the user opens one.
+const CustomExerciseForm = lazy(() => import("../components/molecules/CustomExerciseForm/CustomExerciseForm").then((m) => ({ default: m.CustomExerciseForm })))
+const EditWorkoutView = lazy(() => import("../components/organisms/EditWorkoutView/EditWorkoutView").then((m) => ({ default: m.EditWorkoutView })))
+const LeavePrompt = lazy(() => import("../components/molecules/LeavePrompt/LeavePrompt").then((m) => ({ default: m.LeavePrompt })))
+const SavePanel = lazy(() => import("../components/molecules/SavePanel/SavePanel").then((m) => ({ default: m.SavePanel })))
+const ThrowHitOverlay = lazy(() => import("../components/organisms/ThrowHitOverlay/ThrowHitOverlay").then((m) => ({ default: m.ThrowHitOverlay })))
 
 type ThrowBatch = ReturnType<typeof useThrowInbox>["throwBatch"]
 
@@ -90,7 +93,7 @@ export const AppOverlays = ({
   postFinishGuard,
   hasActiveSession,
 }: AppOverlaysArgs) => (
-  <>
+  <Suspense fallback={null}>
     {saveTarget && authenticated && (
       <SavePanel
         exercise={saveTarget}
@@ -131,13 +134,15 @@ export const AppOverlays = ({
       />
     ) : null}
     <Toast toast={toast} />
-    <LeavePrompt
-      open={leavePromptOpen}
-      onStay={stay}
-      onLeave={leave}
-      reaction={leaveReaction}
-      postFinish={postFinishGuard && !hasActiveSession}
-      addFlow={Boolean(pendingAddList)}
-    />
-  </>
+    {leavePromptOpen && (
+      <LeavePrompt
+        open={leavePromptOpen}
+        onStay={stay}
+        onLeave={leave}
+        reaction={leaveReaction}
+        postFinish={postFinishGuard && !hasActiveSession}
+        addFlow={Boolean(pendingAddList)}
+      />
+    )}
+  </Suspense>
 )

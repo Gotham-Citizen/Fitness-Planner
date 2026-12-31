@@ -1,26 +1,20 @@
 // React
-import { useCallback, useEffect, useRef, useState } from "react"
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom"
-
-import type { ReactNode } from "react"
 
 import { useDialogFocus } from "../../../hooks/index"
 
 import { BottomSheetCloseContext } from "./BottomSheetCloseContext"
 import { useSheetDismiss } from "./useSheetDismiss"
 
+import { prefersReducedMotion } from "../../../utils/motion"
+
 import "./BottomSheet.css"
 
-const SPRING_STIFFNESS = 260
-const SPRING_DAMPING = 24
+const SPRING_STIFFNESS = 420
+const SPRING_DAMPING = 32
 const OVERLAY_TARGET = 0.45
-const CLOSE_DURATION_MS = 220
-
-const prefersReducedMotion = () => (
-  typeof window !== "undefined"
-  && typeof window.matchMedia === "function"
-  && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-)
+const CLOSE_DURATION_MS = 160
 
 /**
  * Shared bottom-sheet shell: overlay + sheet + grab handle.
@@ -163,7 +157,6 @@ export const BottomSheet = ({ label, onClose, children }: BottomSheetProps) => {
         <div
           ref={overlayRef}
           className="sheet-overlay-bg"
-          style={{ opacity: 0 }}
           aria-hidden="true"
         />
         <div
@@ -173,7 +166,6 @@ export const BottomSheet = ({ label, onClose, children }: BottomSheetProps) => {
           aria-modal="true"
           aria-label={label}
           onClick={(e) => e.stopPropagation()}
-          style={{ transform: "translateY(100%)", opacity: 1 }}
         >
           <div className="grab" aria-hidden="true"></div>
           {children}

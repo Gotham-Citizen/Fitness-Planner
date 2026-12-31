@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { type MouseEvent as ReactMouseEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom"
 
-import type { MouseEvent as ReactMouseEvent, ReactNode } from "react"
-
-import type { ButtonProps } from "../Button/Button"
-import { Button } from "../Button/Button"
+import { applyCssStyle } from "../../../utils/index"
 
 import "./BurstButton.css"
+
+import { Button, type ButtonProps } from ".."
 
 /** One particle: its position on screen and the vector it flies along. */
 type BurstDot = {
@@ -140,14 +139,14 @@ export const BurstButton = ({
           dots.map((d) => (
             <span
               key={d.id}
-              className="burst-dot"
-              style={{
+              ref={(el) => applyCssStyle(el, {
                 left: d.x,
                 top: d.y,
                 "--tx": `${d.tx}px`,
                 "--ty": `${d.ty}px`,
                 "--dot-color": d.color,
-              }}
+              })}
+              className="burst-dot"
               aria-hidden="true"
             />
           )),
