@@ -28,13 +28,16 @@ describe("LineChart flows", () => {
     expect(container.querySelector(".ctip")).toBeNull();
   });
 
-  it("skips month ticks for long spans and ignores empty touches", () => {
+  it("skips month ticks for long spans, ignores empty touches and shows the year in tooltips", () => {
     const { container } = render(
       <LineChart points={[{ t: new Date(2025, 0, 15).getTime(), y: 1 }, { t: new Date(2026, 6, 15).getTime(), y: 2 }]} />,
     );
     const chart = container.querySelector(".chart-i") as HTMLElement;
     expect(fireEvent.touchStart(chart, { touches: [] })).toBe(true);
     expect(container.querySelector(".ctip")).toBeNull();
+    fireEvent.mouseMove(chart, { clientX: 320, clientY: 20 });
+    const tip = container.querySelector(".ctip") as HTMLElement;
+    expect(tip.textContent).toMatch(/202[56]/);
   });
 
   it("formats an invalid timestamp as an empty tooltip day", () => {
