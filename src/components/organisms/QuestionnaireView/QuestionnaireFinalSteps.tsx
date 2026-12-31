@@ -2,9 +2,9 @@
 import { useTranslation } from "react-i18next"
 import type { ChangeEvent, Dispatch, ReactNode, SetStateAction } from "react"
 
-// Components
-import { TextInput } from "../../atoms/index"
 import type { QuestionnaireDraft } from "./questionnaireConfig"
+// Components
+import { TextInput } from "../../atoms"
 
 type OptionButtonArgs = {
   key: string | number

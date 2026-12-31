@@ -1,6 +1,6 @@
 import type { LibraryTab, PartCard } from "./libraryTypes"
 
-import type { HierarchyCategory } from "../../../lib/muscles"
+import type { HierarchyCategory } from "../../../lib/index"
 
 export const TABS: Array<{ id: LibraryTab; key: string }> = [
   { id: "parts", key: "library.tabParts" },

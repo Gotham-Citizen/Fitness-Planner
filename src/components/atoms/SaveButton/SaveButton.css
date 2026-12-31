@@ -22,7 +22,7 @@
   border: 0;
   border-radius: 999px;
   font: inherit;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   color: var(--on-accent);
   background: var(--accent);
   cursor: pointer;
@@ -31,6 +31,10 @@
   transition:
     transform 120ms ease-out,
     background-color 200ms ease-out;
+}
+
+.save-btn:hover:not(:disabled):not(.is-success) {
+  background: var(--accent-strong);
 }
 
 .save-btn:active:not(:disabled) {

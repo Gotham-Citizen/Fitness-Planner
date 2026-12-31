@@ -74,8 +74,8 @@ export const weeklyGroups = <R extends WeighInRow = WeighInRow>(
     if (weekEntries) weekEntries.push({ ...w, t, y })
     else byWeek.set(key, [{ ...w, t, y }])
   }
-  const weeks = [...byWeek.keys()].sort().map((key) => {
-    const entries = (byWeek.get(key) || []).slice().sort((a, b) => b.t - a.t)
+  const weeks = [...byWeek.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([key, weekEntries]) => {
+    const entries = weekEntries.slice().sort((a, b) => b.t - a.t)
     const avg = Math.round((entries.reduce((sum, e) => sum + e.y, 0) / entries.length) * 10) / 10
     return { key, n: entries.length, avg, entries, delta: null as number | null }
   })

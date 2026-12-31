@@ -1,14 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
+
+import { clamp } from "../utils/math";
 
 // Types
-import type { PointerEvent as ReactPointerEvent } from "react"
 
 // Pointer movement (px) before a press on the grip becomes a drag. Keeps a tap
 // on the handle — and a page scroll that happens to begin on it — from moving
 // the row by accident.
 const DRAG_THRESHOLD = 8
-
-const clamp = (value: number, min: number, max: number): number => Math.max(min, Math.min(max, value))
 
 /**
  * Vertical reordering for a list of rows. Returns the drag state to spread over
@@ -102,7 +101,6 @@ export const useDragReorder = <T,>({
 
   const onPointerDown = useCallback(
     (event: ReactPointerEvent<HTMLElement>) => {
-      if (disabled) return
       if (event.button != null && event.button !== 0) return
       const target = event.target as HTMLElement
       if (handleOnly && !target.closest?.("[data-drag-handle]")) return
@@ -136,7 +134,7 @@ export const useDragReorder = <T,>({
       }
       gestureRef.current = gesture
     },
-    [count, disabled, handleOnly, longPressMs],
+    [count, handleOnly, longPressMs],
   )
 
   useEffect(() => {
@@ -173,9 +171,10 @@ export const useDragReorder = <T,>({
       if (!gesture || gesture.pointerId !== event.pointerId) return
       window.clearTimeout(gesture.timer)
       gestureRef.current = null
-      const next = gesture.armed && gesture.to !== gesture.from
-        ? reordered(items || [], gesture.from, gesture.to)
-        : null
+      let next: T[] | null = null
+      if (gesture.armed) {
+        if (gesture.to !== gesture.from) next = reordered(items as readonly T[], gesture.from, gesture.to)
+      }
       setDrag(null)
       if (next) onDrop?.(next)
     }
@@ -195,14 +194,17 @@ export const useDragReorder = <T,>({
     // would otherwise take the vertical movement as a scroll and cancel the
     // drag, because touch-action allows panning.
     const onTouchMove = (event: TouchEvent) => {
-      if (!gestureRef.current?.holding) return
+      const gesture = gestureRef.current
+      if (!gesture) return
+      if (!gesture.holding) return
       if (event.cancelable) event.preventDefault()
     }
 
     const onPointerDownCapture = (event: PointerEvent) => {
       // Multi-touch: a second finger landing mid-drag must not hijack the row.
       const gesture = gestureRef.current
-      if (gesture && gesture.pointerId !== event.pointerId) {
+      if (!gesture) return
+      if (gesture.pointerId !== event.pointerId) {
         window.clearTimeout(gesture.timer)
         gestureRef.current = null
       }

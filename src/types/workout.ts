@@ -1,7 +1,7 @@
 /**
  * Workout domain records as the API returns them. Sessions and lists are mapped
  * to camelCase by the server (`toSessionDetail`, `getWorkoutList`), while a set
- * is the D1 row plus the normalized effort scale, so it keeps its snake_case
+ * is the PostgreSQL row plus the normalized effort scale, so it keeps its snake_case
  * columns.
  */
 import type { Exercise } from "./exercise"

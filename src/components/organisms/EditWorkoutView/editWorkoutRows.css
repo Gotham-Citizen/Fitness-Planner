@@ -35,8 +35,8 @@
 .edit-workout-modal .modal-shell__close,
 .edit-workout-modal [data-modal-close] {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: var(--space-3);
+  right: var(--space-3);
   z-index: var(--z-raised-2);
 }
 
@@ -178,7 +178,7 @@
 .workout-exercise-name {
   flex: 1 1 auto;
   min-width: 0;
-  font-weight: 600;
+  font-weight: var(--font-weight-semibold);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -194,7 +194,7 @@
 .edit-workout-rx {
   grid-area: rx;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--font-size-ui);
   opacity: 0.8;
 }
 
@@ -219,8 +219,8 @@
 /* Leading label of a settings row ("Rest", "Effort Log"): muted, so the
    pill next to it carries the state. */
 .edit-workout-timer-label {
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
-  font-weight: 700;
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
+  font-weight: var(--font-weight-bold);
   color: var(--text-muted);
 }
 
@@ -233,7 +233,7 @@
 
 .rir-hint {
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: var(--font-size-label);
   opacity: 0.7;
   /* A long hint takes its own line under the label and pill. */
   flex: 1 1 100%;

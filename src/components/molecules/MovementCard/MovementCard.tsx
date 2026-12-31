@@ -2,16 +2,14 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { GifFrame } from "../../atoms/index"
+import { GifFrame } from "../../atoms"
 
 // Utils
-import { flyFrameToList } from "../../../lib/listFly"
-import { markMorphSource } from "../../../lib/morph"
-import { exerciseName, localizedEquipment, mediaUrl } from "../../../lib/muscles"
-import { normalizeLang } from "../../../utils/locale"
+import { exerciseName, flyFrameToList, localizedEquipment, markMorphSource, mediaUrl } from "../../../lib/index"
+import { applyCssStyle, normalizeLang } from "../../../utils/index"
 
 // Types
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 // Styles
 import "./MovementCard.css"
@@ -37,9 +35,9 @@ export const MovementCard = ({ exercise, onSelect, onSave, quickAddActive, isAdd
   const added = quickAddActive && isAdded
   return (
     <div
+      ref={(el) => applyCssStyle(el, entryIndex != null ? { "--entry-index": entryIndex } : undefined)}
       className="movement-card"
       data-movement-id={exercise.id}
-      style={entryIndex != null ? { "--entry-index": entryIndex } : undefined}
     >
       <button
         type="button"
@@ -73,8 +71,8 @@ export const MovementCard = ({ exercise, onSelect, onSave, quickAddActive, isAdd
             // On an add, the card's frame flies to the list icon first; the
             // icon reacts when it lands (see lib/listFly).
             if (!added) {
-              const card = e.currentTarget.closest(".movement-card")
-              flyFrameToList(card?.querySelector<HTMLElement>(".movement-card-media") ?? null)
+              const card = e.currentTarget.closest(".movement-card") as HTMLElement
+              flyFrameToList(card.querySelector<HTMLElement>(".movement-card-media"))
             }
             // Toggle: the same movement tapped again leaves the list.
             onSave(exercise)

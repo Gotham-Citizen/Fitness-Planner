@@ -1,49 +1,60 @@
+// React
+import { Suspense } from "react"
+
 // Components
-import { AuthTemplate, MemeView, MovementDetail } from "../../components/index"
+import { AuthTemplate } from "../../components/index"
+import { AuthPage, MemeView, MovementDetail } from "./lazyPages"
 import { VIEW_RENDERERS, viewKeyFor } from "./viewRenderers/index"
 import type { AppViewProps } from "../appViewProps"
-import { AuthPage } from "../AuthPage/AuthPage"
 
 export const AppView = (props: AppViewProps) => {
   if (props.showAuthGate) {
-    return <AuthPage banner={props.banner} authMode={props.authMode} onAuth={props.handleAuth} onBack={props.goHome} />
+    return (
+      <Suspense fallback={null}>
+        <AuthPage banner={props.banner} authMode={props.authMode} onAuth={props.handleAuth} onBack={props.goHome} />
+      </Suspense>
+    )
   }
 
   // The reaction is a page inside the app shell; dismissing it returns to the
   // screen underneath without changing `view`.
   if (props.memeReaction) {
     return (
-      <AuthTemplate banner={props.banner}>
-        <MemeView reaction={props.memeReaction} onDone={props.dismissMeme} />
-      </AuthTemplate>
+      <Suspense fallback={null}>
+        <AuthTemplate banner={props.banner}>
+          <MemeView reaction={props.memeReaction} onDone={props.dismissMeme} />
+        </AuthTemplate>
+      </Suspense>
     )
   }
 
   const selected = props.selectedExercise
   if (selected) {
     return (
-      <AuthTemplate banner={props.banner}>
-        <MovementDetail
-          exercise={selected}
-          onBack={props.handleCloseDetail}
-          onSave={props.pendingAddList
-            ? props.handleSaveDirect
-            : props.pkPick
-              ? () => props.handleCardSave?.(selected)
-              : () => props.setSaveTarget(selected)}
-          saveLabel={props.pendingAddList
-            ? props.t("movement.saveToListNamed", { name: props.pendingAddList.name })
-            : props.pkPick
+      <Suspense fallback={null}>
+        <AuthTemplate banner={props.banner}>
+          <MovementDetail
+            exercise={selected}
+            onBack={props.handleCloseDetail}
+            onSave={props.pkPick
+              ? () => props.handleSavePkPick?.(selected)
+              : props.pendingAddList
+                ? props.handleSaveDirect
+                : () => props.setSaveTarget(selected)}
+            saveLabel={props.pkPick
               ? props.t("pk.addToList")
-              : undefined}
-          onUpdateExercise={props.handleUpdateExercise}
-          onDeleteExercise={props.handleDeleteExercise}
-          lang={props.language}
-        />
-      </AuthTemplate>
+              : props.pendingAddList
+                ? props.t("movement.saveToListNamed", { name: props.pendingAddList.name })
+                : undefined}
+            onUpdateExercise={props.handleUpdateExercise}
+            onDeleteExercise={props.handleDeleteExercise}
+            lang={props.language}
+          />
+        </AuthTemplate>
+      </Suspense>
     )
   }
 
   const render = VIEW_RENDERERS[viewKeyFor(props)]
-  return render(props)
+  return <Suspense fallback={null}>{render(props)}</Suspense>
 }

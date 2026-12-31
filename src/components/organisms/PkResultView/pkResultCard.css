@@ -145,8 +145,8 @@
   border-radius: 50%;
   background: var(--bg-hover);
   color: var(--accent);
-  font-size: 2.25rem;
-  font-weight: 800;
+  font-size: var(--font-size-display-3xl);
+  font-weight: var(--font-weight-bold);
 }
 
 .pk-result-avatar.is-winner {
@@ -173,7 +173,7 @@
 .pk-result-score {
   color: var(--text-muted);
   font-size: var(--font-size-h2);
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
   line-height: var(--line-height-none);
 }
@@ -187,13 +187,22 @@
   color: var(--text-strong);
   font-size: var(--font-size-h3);
   line-height: var(--line-height-h3);
-  font-weight: 800;
+  font-weight: var(--font-weight-bold);
 }
 
 .pk-result-scores {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--font-size-ui); line-height: var(--line-height-ui);
+}
+
+/* Short note explaining which tie-break decided the match. */
+.pk-result-tiebreak {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--font-size-caption);
+  line-height: var(--line-height-4-3);
 }
 
 /* Bottom of page one — the centered hero group above it leaves no gap here. */

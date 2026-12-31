@@ -1,7 +1,6 @@
 import { request } from "./client"
 
-import type { User } from "../../types/user"
-import type { Session, WeighIn, WorkoutList } from "../../types/workout"
+import type { Session, User, WeighIn, WorkoutList } from "../../types/index"
 
 /** An id as either spelling the app passes around (route params are strings). */
 type Id = string | number

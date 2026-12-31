@@ -1,12 +1,11 @@
 // React
-import { useCallback, useEffect, useRef, useState } from "react"
+import { type ButtonHTMLAttributes, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
-import type {
-  ButtonHTMLAttributes,
-  KeyboardEvent as ReactKeyboardEvent,
-  PointerEvent as ReactPointerEvent,
-  ReactNode,
-} from "react"
+// Libraries
+import { useTranslation } from "react-i18next"
+
+// Utils
+import { applyCssStyle } from "../../../utils/index"
 
 // Styles
 import "./HoldToDeleteButton.css"
@@ -60,12 +59,17 @@ export const HoldToDeleteButton = ({
   disabled = false,
   busy = false,
   className = "",
+  style: incomingStyle,
   type = "button",
   children,
   ...rest
 }: HoldToDeleteButtonProps) => {
+  const { t } = useTranslation()
   const [progress, setProgress] = useState(0)
   const [phase, setPhase] = useState("idle") // idle | holding | rollback | completing | done
+  // Spoken status for screen readers; the visual hold fill stays the same.
+  const [announcement, setAnnouncement] = useState("")
+  const announcedRef = useRef(0) // 0 = none, 1 = start, 2 = halfway
   const progressRef = useRef(0)
   const rafRef = useRef<number | null>(null)
   const startRef = useRef(0)
@@ -86,7 +90,6 @@ export const HoldToDeleteButton = ({
   }, [])
 
   const finish = useCallback(async () => {
-    if (completedRef.current) return
     completedRef.current = true
     clearRaf()
     setProgressValue(1)
@@ -99,6 +102,7 @@ export const HoldToDeleteButton = ({
       // Keep ok=false on thrown errors.
     }
     if (ok) {
+      setAnnouncement(t("a11y.holdConfirmed"))
       window.setTimeout(() => {
         completedRef.current = false
         pointerIdRef.current = null
@@ -111,7 +115,7 @@ export const HoldToDeleteButton = ({
     pointerIdRef.current = null
     setPhase("idle")
     setProgressValue(0)
-  }, [clearRaf, onConfirm, setProgressValue])
+  }, [clearRaf, onConfirm, setProgressValue, t])
 
   const startRollback = useCallback((from: number) => {
     clearRaf()
@@ -139,17 +143,12 @@ export const HoldToDeleteButton = ({
     rafRef.current = requestAnimationFrame(tick)
   }, [clearRaf, rollbackDuration, setProgressValue])
 
-  const stopHold = useCallback((shouldRollback = true) => {
+  const stopHold = useCallback(() => {
     if (phase === "completing" || phase === "done" || completedRef.current) return
     if (phase !== "holding") return
     pointerIdRef.current = null
-    if (shouldRollback) startRollback(progressRef.current)
-    else {
-      clearRaf()
-      setPhase("idle")
-      setProgressValue(0)
-    }
-  }, [clearRaf, phase, setProgressValue, startRollback])
+    startRollback(progressRef.current)
+  }, [phase, startRollback])
 
   const startHold = useCallback((pointerId: string | number) => {
     if (disabled || busy || phase === "holding" || phase === "completing" || completedRef.current) return
@@ -157,12 +156,18 @@ export const HoldToDeleteButton = ({
     completedRef.current = false
     pointerIdRef.current = pointerId ?? null
     startRef.current = performance.now()
+    announcedRef.current = 1
+    setAnnouncement(t("a11y.holdStart"))
     setPhase("holding")
     setProgressValue(0)
     const tick = (now: number) => {
       const elapsed = now - startRef.current
       const next = clamp01(elapsed / Math.max(1, holdDuration))
       setProgressValue(next)
+      if (announcedRef.current === 1 && next >= 0.5) {
+        announcedRef.current = 2
+        setAnnouncement(t("a11y.holdHalf"))
+      }
       if (next >= 1) {
         rafRef.current = null
         void finish()
@@ -171,7 +176,7 @@ export const HoldToDeleteButton = ({
       rafRef.current = requestAnimationFrame(tick)
     }
     rafRef.current = requestAnimationFrame(tick)
-  }, [busy, clearRaf, disabled, finish, holdDuration, phase, setProgressValue])
+  }, [busy, clearRaf, disabled, finish, holdDuration, phase, setProgressValue, t])
 
   useEffect(() => () => clearRaf(), [clearRaf])
 
@@ -182,6 +187,8 @@ export const HoldToDeleteButton = ({
 
   const cls = [
     "hold-delete-button",
+    // Shared destructive-button look (no hover repaint); see Button.css.
+    "delete-button",
     `${variant}-button`,
     size,
     tone,
@@ -203,16 +210,16 @@ export const HoldToDeleteButton = ({
 
   const handlePointerUp = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (pointerIdRef.current != null && e.pointerId !== pointerIdRef.current) return
-    stopHold(true)
+    stopHold()
   }
 
   const handlePointerCancel = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (pointerIdRef.current != null && e.pointerId !== pointerIdRef.current) return
-    stopHold(true)
+    stopHold()
   }
 
   const handleLostPointerCapture = () => {
-    if (phase === "holding") stopHold(true)
+    if (phase === "holding") stopHold()
   }
 
   const handleKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
@@ -225,41 +232,47 @@ export const HoldToDeleteButton = ({
   const handleKeyUp = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     if (e.key !== " " && e.key !== "Enter") return
     e.preventDefault()
-    stopHold(true)
+    stopHold()
   }
 
   const handleBlur = () => {
-    if (phase === "holding") stopHold(true)
+    if (phase === "holding") stopHold()
   }
 
   const style = {
     "--hold-progress": String(progress),
     "--hold-shake-px": `${shakePx}px`,
+    ...incomingStyle,
   }
 
   return (
-    <button
-      type={type}
-      className={cls}
-      style={style}
-      disabled={isDisabled}
-      aria-label={ariaLabel}
-      title={title}
-      aria-busy={busy || isCompleting ? "true" : undefined}
-      data-hold-phase={phase}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onPointerLeave={handlePointerUp}
-      onLostPointerCapture={handleLostPointerCapture}
-      onKeyDown={handleKeyDown}
-      onKeyUp={handleKeyUp}
-      onBlur={handleBlur}
-      onContextMenu={(e) => e.preventDefault()}
-      {...rest}
-    >
-      <span className="hold-delete-fill" aria-hidden="true" />
-      <span className="hold-delete-content">{children ?? label}</span>
-    </button>
+    <>
+      {/* Before the button so `button:last-child` selectors keep matching it.
+          Outside the button so the spoken text never joins its accessible name. */}
+      <span className="visually-hidden" role="status" aria-live="polite">{announcement}</span>
+      <button
+        type={type}
+        ref={(el) => applyCssStyle(el, style)}
+        className={cls}
+        disabled={isDisabled}
+        aria-label={ariaLabel}
+        title={title}
+        aria-busy={busy || isCompleting ? "true" : undefined}
+        data-hold-phase={phase}
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        onPointerLeave={handlePointerUp}
+        onLostPointerCapture={handleLostPointerCapture}
+        onKeyDown={handleKeyDown}
+        onKeyUp={handleKeyUp}
+        onBlur={handleBlur}
+        onContextMenu={(e) => e.preventDefault()}
+        {...rest}
+      >
+        <span className="hold-delete-fill" aria-hidden="true" />
+        <span className="hold-delete-content">{children ?? label}</span>
+      </button>
+    </>
   )
 }

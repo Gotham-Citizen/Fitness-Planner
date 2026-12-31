@@ -4,9 +4,7 @@ import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
 // Components
-import { CrossFade, SwipeSwitch } from "../../components/atoms/index"
-import { SearchBar } from "../../components/molecules/index"
-import { ProgramsView } from "../../components/organisms/index"
+import { CrossFade, ProgramsView, SearchBar, SwipeSwitch } from "../../components/index"
 import { PlannerMain } from "./PlannerMain"
 import { PlannerModeTabs } from "./PlannerModeTabs"
 import type {
@@ -21,8 +19,7 @@ import type { PlannerTab } from "../useAppUiState"
 import type { PlanAnswers } from "../../lib/presets/index"
 
 // Types
-import type { Exercise } from "../../types/exercise"
-import type { WorkoutList } from "../../types/workout"
+import type { Exercise, WorkoutList } from "../../types/index"
 
 type PlannerContentProps = {
   activeTab: PlannerTab

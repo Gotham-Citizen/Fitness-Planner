@@ -2,15 +2,15 @@ import { useId, useState } from "react"
 
 import { useTranslation } from "react-i18next"
 
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
-import { exerciseName } from "../../../lib/muscles"
+import { exerciseName } from "../../../lib/index"
 import type { ResolvedPreset } from "../../../lib/presets"
 import { equipmentName, goalName, levelName, presetDesc, presetName } from "../../../lib/presets/index"
-import { normalizeLang } from "../../../utils/locale"
+import { normalizeLang } from "../../../utils/index"
 
 // Types
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 import "./PresetCard.css"
 
@@ -41,11 +41,12 @@ export const PresetCard = ({
   const detailId = useId()
   const added = isAdded || justAdded
   const presetTitle = presetName(preset, lang)
-  const addedLabel = t("presets.addedAria", { name: presetTitle })
+  const addedLabel = t("presets.removeAria", { name: presetTitle })
 
   const handleAdd = async () => {
+    const wasAdded = added
     const ok = await onAdd?.(preset)
-    if (ok) setJustAdded(true)
+    if (ok) setJustAdded(!wasAdded)
   }
 
   const restLabel = (secs: number) => {
@@ -61,10 +62,8 @@ export const PresetCard = ({
     <div className={`preset-card-shell${expanded ? " is-open" : ""}`}>
       <article className="preset-card">
         <div className="preset-card-badges">
-          <span className="preset-badge preset-badge-goal">
-            <span aria-hidden="true">{preset.goalIcon}</span> {goalName(preset.goal, lang)}
-          </span>
           <span className="preset-badge">{equipmentName(preset.equipment, lang)}</span>
+          <span className="preset-badge-sep" aria-hidden="true">·</span>
           <span className="preset-badge">{levelName(preset.level, lang)}</span>
         </div>
 
@@ -77,6 +76,23 @@ export const PresetCard = ({
           {preset.focusLabels.map((label) => (
             <span key={label} className="preset-focus-chip">{label}</span>
           ))}
+        </div>
+
+        {/* Footer row: goal tag on the left, filled add button on the right. */}
+        <div className="preset-card-foot">
+          <span className="preset-badge preset-badge-goal">
+            <span aria-hidden="true">{preset.goalIcon}</span> {goalName(preset.goal, lang)}
+          </span>
+          <Button
+            className={`preset-card-add${added ? " is-added" : ""}`}
+            loading={adding}
+            disabled={preset.availableCount === 0}
+            aria-label={added ? addedLabel : undefined}
+            title={added ? addedLabel : undefined}
+            onClick={handleAdd}
+          >
+            {added ? t("presets.added") : t("presets.addAsList")}
+          </Button>
         </div>
       </article>
 
@@ -93,7 +109,11 @@ export const PresetCard = ({
           <span className="preset-peek-summary">
             {t("presets.viewExercises", { count: preset.totalCount })} • {t("presets.durationMinutes", { count: preset.durationMin })}
           </span>
-          <span className="preset-peek-chevron" aria-hidden="true">▾</span>
+          <span className="preset-peek-chevron" aria-hidden="true">
+            <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m3.5 6 4.5 4.5L12.5 6" />
+            </svg>
+          </span>
         </button>
 
         <div className="preset-peek-slot" id={detailId} inert={!expanded}>
@@ -127,19 +147,6 @@ export const PresetCard = ({
                   )
                 })}
               </ul>
-              <Button
-                className={`preset-card-add${added ? " is-added" : ""}`}
-                disabled={adding || added || preset.availableCount === 0}
-                aria-label={added ? addedLabel : undefined}
-                title={added ? addedLabel : undefined}
-                onClick={handleAdd}
-              >
-                {added
-                  ? t("presets.added")
-                  : adding
-                    ? t("presets.adding")
-                    : t("presets.addAsList")}
-              </Button>
               {preset.availableCount < preset.totalCount && (
                 <p className="preset-card-note">{t("presets.someUnavailable", {
                   found: preset.availableCount,

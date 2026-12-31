@@ -45,9 +45,9 @@
 
 .panel-title {
   color: var(--text-strong);
-  font-size: 17px;
+  font-size: var(--font-size-sheet);
   line-height: var(--line-height-sheet);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
 }
 
 .panel-subtitle {
@@ -86,8 +86,8 @@
 
 .movement-list-title {
   color: var(--text-strong);
-  font-size: 24px;
-  font-weight: 700;
+  font-size: var(--font-size-display-lg);
+  font-weight: var(--font-weight-bold);
 }
 
 .movement-list-subtitle {
@@ -123,7 +123,7 @@
 .workout-exercise-placeholder {
   width: 40px;
   height: 40px;
-  font-size: 20px;
+  font-size: var(--font-size-display-sm);
 }
 
 /* First-frame extracted from a GIF (GifFrame atom) fills the placeholder box
@@ -137,7 +137,7 @@
 
 .modal-title {
   color: var(--text-strong);
-  font-weight: 700;
+  font-weight: var(--font-weight-bold);
   font-size: var(--font-size-body); line-height: var(--line-height-body);
 }
 
@@ -147,7 +147,7 @@
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: var(--space-1) var(--space-2);
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
 }
 
 /* ---------- Focus-visible ---------- */

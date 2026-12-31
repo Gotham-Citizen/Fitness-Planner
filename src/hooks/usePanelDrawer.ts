@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from "react"
+import { type TouchEvent as ReactTouchEvent, useEffect, useRef, useState } from "react";
 
 // Types
-import type { TouchEvent as ReactTouchEvent } from "react"
-
 import { useEscapeToClose } from "./useEscapeToClose"
 
 /**

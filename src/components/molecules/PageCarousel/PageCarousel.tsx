@@ -10,9 +10,9 @@
  * scrolling). The active dot is driven solely by the scroll position, so
  * gesture and programmatic paging share one source of truth.
  */
-import { Children, useCallback, useEffect, useRef, useState } from "react"
+import { Children, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent, ReactNode } from "react"
+import { prefersReducedMotion } from "../../../utils/motion"
 
 import "./PageCarousel.css"
 
@@ -23,7 +23,7 @@ const TAP_SLOP_PX = 10
 const EDGE_TAP_FRACTION = 0.25
 // A tap on a control belongs to that control, not to the carousel's edge tap.
 // Buttons in a page's outer quarter (e.g. PK throw items) must stay clickable.
-const INTERACTIVE_SELECTOR = "button, a, input, textarea, select, label, summary, [role='button'], [contenteditable='true']"
+const INTERACTIVE_SELECTOR = "button, a, input, textarea, select, label, summary, [contenteditable='true']"
 
 // Outline stroke chevron (16x16 in a 24x24 box, stroke=currentColor) matching
 // the TabIcon aesthetic in MobileTabBar.jsx.
@@ -105,7 +105,7 @@ export const PageCarousel = ({
       const track = trackRef.current
       if (!track || !track.clientWidth) return
       const clamped = Math.max(0, Math.min(pageCount - 1, index))
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      const reduce = prefersReducedMotion()
       track.scrollTo({ left: clamped * track.clientWidth, behavior: reduce ? "auto" : "smooth" })
     },
     [pageCount],

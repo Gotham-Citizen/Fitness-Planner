@@ -6,7 +6,7 @@ import { parseRepsInput } from "./sessionModel"
 import type { DraftMap, UseSetDraftsArgs } from "./sessionTypes"
 import { parseWeightInput } from "./weightInput"
 
-import type { EffortScaleMode, WorkoutSet } from "../../../types/workout"
+import type { EffortScaleMode, WorkoutSet } from "../../../types/index"
 
 /**
  * Per-set text drafts and the commits behind them.
@@ -105,7 +105,7 @@ export const useSetDrafts = ({ session, onUpdateSet, userScale }: UseSetDraftsAr
         delete next[setId]
         return next
       })
-    } else if (field === "rir") {
+    } else {
       onUpdateSet(session.id, setId, {
         reps: repsFor(set),
         weight: set.weight,

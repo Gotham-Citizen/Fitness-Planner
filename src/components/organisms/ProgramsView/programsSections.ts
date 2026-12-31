@@ -1,9 +1,8 @@
 // Utils
-import type { PresetDef, ResolvedPreset } from "../../../lib/presets/index"
-import { getPreset, POPULAR_PRESET_IDS, resolvePreset } from "../../../lib/presets/index"
+import { getPreset, POPULAR_PRESET_IDS, type PresetDef, type ResolvedPreset, resolvePreset } from "../../../lib/presets/index"
 
 // Types
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 /** The resolved plan lists one Programs tab shows. */
 export type ProgramSections = {

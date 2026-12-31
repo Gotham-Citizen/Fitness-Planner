@@ -1,13 +1,12 @@
+import { useRef } from "react"
 import { createPortal } from "react-dom"
 
 import { useTranslation } from "react-i18next"
 
-import { usePanelDrawer } from "../../../hooks/index"
+import { useDialogFocus, usePanelDrawer } from "../../../hooks/index"
 
-import { localizedCategory, localizedTarget } from "../../../lib/muscles"
-import { formatLastTrained } from "../../../lib/recovery"
-import type { RecoveryRow } from "../../../lib/recoveryCompute"
-import { normalizeLang } from "../../../utils/locale"
+import { formatLastTrained, localizedCategory, localizedTarget, type RecoveryRow } from "../../../lib/index"
+import { applyCssStyle, normalizeLang } from "../../../utils/index"
 
 import "./RecoveryPanel.css"
 
@@ -21,6 +20,8 @@ export type RecoveryPanelProps = {
 export const RecoveryPanel = ({ recovery, loading, onSelectMuscle }: RecoveryPanelProps) => {
   const { t, i18n } = useTranslation()
   const { panelOpen, drawerOpen, isSmall, open, close, onTouchStart, onTouchEnd } = usePanelDrawer()
+  const drawerRef = useRef<HTMLElement | null>(null)
+  useDialogFocus(drawerRef, { enabled: isSmall && drawerOpen })
   const lang = normalizeLang(i18n.language)
   const rows: RecoveryRow[] = [...(recovery || [])].sort((a, b) =>
     a.percent !== b.percent ? a.percent - b.percent : a.label.localeCompare(b.label),
@@ -33,6 +34,40 @@ export const RecoveryPanel = ({ recovery, loading, onSelectMuscle }: RecoveryPan
     onSelectMuscle(category, name)
     if (isSmall) close()
   }
+
+  const stateLabel = (state: string) =>
+    state === "recovered"
+      ? t("recovery.recovered")
+      : state === "recovering"
+        ? t("recovery.recovering")
+        : t("recovery.fatigued")
+
+  const rowContent = (r: RecoveryRow) => (
+    <>
+      <div className="recovery-row-head">
+        <div className="recovery-row-info">
+          <span className="recovery-label">{localizedTarget(r.name)}</span>
+          <span className="recovery-sub">
+            {localizedCategory(r.category)} · {r.lastTrainedAt ? t("recovery.trained", { ago: ago(r.lastTrainedAt) }) : t("recovery.notTrained")}
+          </span>
+        </div>
+        <span className={`recovery-badge is-${r.state}`}>
+          {stateLabel(r.state)}
+        </span>
+      </div>
+      <div
+        className="recovery-bar"
+        role="progressbar"
+        aria-valuenow={r.percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-label={`${localizedTarget(r.name)} ${r.percent}%`}
+      >
+        <div className="recovery-bar-fill" ref={(el) => applyCssStyle(el, { width: `${r.percent}%` })} />
+      </div>
+      <span className="recovery-percent">{r.percent}%</span>
+    </>
+  )
 
   const drawerClass = [
     "recovery-panel",
@@ -56,13 +91,13 @@ export const RecoveryPanel = ({ recovery, loading, onSelectMuscle }: RecoveryPan
           <span className="panel-fab-label">{t("recovery.title")}</span>
         </button>
       )}
-      {typeof document !== "undefined"
-        ? createPortal(
+      {createPortal(
             <>
               {panelOpen && (
                 <div className="panel-backdrop" onClick={close} aria-hidden="true" />
               )}
               <aside
+                ref={drawerRef}
                 id="recovery-panel-drawer"
                 className={drawerClass}
                 aria-label={t("recovery.title")}
@@ -104,43 +139,19 @@ export const RecoveryPanel = ({ recovery, loading, onSelectMuscle }: RecoveryPan
               <li
                 key={r.key}
                 className={`recovery-row is-${r.state}${clickable ? " is-clickable" : ""}`}
-                {...(clickable
-                  ? {
-                      role: "button",
-                      tabIndex: 0,
-                      onClick: () => handleSelect(r.category, r.name),
-                      onKeyDown: (e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault()
-                          handleSelect(r.category, r.name)
-                        }
-                      },
-                      "aria-label": t("recovery.viewMovements", { name: localizedTarget(r.name) }),
-                    }
-                  : {})}
               >
-                <div className="recovery-row-head">
-                  <div className="recovery-row-info">
-                    <span className="recovery-label">{localizedTarget(r.name)}</span>
-                    <span className="recovery-sub">
-                      {localizedCategory(r.category)} · {r.lastTrainedAt ? t("recovery.trained", { ago: ago(r.lastTrainedAt) }) : t("recovery.notTrained")}
-                    </span>
-                  </div>
-                  <span className={`recovery-badge is-${r.state}`}>
-                    {r.state === "recovered" ? t("recovery.recovered") : r.state === "recovering" ? t("recovery.recovering") : t("recovery.fatigued")}
-                  </span>
-                </div>
-                <div
-                  className="recovery-bar"
-                  role="progressbar"
-                  aria-valuenow={r.percent}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-label={`${localizedTarget(r.name)} ${r.percent}%`}
-                >
-                  <div className="recovery-bar-fill" style={{ width: `${r.percent}%` }} />
-                </div>
-                <span className="recovery-percent">{r.percent}%</span>
+                {clickable ? (
+                  <button
+                    type="button"
+                    className="recovery-row-button"
+                    aria-label={`${t("recovery.viewMovements", { name: localizedTarget(r.name) })} — ${stateLabel(r.state)}, ${r.percent}%`}
+                    onClick={() => handleSelect(r.category, r.name)}
+                  >
+                    {rowContent(r)}
+                  </button>
+                ) : (
+                  rowContent(r)
+                )}
               </li>
             ))}
           </ul>
@@ -148,8 +159,7 @@ export const RecoveryPanel = ({ recovery, loading, onSelectMuscle }: RecoveryPan
       </aside>
             </>,
             document.body,
-          )
-        : null}
+          )}
     </>
   )
 }

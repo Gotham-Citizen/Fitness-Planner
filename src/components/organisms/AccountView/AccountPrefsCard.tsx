@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 
 import type { AccountEditor } from "./accountTypes"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 /** What the preferences card receives. */
 export type AccountPrefsCardProps = {
@@ -36,7 +36,7 @@ export const AccountPrefsCard = ({
         >
           <span className="account-label">{t("account.weightUnit")}</span>
           <span className="account-value">{editor.currentGeneralUnit}</span>
-          <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
       <p className="account-hint" role="status" aria-live="polite">
@@ -55,7 +55,7 @@ export const AccountPrefsCard = ({
         >
           <span className="account-label">{t("account.effortPerSet")}</span>
           <span className="account-value">{editor.currentEffort === "off" ? t("common.off") : editor.currentEffort.toUpperCase()}</span>
-          <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
       <p className="account-hint" role="status" aria-live="polite">
@@ -74,7 +74,7 @@ export const AccountPrefsCard = ({
         >
           <span className="account-label">{t("account.language")}</span>
           <span className="account-value">{editor.currentLanguageLabel}</span>
-          <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
       {editor.savingField === "language" && (
@@ -93,7 +93,7 @@ export const AccountPrefsCard = ({
         >
           <span className="account-label">{t("account.theme")}</span>
           <span className="account-value">{editor.themeLabel}</span>
-          <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
 
@@ -106,7 +106,7 @@ export const AccountPrefsCard = ({
         >
           <span className="account-label">{t("account.timerAlerts")}</span>
           <span className="account-value">{editor.timerSummary}</span>
-          <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
 
@@ -120,7 +120,7 @@ export const AccountPrefsCard = ({
         >
           <span className="account-label">{t("account.muscleBubbles")}</span>
           <span className="account-value">{(user?.showMuscleBubbles ?? 1) ? t("common.on") : t("common.off")}</span>
-          <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
       <p className="account-hint" role="status" aria-live="polite">
@@ -139,7 +139,7 @@ export const AccountPrefsCard = ({
         >
           <span className="account-label">{t("account.memeMode")}</span>
           <span className="account-value">{editor.currentMemeModeLabel}</span>
-          <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
       <p className="account-hint" role="status" aria-live="polite">
@@ -156,7 +156,7 @@ export const AccountPrefsCard = ({
         >
           <span className="account-label">{t("account.planSchedule")}</span>
           <span className="account-value">{editor.planScheduleSummary}</span>
-          <span className="history-expand-icon" aria-hidden="true">&rsaquo;</span>
+          <span className="expand-chevron" aria-hidden="true">&rsaquo;</span>
         </button>
       </div>
     </div>

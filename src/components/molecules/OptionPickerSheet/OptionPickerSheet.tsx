@@ -1,9 +1,10 @@
 // React
 import type { CSSProperties, ReactNode } from "react"
 
+import { applyCssStyle } from "../../../utils/index"
+
 // Components
-import { BottomSheet } from "../BottomSheet/BottomSheet"
-import { useBottomSheetClose } from "../BottomSheet/BottomSheetCloseContext"
+import { BottomSheet, useBottomSheetClose } from ".."
 
 export type PickerOption<Value extends string | number> = {
   value: Value
@@ -31,10 +32,8 @@ const OptionPickerContent = <Value extends string | number>({
   options,
   value,
   onPick,
-  onClose,
 }: OptionPickerSheetProps<Value>) => {
-  const animatedClose = useBottomSheetClose()
-  const close = animatedClose || onClose
+  const close = useBottomSheetClose()!
 
   const pick = (next: Value) => {
     if (next !== value) onPick?.(next)
@@ -49,33 +48,26 @@ const OptionPickerContent = <Value extends string | number>({
         {(options || []).map((opt) => {
           const active = value === opt.value
           return (
-            <div
+            <button
               key={opt.value}
+              type="button"
               className={`item menu-item${active ? " is-active" : ""}${opt.className ? ` ${opt.className}` : ""}`}
-              style={opt.style}
+              ref={(el) => applyCssStyle(el, opt.style)}
               data-theme={opt.dataTheme}
-              role="button"
-              tabIndex={0}
               aria-pressed={active}
               aria-label={opt.label}
               onClick={() => pick(opt.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault()
-                  pick(opt.value)
-                }
-              }}
             >
-              <div className="grow"><div className="tt">{opt.label}</div></div>
+              <span className="grow"><span className="tt">{opt.label}</span></span>
               <span className="menu-on" aria-hidden={!active}>
                 <svg className="icn" data-icon="check" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <path d="m4.8 12.6 4.8 4.8L19.2 6.8"></path>
                 </svg>
               </span>
-            </div>
+            </button>
           )
         })}
-        <div style={{ height: "4px" }}></div>
+        <div ref={(el) => applyCssStyle(el, { height: "var(--space-1)" })}></div>
       </div>
     </>
   )

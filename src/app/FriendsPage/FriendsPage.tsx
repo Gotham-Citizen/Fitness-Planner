@@ -1,8 +1,8 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
 import { AuthTemplate, FriendsView } from "../../components/index"
+// Components
 import type { AppViewProps } from "../appViewProps"
 
 /** Exactly the shell fields the friends screen reads. */

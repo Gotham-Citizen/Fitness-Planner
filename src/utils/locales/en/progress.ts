@@ -91,7 +91,7 @@ export default {
     prev: "Previous",
   },
   history: {
-    title: "{{name}} — Workout Sessions",
+    title: "{{name}}",
     clearAll: "Clear all",
     clearing: "Clearing…",
     empty: "No completed workouts yet. Start a workout and finish it to see sessions here.",
@@ -128,6 +128,7 @@ export default {
     workoutFilterAria: "Filter journal by workout",
     allWorkouts: "All workouts",
     today: "Today",
+    backToToday: "Back to today",
     prevMonth: "Previous month",
     nextMonth: "Next month",
     pickDate: "Pick a ticked date to see that day's workouts.",

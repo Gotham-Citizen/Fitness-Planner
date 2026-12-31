@@ -4,7 +4,7 @@ import { useState } from "react"
 // Libraries
 import { useTranslation } from "react-i18next"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 // Two-step account deletion: confirm by typing the account email.
 /** What the two-step deletion needs from the page. */

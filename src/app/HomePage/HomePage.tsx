@@ -3,15 +3,13 @@ import type { ReactNode } from "react"
 
 import { useMagneticPointer, useScrollMemory } from "../../hooks/index"
 
-import { InactiveMemeNudge, SearchBar } from "../../components/molecules/index"
-import { AuthTemplate } from "../../components/templates/index"
+import { AuthTemplate, InactiveMemeNudge, SearchBar } from "../../components/index"
 
+import { type Schedule, todayEntry, weekdayName } from "../../lib/index"
 import type { buildInactiveReaction } from "../../lib/memes"
-import type { Schedule } from "../../lib/schedule"
-import { todayEntry, weekdayName } from "../../lib/schedule"
-import { appLocale } from "../../utils/locale"
+import { appLocale } from "../../utils/index"
 
-import type { WorkoutList } from "../../types/workout"
+import type { WorkoutList } from "../../types/index"
 
 import "./HomePage.css"
 import "../../styles/magnetic.css"

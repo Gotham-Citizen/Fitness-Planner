@@ -4,14 +4,14 @@ import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
 // Components
-import { AllExercisesView, CategoryMovementList, EquipmentMovementList, MovementList, SearchResults } from "../../components/organisms/index"
+import { AllExercisesView, CategoryMovementList, EquipmentMovementList, MovementList, SearchResults } from "../../components/index"
 import type { PlannerCategory, PlannerSelectedScope, PlannerTarget } from "./plannerTypes"
 
 // Utils
-import { CUSTOM_EQUIPMENT_KEY } from "../../lib/equipmentGroups"
+import { CUSTOM_EQUIPMENT_KEY } from "../../lib/index"
 
 // Types
-import type { Exercise } from "../../types/exercise"
+import type { Exercise } from "../../types/index"
 
 type PlannerMainProps = {
   hasQuery: boolean
@@ -83,7 +83,7 @@ export const PlannerMain = ({
         toolbar={toolbar}
         categoryLabel={selectedTarget.categoryLabel}
         exercises={sortedPool}
-        pageParams={{ target: selectedTarget.name, difficulty: difficultyFilter, sort: pageSort, lang }}
+        pageParams={{ target: selectedTarget.name, difficulty: difficultyFilter, sort: pageSort, lang, fallbackItems: sortedPool }}
         onSelectExercise={onSelectExercise}
         onSaveExercise={onSaveExercise}
         quickAddListId={quickAddListId}
@@ -119,6 +119,7 @@ export const PlannerMain = ({
           difficulty: difficultyFilter,
           sort: pageSort,
           lang,
+          fallbackItems: sortedPool,
         }}
         onSelectExercise={onSelectExercise}
         onSaveExercise={onSaveExercise}
@@ -132,7 +133,7 @@ export const PlannerMain = ({
     return (
       <AllExercisesView
         exercises={sortedPool}
-        pageParams={{ target: targetFilter, difficulty: difficultyFilter, sort: pageSort, lang }}
+        pageParams={{ target: targetFilter, difficulty: difficultyFilter, sort: pageSort, lang, fallbackItems: sortedPool }}
         toolbar={toolbar}
         onSelectExercise={onSelectExercise}
         onSaveExercise={onSaveExercise}

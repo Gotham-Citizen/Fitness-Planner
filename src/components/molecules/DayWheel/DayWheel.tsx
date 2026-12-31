@@ -5,7 +5,7 @@ import { useId } from "react"
 import { useWheelDrag } from "./useWheelDrag"
 
 // Utils
-import { weekdayName } from "../../../lib/schedule"
+import { weekdayName } from "../../../lib/index"
 
 // Styles
 import "./DayWheel.css"

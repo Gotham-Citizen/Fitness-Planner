@@ -49,7 +49,7 @@ const POLL_MS = 4000
 const asThrows = (value: unknown): ApiThrow[] =>
   (Array.isArray((value as { throws?: unknown })?.throws) ? (value as { throws: ApiThrow[] }).throws : [])
 
-const senderKey = (item: ApiThrow | ThrowItem) => item.fromUserId || item.fromName || "?"
+const senderKey = (item: ThrowItem) => item.fromUserId || item.fromName
 
 /**
  * The rows one show plays. A sender can throw more than MAX_THROW_COUNT items
@@ -68,7 +68,6 @@ const playableItems = (items: ThrowItem[]): ThrowItem[] => {
 }
 
 const firstBatch = (items: ThrowItem[]): ThrowItem[] => {
-  if (items.length === 0) return []
   const key = senderKey(items[0])
   return playableItems(items.filter((item) => senderKey(item) === key))
 }
@@ -151,14 +150,10 @@ export const useThrowInbox = ({
     )
     if (fresh.length === 0) return
     fresh.forEach((item) => seenIdsRef.current.add(item.id))
-    const known = new Set(incomingRef.current.map((item) => item.id))
     const next = [
       ...incomingRef.current,
-      ...fresh
-        .filter((item) => !known.has(item.id))
-        .map((item) => toThrow(item, targetNameRef.current)),
+      ...fresh.map((item) => toThrow(item, targetNameRef.current)),
     ]
-    if (next.length === incomingRef.current.length) return
     if (activeIdsRef.current.length === 0) lockFirstBatch(next)
     applyIncoming(next)
   }, [applyIncoming, lockFirstBatch])
@@ -206,7 +201,7 @@ export const useThrowInbox = ({
     const groups = new Map<string, { key: string; fromName: string; items: ThrowItem[] }>()
     incoming.forEach((item) => {
       const key = senderKey(item)
-      if (!groups.has(key)) groups.set(key, { key, fromName: item.fromName || "?", items: [] })
+      if (!groups.has(key)) groups.set(key, { key, fromName: item.fromName, items: [] })
       groups.get(key)!.items.push(item)
     })
     const first = groups.values().next().value
@@ -217,12 +212,12 @@ export const useThrowInbox = ({
 
   // A late throw from the current sender queues up instead of restarting the
   // animation already on screen.
+  // activeIds always mirrors the first batch of the current sender, so the
+  // filter keeps the visible batch in sync without a separate empty guard.
   const throwBatch = useMemo(() => {
     if (!candidateBatch) return null
-    if (activeIds.length === 0) return candidateBatch
     const active = new Set(activeIds)
     const items = candidateBatch.items.filter((item) => active.has(item.id))
-    if (items.length === 0) return null
     return { ...candidateBatch, items, itemIds: items.map((item) => item.id) }
   }, [candidateBatch, activeIds])
 

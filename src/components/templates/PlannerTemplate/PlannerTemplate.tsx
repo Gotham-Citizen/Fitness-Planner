@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 // Components
-import { BackToTop, ScrollArea } from "../../atoms/index"
+import { BackToTop, ScrollArea } from "../../atoms"
 
 /**
  * Planner layout (template): main content + library sidebar + pending-add

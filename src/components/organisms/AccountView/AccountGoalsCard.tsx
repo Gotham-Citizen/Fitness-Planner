@@ -1,15 +1,15 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { Button } from "../../atoms/index"
 import { formatAccountDate, normalizeLanguageCode } from "./accountOptions"
+// Components
+import { Button } from "../../atoms"
 
 // Utils
 import { equipmentName, goalName } from "../../../lib/presets/index"
-import { localeFromI18n } from "../../../utils/locale"
+import { localeFromI18n } from "../../../utils/index"
 
-import type { User } from "../../../types/user"
+import type { User } from "../../../types/index"
 
 /** What the goals card receives. */
 export type AccountGoalsCardProps = {

@@ -9,13 +9,13 @@
 
 .questionnaire-note {
   margin: 0;
-  font-size: var(--font-size-caption); line-height: var(--line-height-caption);
+  font-size: var(--font-size-caption); line-height: var(--line-height-4-3);
   color: var(--text-muted);
 }
 
 .questionnaire-error {
   color: var(--danger);
-  font-size: var(--font-size-small); line-height: var(--line-height-small);
+  font-size: var(--font-size-label); line-height: var(--line-height-label);
 }
 
 /* --- Step CTA (mirrors AuthView's .auth-submit / .auth-step-next) ---
@@ -39,6 +39,18 @@
   width: auto;
   min-height: 48px;
   margin-top: 0;
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    color 150ms ease,
+    background-color 150ms ease;
+}
+
+.questionnaire .auth-step-back:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  color: var(--on-accent);
 }
 
 .questionnaire .auth-step-back:focus-visible {
@@ -126,9 +138,6 @@
 }
 
 @media (max-width: 639px) {
-  .questionnaire-step-label {
-    display: none;
-  }
   .auth-options-focus {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -5,7 +5,7 @@
 import { fromKg, toKg } from "./units"
 
 // Types
-import type { SessionLike } from "../types/workout"
+import type { SessionLike } from "../types/index"
 
 /** The profile fields the canonical bodyweight reads. */
 type BodyweightProfile = { bodyweight?: number | string | null; bodyweightUnit?: string | null }
@@ -44,6 +44,5 @@ export const convertWeightValue = (
   if (fromUnit === toUnit) return value
   const kg = toKg(value, fromUnit)
   if (kg == null) return value
-  const converted = fromKg(kg, toUnit)
-  return converted == null ? value : String(converted)
+  return String(fromKg(kg, toUnit))
 }

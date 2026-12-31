@@ -14,8 +14,6 @@ export const EDGE_MARGIN = 8
    wheel row count from 50vh. */
 export const SHEET_CHROME = 76
 
-export const clamp = (n: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, n))
-
 /** Index of the value closest to `raw`; 0 when `raw` is not a number. */
 export const nearestIndex = (values: readonly number[], raw: unknown): number => {
   const target = Number(raw)

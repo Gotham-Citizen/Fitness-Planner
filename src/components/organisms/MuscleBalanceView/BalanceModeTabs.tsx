@@ -1,10 +1,11 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
+import { type BalanceMode, MODES } from "./balanceModel";
 // Components
-import { SegSelection } from "../../atoms/index"
-import type { BalanceMode } from "./balanceModel"
-import { MODES } from "./balanceModel"
+import { SegSelection } from "../../atoms"
+
+import { applyCssStyle } from "../../../utils/index"
 
 type BalanceModeTabsProps = {
   mode: BalanceMode
@@ -22,10 +23,10 @@ export const BalanceModeTabs = ({ mode, modeIndex, onChange }: BalanceModeTabsPr
   const { t } = useTranslation()
 
   return (
-    <div className="seg" role="group" data-swipe-group="" aria-label={t("balance.mode")} style={{ "--n": MODES.length, "--i": modeIndex }}>
+    <div className="seg" role="group" data-swipe-group="" aria-label={t("balance.mode")} ref={(el) => applyCssStyle(el, { "--n": MODES.length, "--i": modeIndex })}>
       <SegSelection index={modeIndex} count={MODES.length} />
       {MODES.map((m, i) => (
-        <button key={m.id} type="button" aria-pressed={mode === m.id} data-swipe-label="" style={{ "--d": i - modeIndex }} className={mode === m.id ? "on" : ""} onClick={() => onChange(m.id)}>
+        <button key={m.id} type="button" aria-pressed={mode === m.id} data-swipe-label="" ref={(el) => applyCssStyle(el, { "--d": i - modeIndex })} className={mode === m.id ? "on" : ""} onClick={() => onChange(m.id)}>
           <span>{t(m.key)}</span>
         </button>
       ))}

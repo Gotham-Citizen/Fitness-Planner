@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from 'express'
 
-import { tokensMatch, verifyToken } from './auth.js'
-import { CSRF_COOKIE, getCookie, SESSION_COOKIE } from './cookies.js'
-import db from './db.js'
+import { tokensMatch, verifyToken } from './auth'
+import { CSRF_COOKIE, getCookie, SESSION_COOKIE } from './cookies'
+import db from './db'
 
 /** Where the session token came from on this request. */
 type TokenSource = 'cookie' | 'bearer'

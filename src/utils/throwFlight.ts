@@ -4,11 +4,10 @@
 // size.
 //
 // Types
-import type { BurstSpec } from "./throwBurst"
-import { buildBurstSpec, POP_MS } from "./throwBurst"
+import { buildBurstSpec, type BurstSpec, POP_MS } from "./throwBurst";
 
 // Utils
-import { THROW_ITEMS } from "../lib/index"
+import { THROW_ITEMS } from "../lib/throwItems"
 
 const reduceMotion = (): boolean => typeof window !== "undefined"
   && Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches)
@@ -27,9 +26,8 @@ const svgElement = (tag: string, parent: Element): SVGElement => {
 }
 
 const petals = (group: HTMLElement, spec: BurstSpec): void => {
-  if (!spec.petals) return
   const leaf = spec.kind === "cabbage"
-  spec.petals.forEach((particle) => {
+  spec.petals!.forEach((particle) => {
     const piece = element(
       `left:${spec.x}px;top:${spec.y}px;width:${particle.size}px;`
       + `height:${leaf ? particle.size : particle.size * 1.3}px;`
@@ -54,8 +52,7 @@ const petals = (group: HTMLElement, spec: BurstSpec): void => {
 }
 
 const eggSplat = (wrapper: HTMLElement, spec: BurstSpec): void => {
-  if (!spec.egg) return
-  const { radius, path, drips, yolk } = spec.egg
+  const { radius, path, drips, yolk } = spec.egg!
   const white = element(
     "left:0;top:0;width:0;height:0;filter:drop-shadow(0 0 3px rgba(255,214,120,.9))",
     wrapper,
@@ -100,9 +97,9 @@ const eggSplat = (wrapper: HTMLElement, spec: BurstSpec): void => {
 }
 
 const tomatoSplat = (wrapper: HTMLElement, spec: BurstSpec): void => {
-  if (!spec.tomato) return
+  const tomato = spec.tomato!
   const group = element(`left:0;top:0;width:0;height:0;transform:rotate(${spec.rotation}deg)`, wrapper)
-  spec.tomato.blobs.forEach((blob) => {
+  tomato.blobs.forEach((blob) => {
     element(
       `width:${blob.width}px;height:${blob.height}px;left:${blob.left}px;top:${blob.top}px;`
       + `border-radius:50%;background:${blob.color}`,
@@ -113,11 +110,11 @@ const tomatoSplat = (wrapper: HTMLElement, spec: BurstSpec): void => {
     `width:12px;height:6px;left:-6px;top:${spec.s * 0.3}px;border-radius:6px;background:#d93a2b`,
     wrapper,
   )
-  drip.animate?.([{ height: "6px" }, { height: `${spec.tomato.drip.height}px` }], {
-    duration: spec.tomato.drip.duration, easing: "ease-in", fill: "forwards",
+  drip.animate?.([{ height: "6px" }, { height: `${tomato.drip.height}px` }], {
+    duration: tomato.drip.duration, easing: "ease-in", fill: "forwards",
   })
 
-  const { stem } = spec.tomato
+  const { stem } = tomato
   const stemNode = svgElement("svg", wrapper)
   stemNode.setAttribute("width", String(stem.size))
   stemNode.setAttribute("height", String(stem.size))
@@ -214,7 +211,7 @@ export const flyThrow = ({ fromEl, toEl, type = "egg", onHit, onDone }: FlyThrow
     return [a * start.x + b * control.x + c * end.x - 16, a * start.y + b * control.y + c * end.y - 16]
   }
   const projectile = document.createElement("span")
-  projectile.textContent = cfg.emoji ?? ""
+  projectile.textContent = cfg.emoji!
   projectile.style.cssText = "position:fixed;left:0;top:0;font-size:32px;line-height:1;z-index:9999;pointer-events:none;will-change:transform"
   document.body.appendChild(projectile)
   const frames = [0, 0.25, 0.5, 0.75, 1].map((u) => {

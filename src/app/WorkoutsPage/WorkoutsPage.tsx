@@ -1,16 +1,13 @@
 import { useTranslation } from "react-i18next"
 import type { ReactNode } from "react"
 
-import { useScrollMemory } from "../../hooks/index"
-import type { CreateConflict, CreateListResult } from "../../hooks/useWorkoutLists"
+import { type CreateConflict, type CreateListResult, useScrollMemory } from "../../hooks/index"
 
-import { RecoveryPanel, WorkoutListsView } from "../../components/organisms/index"
-import { WorkoutsTemplate } from "../../components/templates/index"
+import { RecoveryPanel, WorkoutListsView, WorkoutsTemplate } from "../../components/index"
 
-import type { computeRecovery } from "../../lib/recovery"
+import type { computeRecovery } from "../../lib/index"
 
-import type { Exercise } from "../../types/exercise"
-import type { WorkoutList } from "../../types/workout"
+import type { Exercise, WorkoutList } from "../../types/index"
 
 /** What the shell hands the My Workouts page. */
 export type WorkoutsPageProps = {

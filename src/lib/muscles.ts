@@ -1,10 +1,9 @@
 import { approximateScore } from "./search"
 
-import i18n from "../utils/i18n"
-import { normalizeLang } from "../utils/locale"
+import { i18n, normalizeLang } from "../utils/index";
 
 // Types
-import type { Exercise } from "../types/exercise"
+import type { Exercise } from "../types/index"
 
 /** A sub-muscle row of the library hierarchy. */
 export type HierarchyTarget = {
@@ -72,7 +71,7 @@ const dictLookup = (section: string, key: string, fallback: string): string => {
   const lang = normalizeLang(i18n.language)
   if (lang === "en") return fallback
   // Lowercase so title-cased labels ('Upper Arms') resolve like raw keys.
-  const k = String(key || "").toLowerCase()
+  const k = String(key).toLowerCase()
   const v = i18n.t(`muscles.${section}.${k}`, { defaultValue: "" })
   return v || fallback
 }

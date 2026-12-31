@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
 // Utils
 import { decodeFriendCode, loadQrDecoder } from "../../../utils/index"
@@ -85,11 +85,7 @@ export const QrScanner = ({ onDetect, onClose }: QrScannerProps) => {
           stopTracks()
           return
         }
-        const video = videoRef.current
-        if (!video) {
-          stopTracks()
-          return
-        }
+        const video = videoRef.current!
         video.srcObject = stream
         await video.play()
         const decoder = await loadQrDecoder()

@@ -2,12 +2,12 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { StaggeredEntry } from "../../atoms/index"
-import { PresetCard } from "../../molecules/index"
+import { StaggeredEntry } from "../../atoms"
+import { PresetCard } from "../../molecules"
 
 import type { ResolvedPreset } from "../../../lib/presets"
 
-import type { Exercise } from "../../../types/exercise"
+import type { Exercise } from "../../../types/index"
 
 /** A programme card: every producer resolves presets to this catalogue first. */
 export type ProgramPreset = ResolvedPreset

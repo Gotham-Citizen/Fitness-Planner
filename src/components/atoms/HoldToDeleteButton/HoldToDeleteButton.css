@@ -1,3 +1,6 @@
+/* No hover repaint here: the shared `.delete-button:hover` rules in Button.css
+   hold the resting look, so the hold-progress fill stays visible. */
+
 .hold-delete-button {
   position: relative;
   overflow: hidden;

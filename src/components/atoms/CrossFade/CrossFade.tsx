@@ -1,6 +1,4 @@
-import { useEffect, useRef, useState } from "react"
-
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import "./CrossFade.css"
 
@@ -35,8 +33,6 @@ export const CrossFade = ({ activeKey, children, className = "" }: CrossFadeProp
   useEffect(() => {
     if (activeKey === prevKeyRef.current) return
     prevKeyRef.current = activeKey
-
-    if (timerRef.current) clearTimeout(timerRef.current)
 
     setLayers((ls) => {
       const live = ls.filter((l) => l.state === "in")

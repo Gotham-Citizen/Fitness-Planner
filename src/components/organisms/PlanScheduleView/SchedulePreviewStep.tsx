@@ -2,11 +2,11 @@
 import { useTranslation } from "react-i18next"
 
 // Components
-import { Button } from "../../atoms/index"
+import { Button } from "../../atoms"
 
-import type { ScheduleEntry } from "../../../lib/schedule"
+import type { ScheduleEntry } from "../../../lib/index"
 
-import type { WorkoutList } from "../../../types/workout"
+import type { WorkoutList } from "../../../types/index"
 
 /** What step 2 of the schedule wizard receives. */
 export type SchedulePreviewStepProps = {

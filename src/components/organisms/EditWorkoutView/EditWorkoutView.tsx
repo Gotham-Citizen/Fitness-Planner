@@ -7,18 +7,16 @@ import { useTranslation } from "react-i18next"
 // Hooks
 import { useDragReorder, useMediaQuery } from "../../../hooks/index"
 
-// Components
-import { Button, HoldToDeleteButton, Snackbar } from "../../atoms/index"
-import { EditWorkoutHeader, formatRestSecs, RestTimePicker } from "../../molecules/index"
 // Styles
-import type { RenameOptions, RenameResult } from "../../molecules/RenameDialog/RenameDialog"
-import type { EditWorkoutSettingsPatch } from "./editWorkoutModel"
-import { EMPTY, NO_PROPS, restSecsOf, rirEnabledOf } from "./editWorkoutModel"
+import { type EditWorkoutSettingsPatch, EMPTY, NO_PROPS, restSecsOf, rirEnabledOf } from "./editWorkoutModel";
 import { EditWorkoutRow } from "./EditWorkoutRow"
 import { usePendingDelete } from "./usePendingDelete"
 import { useSwipeClose } from "./useSwipeClose"
+// Components
+import { Button, HoldToDeleteButton, Snackbar } from "../../atoms"
+import { EditWorkoutHeader, formatRestSecs, type RenameOptions, type RenameResult, RestTimePicker } from "../../molecules"
 
-import type { EffortScaleMode, WorkoutList, WorkoutListExercise } from "../../../types/workout"
+import type { EffortScaleMode, WorkoutList, WorkoutListExercise } from "../../../types/index"
 
 // Styles
 import "./EditWorkoutView.css"
@@ -74,8 +72,7 @@ export const EditWorkoutView = ({
   const { liftedIndex, offsetFor, handleProps, move } = useDragReorder<{ id: string | number }>({
     items: canReorder ? list.exercises : EMPTY,
             onDrop: (next: Array<{ id: string | number }>) => {
-          if (!list) return
-          onReorderExercises?.(list.id, next.map((ex: { id: string | number }) => String(ex.id)))
+          onReorderExercises?.(list!.id, next.map((ex: { id: string | number }) => String(ex.id)))
         },
     disabled: !canReorder,
     longPressMs: holdToDrag ? 320 : 0,

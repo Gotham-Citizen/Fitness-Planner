@@ -17,16 +17,8 @@ export type WheelDragOptions = {
   disabled?: boolean
 }
 
-export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-
 /** Ease-out curve for the snap; `t` is the 0–1 progress of the animation. */
 export const easeOutCubic = (t: number) => 1 - ((1 - t) ** 3)
-
-export const prefersReducedMotion = () => (
-  typeof window !== "undefined"
-  && typeof window.matchMedia === "function"
-  && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-)
 
 // Haptics live at module scope: one guarded helper shared by the wheel, with
 // a clock that throttles ticks so momentum cannot buzz continuously. Kept out

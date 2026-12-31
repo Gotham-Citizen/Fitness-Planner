@@ -1,10 +1,10 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { StaggeredEntry } from "../../atoms/index"
 import { TileIcon } from "./journalIcons"
 import { round1 } from "./journalModel"
+// Components
+import { StaggeredEntry } from "../../atoms"
 
 // Weekly sets / workouts / bodyweight delta / progressed muscles.
 /** The four count-up tiles above the journal calendar. */

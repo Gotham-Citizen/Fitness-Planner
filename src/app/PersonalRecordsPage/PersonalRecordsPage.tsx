@@ -2,17 +2,12 @@ import { useTranslation } from "react-i18next"
 
 import "../../components/organisms/PersonalRecordsCard/PersonalRecordsCard.css"
 import "../../components/organisms/WorkoutSummaryView/WorkoutSummaryView.css"
-import { Button } from "../../components/atoms/index"
+import { Button } from "../../components/index"
 
-import { exerciseName } from "../../lib/muscles"
-import type { PersonalRecordRow } from "../../lib/personalRecords"
-import { computePersonalRecords } from "../../lib/personalRecords"
-import { rankForWeight } from "../../lib/ranks"
-import { KG_TO_LBS } from "../../lib/units"
-import { normalizeLang } from "../../utils/locale"
+import { computePersonalRecords, exerciseName, KG_TO_LBS, type PersonalRecordRow, rankForWeight } from "../../lib/index"
+import { normalizeLang } from "../../utils/index"
 
-import type { Exercise } from "../../types/exercise"
-import type { Session, WeightUnit } from "../../types/workout"
+import type { Exercise, Session, WeightUnit } from "../../types/index"
 
 import "./PersonalRecordsPage.css"
 
@@ -26,8 +21,8 @@ export type PersonalRecordsPageProps = {
   onBack: () => void
 }
 
-const tierClass = (tier: string | null | undefined) =>
-  `rank-badge is-${String(tier || "unranked").toLowerCase().replace(/[^a-z]+/g, "")}`
+const tierClass = (tier: string) =>
+  `rank-badge is-${tier.toLowerCase().replace(/[^a-z]+/g, "")}`
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
@@ -61,12 +56,11 @@ export const PersonalRecordsPage = ({
   // 与 WorkoutSummaryView 一致：优先用动作库里的双语字段（meta.nameZh），
   // 没有 meta 时回退到记录本身的英文名。
   const localizedName = (rec: PersonalRecordRow) => {
-    const fallback = rec.name || ""
-    if (!rec.meta) return fallback
+    if (!rec.meta) return rec.name
     return exerciseName(
-      { name: fallback, nameZh: rec.meta.nameZh, nameEs: rec.meta.nameEs },
+      { name: rec.name, nameZh: rec.meta.nameZh, nameEs: rec.meta.nameEs },
       lang,
-    ) || fallback
+    )
   }
 
   return (

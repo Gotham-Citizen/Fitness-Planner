@@ -1,11 +1,11 @@
 // Libraries
 import { useTranslation } from "react-i18next"
 
-// Components
-import { BottomSheet } from "../BottomSheet/BottomSheet"
-
 // Styles
 import "./ScanSourceSheet.css"
+
+// Components
+import { BottomSheet } from ".."
 
 export type ScanSourceSheetProps = {
   onCamera?: () => void

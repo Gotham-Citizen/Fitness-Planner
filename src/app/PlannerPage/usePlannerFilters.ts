@@ -17,12 +17,11 @@ import {
 import type { PlannerCategory, PlannerSelectedScope, PlannerTarget, PlannerTargetFilter } from "./plannerTypes"
 
 // Utils
-import { CUSTOM_EQUIPMENT_KEY } from "../../lib/equipmentGroups"
-import { localizedCategory, localizedEquipment, localizedTarget, titleCase } from "../../lib/muscles"
-import { normalizeLang } from "../../utils/locale"
+import { CUSTOM_EQUIPMENT_KEY, localizedCategory, localizedEquipment, localizedTarget, titleCase } from "../../lib/index"
+import { normalizeLang } from "../../utils/index"
 
 // Types
-import type { Exercise } from "../../types/exercise"
+import type { Exercise } from "../../types/index"
 
 /**
  * Planner filtering: the difficulty sheet, the sub-muscle chip filter (keyed to

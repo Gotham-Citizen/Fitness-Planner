@@ -5,10 +5,10 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 // Utils
-import { formatDuration } from "../../../lib/summary"
+import { formatDuration } from "../../../lib/index"
 
 // Types
-import type { PkResult, PkScoreExercise } from "../../../types/pk"
+import type { PkResult, PkScoreExercise } from "../../../types/index"
 
 // Styles
 import "./PkScoreBreakdown.css"
